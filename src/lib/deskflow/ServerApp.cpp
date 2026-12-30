@@ -32,21 +32,7 @@
 // must be before computer header includes
 #include <QFileInfo>
 
-#if defined(Q_OS_WIN)
-#include "platform/MSWindowsComputer.h"
-#endif
-
-#if WINAPI_XWINDOWS
-#include "platform/XWindowsComputer.h"
-#endif
-
-#if WINAPI_LIBEI
-#include "platform/EiComputer.h"
-#endif
-
-#if defined(Q_OS_MACOS)
 #include "platform/OSXComputer.h"
-#endif
 
 #include <fstream>
 
@@ -117,11 +103,7 @@ bool ServerApp::loadConfig(const QString &filename)
   try {
     // load configuration
     LOG_DEBUG("opening configuration \"%s\"", path.c_str());
-#if defined(Q_OS_WIN)
-    std::ifstream configStream(filename.toStdWString());
-#else
     std::ifstream configStream(path);
-#endif
     if (!configStream.is_open()) {
       LOG_ERR("cannot open configuration \"%s\"", path.c_str());
       return false;
@@ -394,29 +376,7 @@ bool ServerApp::startServer()
 
 deskflow::Computer *ServerApp::createComputer()
 {
-#if defined(Q_OS_WIN)
-  return new deskflow::Computer(
-      new MSWindowsComputer(true, Settings::value(Settings::Core::UseHooks).toBool(), getEvents()), getEvents()
-  );
-#elif defined(Q_OS_MACOS)
   return new deskflow::Computer(new OSXComputer(getEvents(), true), getEvents());
-#else
-  if (deskflow::platform::isWayland()) {
-#if WINAPI_LIBEI
-    LOG_INFO("detected wayland platform");
-    return new deskflow::Computer(new deskflow::EiComputer(true, getEvents(), true), getEvents());
-#else
-    throw XNoEiSupport();
-#endif
-  }
-#if WINAPI_XWINDOWS
-  LOG_INFO("detected X11 platform");
-  return new deskflow::Computer(
-      new XWindowsComputer(qPrintable(Settings::value(Settings::Core::Display).toString()), true, getEvents()),
-      getEvents()
-  );
-#endif
-#endif // end os check
 }
 
 PrimaryClient *ServerApp::openPrimaryClient(const std::string &name, deskflow::Computer *computer)

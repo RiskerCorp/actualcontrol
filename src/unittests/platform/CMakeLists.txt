@@ -2,15 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
 
-if (WIN32)
-  create_test(
-    NAME MSWindowsClipboardTests
-    DEPENDS platform
-    LIBS base arch
-    SOURCE MSWindowsClipboardTests.cpp
-    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
-  )
-elseif(APPLE)
+if(APPLE)
   create_test(
     NAME OSXMouseButtonCaptureTests
     DEPENDS platform
@@ -53,32 +45,4 @@ elseif(APPLE)
     SOURCE OSXKeyStateTests.cpp
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
   )
-elseif(UNIX)
-  if(LIBEI_FOUND)
-    create_test(
-      NAME EiHotKeyModifierMatchingTests
-      DEPENDS platform
-      LIBS base arch
-      SOURCE EiHotKeyModifierMatchingTests.cpp
-      WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
-    )
-
-    create_test(
-      NAME EiKeyStateTests
-      DEPENDS platform
-      LIBS base arch
-      SOURCE EiKeyStateTests.cpp
-      WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
-    )
-  endif()
-
-  if (BUILD_X11_SUPPORT)
-    create_test(
-      NAME XWindowsClipboardTests
-      DEPENDS platform
-      LIBS base arch
-      SOURCE XWindowsClipboardTests.cpp
-      WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
-    )
-  endif()
 endif()

@@ -25,16 +25,9 @@
 
 #pragma once
 
-#if defined(Q_OS_WIN)
-#include "arch/win32/ArchDaemonWindows.h"
-#include "arch/win32/ArchLogWindows.h"
-#include "arch/win32/ArchMultithreadWindows.h"
-#include "arch/win32/ArchNetworkWinsock.h"
-#else
 #include "arch/unix/ArchLogUnix.h"
 #include "arch/unix/ArchMultithreadPosix.h"
 #include "arch/unix/ArchNetworkBSD.h"
-#endif
 
 /*!
 \def ARCH
@@ -52,24 +45,11 @@ to each method to those implementations.  Clients should use the
 exactly one of these objects before attempting to call any method,
 typically at the beginning of \c main().
 */
-#if defined(Q_OS_WIN)
-class Arch : public ARCH_DAEMON, public ARCH_LOG, public ARCH_MULTITHREAD, public ARCH_NETWORK
-#else
 class Arch : public ARCH_LOG, public ARCH_MULTITHREAD, public ARCH_NETWORK
-#endif
 {
 public:
   Arch();
   ~Arch() override = default;
-
-#if defined(Q_OS_WIN)
-  //! Call init on other arch classes.
-  /*!
-  Some arch classes depend on others to exist first. When init is called
-  these classes will have ARCH available for use.
-  */
-  void init() override;
-#endif
 
   //
   // accessors

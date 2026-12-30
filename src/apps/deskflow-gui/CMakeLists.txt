@@ -11,12 +11,7 @@ endif()
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-if(WIN32)
-  set(EXE_DESCRIPTION "${CMAKE_PROJECT_PROPER_NAME} GUI configuration tool")
-  set(EXE_ICON "IDI_ICON1 ICON DISCARDABLE \"${CMAKE_SOURCE_DIR}/src/apps/res/deskflow.ico\" ")
-  configure_file(${CMAKE_SOURCE_DIR}/src/apps/res/windows.rc.in deskflow.rc)
-  set(platform_extra deskflow.rc)
-elseif(BUILD_OSX_BUNDLE)
+if(BUILD_OSX_BUNDLE)
   #setup our bundle plist file
   set(BUNDLE_EXECUTABLE_NAME "${target}")
   set(BUNDLE_BUNDLE_NAME "${target}")
@@ -59,41 +54,7 @@ install(
   BUNDLE DESTINATION .
 )
 
-if(WIN32)
-  set_target_properties(${target} PROPERTIES LINK_FLAGS "/NODEFAULTLIB:LIBCMT")
-
-  install(RUNTIME_DEPENDENCY_SET guiDeps
-    ${WIN32_RUNTIME_DEPENDENCY_SET_ARGS}
-    PRE_EXCLUDE_REGEXES ${WIN32_PRE_EXCLUDE_REGEXES}
-    POST_EXCLUDE_REGEXES ${WIN32_POST_EXCLUDE_REGEXES}
-    RUNTIME DESTINATION ${CMAKE_INSTALL_LIBDIR}
-  )
-
-  set(QT_DEPENDS_DIR ${CMAKE_BINARY_DIR}/qt-depends)
-
-  add_custom_command(
-    TARGET ${target} POST_BUILD
-    COMMAND ${DEPLOYQT}
-      --no-compiler-runtime
-      --no-system-d3d-compiler
-      --no-opengl-sw
-      --no-quick-import
-      --dir "${QT_DEPENDS_DIR}"
-      --plugindir "${QT_DEPENDS_DIR}/plugins"
-      $<TARGET_FILE:${target}>
-    COMMAND ${CMAKE_COMMAND} -E copy_directory_if_different
-      ${QT_DEPENDS_DIR}
-      $<TARGET_FILE_DIR:${target}>
-  )
-
-  install(
-    DIRECTORY ${QT_DEPENDS_DIR}/
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    PATTERN "dx*.dll" EXCLUDE
-    PATTERN "icu*.dll" EXCLUDE
-  )
-
-elseif(APPLE)
+if(APPLE)
   if (BUILD_OSX_BUNDLE)
     set_target_properties(${target} PROPERTIES
       INSTALL_RPATH "@loader_path/../Libraries;@loader_path/../Frameworks"
@@ -106,6 +67,4 @@ elseif(APPLE)
   else()
     set_target_properties(${target} PROPERTIES MACOSX_BUNDLE FALSE)
   endif()
-else()
-  generate_app_man(${target} "${CMAKE_PROJECT_DESCRIPTION} \\(GUI\\)")
 endif()

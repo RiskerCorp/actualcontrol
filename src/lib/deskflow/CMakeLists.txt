@@ -8,20 +8,10 @@
 set(lib_name app)
 
 # arch
-if(WIN32)
-  set(PLATFORM_CODE
-    win32/AppUtilWindows.cpp
-    win32/AppUtilWindows.h
-  )
-elseif(UNIX)
+if(UNIX)
   set(PLATFORM_CODE
     unix/AppUtilUnix.cpp
     unix/AppUtilUnix.h
-    unix/DeskflowXkbKeyboard.cpp
-    unix/DeskflowXkbKeyboard.h
-    unix/ISO639Table.h
-    unix/XkbLayoutsParser.cpp
-    unix/XkbLayoutsParser.h
   )
 endif()
 
@@ -105,7 +95,3 @@ target_link_libraries(${lib_name}
   PRIVATE
     platform
 )
-
-if(UNIX AND NOT APPLE)
-  target_link_libraries(${lib_name} PRIVATE server)
-endif()

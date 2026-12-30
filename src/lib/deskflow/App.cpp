@@ -16,19 +16,9 @@
 #include "deskflow/DeskflowException.h"
 #include "mt/ThreadException.h"
 
-#if defined(Q_OS_WIN)
-#include "base/IEventQueue.h"
-#endif
-
 #include <stdexcept>
 
-#if defined(Q_OS_MACOS)
 #include <ApplicationServices/ApplicationServices.h>
-#endif
-
-#if defined(WINAPI_XWINDOWS) or defined(WINAPI_LIBEI)
-#include "platform/XDGPortalRegistry.h"
-#endif
 
 using namespace deskflow;
 
@@ -46,9 +36,6 @@ App::App(IEventQueue *events, const QString &processName)
 {
   assert(s_instance == nullptr);
   s_instance = this;
-#if defined(WINAPI_XWINDOWS) or defined(WINAPI_LIBEI)
-  deskflow::platform::setAppId();
-#endif
 }
 
 App::~App()

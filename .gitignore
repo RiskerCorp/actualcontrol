@@ -9,8 +9,6 @@
 /dist
 /deps
 /tmp
-/vcpkg
-/vcpkg_installed
 /.cache
 /.venv
 aqtinstall.log
@@ -30,9 +28,6 @@ __pycache__/
 
 #Qt creator 18 user files
 /.qtcreator
-
-# generated vcpkg file
-vcpkg.json
 
 #Generic linux files
 **/*.directory

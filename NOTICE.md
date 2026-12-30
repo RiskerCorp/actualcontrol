@@ -30,8 +30,7 @@ October-November 2026, Lucas Magotteaux:
 
 - **Renamed to Orbit**: new name, application id (`io.github.mmmago.orbit`),
   icons and links. The Deskflow update check is removed.
-- **macOS only**: the build stops on other platforms. The Windows and Linux
-  code is kept unchanged but is not built or supported.
+- **macOS only**: the build stops on other platforms.
 - **File and folder drag and drop between Macs** (protocol 1.9), with a
   helper process, Finder progress and a copy window.
 - **Trackpad gestures forwarded to macOS clients** (protocol 1.10): Dock
@@ -43,6 +42,13 @@ October-November 2026, Lucas Magotteaux:
   with verified installation and restart.
 - Release packaging includes dependency licenses, notices and matching source
   archives, with checks against the shipped library inventory.
+
+December 2026:
+
+- **Windows and Linux code removed**: the platform backends, the Windows
+  daemon, the Windows and Linux installers, and the build options and
+  conditional code that referred to them. Two unused job classes and an empty
+  test header were removed as well.
 
 Third-party libraries and artwork retain their respective licenses and
 ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/macos-arm64/`.

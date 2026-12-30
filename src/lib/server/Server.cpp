@@ -30,10 +30,6 @@
 #include "server/ClientProxyUnknown.h"
 #include "server/PrimaryClient.h"
 
-#ifdef _WIN32
-#include <algorithm>
-#include <array>
-#endif
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -140,19 +136,10 @@ Server::Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Com
   // set initial configuration
   setConfig(config);
 
-  // If we are using libportal, we need to set the primary client first.
-  // This enables the rules of the primary client. The hotkeys are then enabled in EiComputer.cpp after the rules
-  // registered them.
-#if WINAPI_LIBPORTAL
-  // enable primary client
-  m_inputFilter->setPrimaryClient(m_primaryClient);
-  m_primaryClient->enable();
-  // If we are on Mac, X11 or Windows, we need a key map, which is created in computer->enable().
-  // So we need to enable the computer first, then enable the primary client.
-#else
+  // We need a key map, which is created in computer->enable(). So we need to enable the computer first, then set the
+  // primary client.
   m_primaryClient->enable();
   m_inputFilter->setPrimaryClient(m_primaryClient);
-#endif
   // Determine if scroll lock is already set. If so, lock the cursor to the
   // primary computer (unless the user has disabled lock to computer in config)
   if (!m_disableLockToComputer && (m_primaryClient->getToggleMask() & KeyModifierScrollLock)) {
@@ -209,15 +196,8 @@ Server::~Server()
   }
 
   // See at Server::Server for why we do this in this order.
-#if WINAPI_LIBPORTAL
-  // disable and disconnect primary client
-  m_primaryClient->disable();
-  // remove input filter
-  m_inputFilter->setPrimaryClient(nullptr);
-#else
   m_inputFilter->setPrimaryClient(nullptr);
   m_primaryClient->disable();
-#endif
   removeClient(m_primaryClient);
 }
 

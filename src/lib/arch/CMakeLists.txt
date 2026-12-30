@@ -4,23 +4,7 @@
 # SPDX-License-Identifier: MIT
 
 # Platform Specific Code
-if(WIN32)
-  set(PLATFORM_CODE
-    win32/ArchDaemonWindows.cpp
-    win32/ArchDaemonWindows.h
-    win32/ArchLogWindows.cpp
-    win32/ArchLogWindows.h
-    win32/ArchMiscWindows.cpp
-    win32/ArchMiscWindows.h
-    win32/ArchMultithreadWindows.cpp
-    win32/ArchMultithreadWindows.h
-    win32/ArchNetworkWinsock.cpp
-    win32/ArchNetworkWinsock.h
-    win32/XArchWindows.cpp
-    win32/XArchWindows.h
-  )
-
-elseif(UNIX)
+if(UNIX)
   set(PLATFORM_CODE
     unix/ArchLogUnix.cpp
     unix/ArchLogUnix.h
@@ -37,7 +21,6 @@ add_library(arch STATIC ${PLATFORM_CODE}
   Arch.cpp
   Arch.h
   ArchException.h
-  IArchDaemon.h
   IArchLog.h
   IArchMultithread.h
   IArchNetwork.h

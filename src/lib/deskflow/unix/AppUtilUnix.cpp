@@ -11,13 +11,8 @@
 #include "base/Log.h"
 #include "common/PlatformInfo.h"
 
-#if WINAPI_XWINDOWS
-#include <X11/XKBlib.h>
-#include <deskflow/unix/XkbLayoutsParser.h>
-#elif defined(Q_OS_MACOS)
 #include <Carbon/Carbon.h>
 #include <platform/OSXAutoTypes.h>
-#endif
 
 AppUtilUnix::AppUtilUnix(const IEventQueue *)
 {
@@ -38,10 +33,6 @@ std::vector<std::string> AppUtilUnix::getKeyboardLayoutList()
 {
   std::vector<std::string> layoutLangCodes;
 
-#if WINAPI_XWINDOWS
-  layoutLangCodes = XkbLayoutsParser::getXkbLanguageList();
-
-#elif defined(Q_OS_MACOS)
   CFStringRef keys[] = {kTISPropertyInputSourceCategory};
   CFStringRef values[] = {kTISCategoryKeyboardInputSource};
   AutoCFDictionary dict(
@@ -77,7 +68,6 @@ std::vector<std::string> AppUtilUnix::getKeyboardLayoutList()
       break;
     }
   }
-#endif
 
   return layoutLangCodes;
 }
@@ -89,55 +79,6 @@ std::string AppUtilUnix::getCurrentLanguageCode()
   if (deskflow::platform::isWayland())
     return result;
 
-#if WINAPI_XWINDOWS
-
-  auto display = XOpenDisplay(nullptr);
-  if (!display) {
-    LOG_WARN("failed to open x11 default display");
-    return result;
-  }
-
-  auto kbdDescr = XkbAllocKeyboard();
-  if (!kbdDescr) {
-    LOG_WARN("failed to get x11 keyboard description");
-    return result;
-  }
-  XkbGetNames(display, XkbSymbolsNameMask, kbdDescr);
-
-  Atom symNameAtom = kbdDescr->names->symbols;
-  auto rawLayouts = std::string(XGetAtomName(display, symNameAtom));
-
-  XkbStateRec state;
-  XkbGetState(display, XkbUseCoreKbd, &state);
-  auto neededGroupIndex = static_cast<int>(state.group);
-
-  size_t groupIdx = 0;
-  size_t groupStartI = 0;
-  for (size_t strI = 0; strI < rawLayouts.size(); strI++) {
-    if (rawLayouts[strI] != '+') {
-      continue;
-    }
-
-    if (auto group = rawLayouts.substr(groupStartI, strI - groupStartI);
-        group.find("group", 0, 5) == std::string::npos && group.find("inet", 0, 4) == std::string::npos &&
-        group.find("pc", 0, 2) == std::string::npos) {
-      if (neededGroupIndex == groupIdx) {
-        result = group.substr(0, std::min(group.find('(', 0), group.find(':', 0)));
-        break;
-      }
-      groupIdx++;
-    }
-
-    groupStartI = strI + 1;
-  }
-
-  XkbFreeNames(kbdDescr, XkbSymbolsNameMask, true);
-  XFree(kbdDescr);
-  XCloseDisplay(display);
-
-  result = XkbLayoutsParser::convertLayoutToISO(result);
-
-#elif defined(Q_OS_MACOS)
   AutoTISInputSourceRef source(nullptr, CFRelease);
   CFArrayRef layoutLanguages = nullptr;
   {
@@ -156,6 +97,5 @@ std::string AppUtilUnix::getCurrentLanguageCode()
     result = std::string(temporaryCString);
     break;
   }
-#endif
   return result;
 }

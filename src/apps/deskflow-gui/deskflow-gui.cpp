@@ -23,24 +23,16 @@
 #include <QMessageBox>
 #include <QSharedMemory>
 
-#if defined(Q_OS_MACOS)
 #include <Carbon/Carbon.h>
 #include <cstdlib>
-#endif
 
 #if defined(Q_OS_UNIX) && defined(QT_DEBUG)
 #include <QLoggingCategory>
 #endif
 
-#if !defined(Q_OS_MACOS) && !defined(Q_OS_WIN)
-#include "platform/XDGPortalRegistry.h"
-#endif
-
 using namespace deskflow::gui;
 
-#if defined(Q_OS_MACOS)
 bool checkMacAssistiveDevices();
-#endif
 
 const static auto kHeader = QStringLiteral("%1: %2\n").arg(kAppName, kDisplayVersion);
 
@@ -49,11 +41,6 @@ int main(int argc, char *argv[])
 #if defined(Q_OS_UNIX) && defined(QT_DEBUG)
   // Fixes Fedora bug where qDebug() messages aren't printed.
   QLoggingCategory::setFilterRules(QStringLiteral("*.debug=true\nqt.*=false"));
-#endif
-
-#if !defined(Q_OS_MACOS) && !defined(Q_OS_WIN)
-  if (QT_VERSION < QT_VERSION_CHECK(6, 10, 0))
-    deskflow::platform::setAppId();
 #endif
 
   QCoreApplication::setApplicationName(kAppName);
@@ -129,8 +116,6 @@ int main(int argc, char *argv[])
   qInstallMessageHandler(deskflow::gui::messages::messageHandler);
   qInfo("%s v%s", kAppName, kDisplayVersion);
 
-#if defined(Q_OS_MACOS)
-
   if (app.applicationDirPath().startsWith("/Volumes/")) {
     QString msgBody = QStringLiteral(
         "Please drag %1 to the Applications folder, "
@@ -143,7 +128,6 @@ int main(int argc, char *argv[])
   if (!checkMacAssistiveDevices()) {
     return 1;
   }
-#endif
 
   // --no-reset
   if (parser.isSet(resetOption)) {
@@ -156,7 +140,6 @@ int main(int argc, char *argv[])
   return QApplication::exec();
 }
 
-#if defined(Q_OS_MACOS)
 bool checkMacAssistiveDevices()
 {
   // new in mavericks, applications are trusted individually
@@ -177,4 +160,3 @@ bool checkMacAssistiveDevices()
   CFRelease(options);
   return result;
 }
-#endif

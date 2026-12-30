@@ -24,23 +24,9 @@
 #include "net/SocketMultiplexer.h"
 #include "net/TCPSocketFactory.h"
 
-#if defined(Q_OS_WIN)
-#include "platform/MSWindowsComputer.h"
-#endif
+#include <QFileInfo>
 
-#include <QFileInfo> // Must include before XWindowsComputer to avoid conflicts with xlib.h
-
-#if WINAPI_XWINDOWS
-#include "platform/XWindowsComputer.h"
-#endif
-
-#if WINAPI_LIBEI
-#include "platform/EiComputer.h"
-#endif
-
-#if defined(Q_OS_MACOS)
 #include "platform/OSXComputer.h"
-#endif
 
 #include <memory>
 
@@ -101,35 +87,10 @@ const char *ClientApp::daemonName() const
 
 deskflow::Computer *ClientApp::createComputer()
 {
-#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
   const auto languageSync = Settings::value(Settings::Client::LanguageSync).toBool();
   LOG_INFO("keyboard language sync is %s", languageSync ? "enabled" : "disabled");
-#endif
 
-#if defined(Q_OS_WIN)
-  return new deskflow::Computer(
-      new MSWindowsComputer(false, Settings::value(Settings::Core::UseHooks).toBool(), getEvents(), languageSync),
-      getEvents()
-  );
-#elif defined(Q_OS_MACOS)
   return new deskflow::Computer(new OSXComputer(getEvents(), false, languageSync), getEvents());
-#else
-  if (deskflow::platform::isWayland()) {
-#if WINAPI_LIBEI
-    LOG_INFO("detected wayland platform");
-    return new deskflow::Computer(new deskflow::EiComputer(false, getEvents(), true), getEvents());
-#else
-    throw XNoEiSupport();
-#endif
-  }
-#if WINAPI_XWINDOWS
-  LOG_INFO("detected X11 platform");
-  return new deskflow::Computer(
-      new XWindowsComputer(qPrintable(Settings::value(Settings::Core::Display).toString()), false, getEvents()),
-      getEvents()
-  );
-#endif
-#endif // end os check
 }
 
 deskflow::Computer *ClientApp::openClientComputer()

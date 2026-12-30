@@ -25,14 +25,8 @@ endif()
 #Project level options
 option(BUILD_INSTALLER "Build installer" ON)
 option(ENABLE_COVERAGE "Enable test coverage" OFF)
-if(UNIX)
-  if(APPLE)
-    option(BUILD_OSX_BUNDLE "Build mac os bundle" ON)
-  else()
-    option(BUILD_X11_SUPPORT "Build with x11 support" ON)
-  endif()
-elseif(WIN32)
-  option (VCPKG_QT "Use Qt from VCPKG" OFF)
+if(APPLE)
+  option(BUILD_OSX_BUNDLE "Build mac os bundle" ON)
 endif()
 
 # Set CXX Requirements
@@ -82,14 +76,6 @@ if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/.git)
   endif()
 endif()
 
-#generate vcpkg file if needed
-if(WIN32)
-    if(VCPKG_QT)
-        set(QT_LIBS ", \"qttranslations\", \"qtsvg\"")
-    endif()
-    configure_file(cmake/vcpkg.json.in ${CMAKE_SOURCE_DIR}/vcpkg.json @ONLY)
-endif()
-
 #Define our project
 project(
   orbit
@@ -122,51 +108,17 @@ if(APPLE)
   set(CMAKE_Swift_LINKER_PREFERENCE_PROPAGATES FALSE)
 endif()
 
-# Orbit is macOS only. The Windows and Linux code inherited from Deskflow is
-# kept so upstream changes still merge, but it is not built or supported.
+# Orbit is macOS only. The Windows and Linux code inherited from Deskflow has
+# been removed.
 if(NOT APPLE)
   message(FATAL_ERROR "${CMAKE_PROJECT_PROPER_NAME} only builds on macOS. For other platforms, use Deskflow: https://github.com/deskflow/deskflow")
 endif()
 
 # Set lib versions
 set(REQUIRED_OPENSSL_VERSION 3.0)
-set(REQUIRED_LIBEI_VERSION 1.3)
-set(REQUIRED_LIBPORTAL_VERSION 0.9.1)
 set(REQUIRED_QT_VERSION 6.7.0)
 
-if (WIN32)
-  # VSCMD_ARG_TGT_ARCH is set on CI
-  if ("$ENV{VSCMD_ARG_TGT_ARCH}" STREQUAL "")
-    # NOT on CI
-    if (CMAKE_SYSTEM_PROCESSOR MATCHES "[Aa][Rr][Mm]64")
-      set(BUILD_ARCHITECTURE arm64)
-    else()
-      set(BUILD_ARCHITECTURE x64)
-    endif()
-  else()
-    set (BUILD_ARCHITECTURE $ENV{VSCMD_ARG_TGT_ARCH})
-  endif()
-else()
-  set (BUILD_ARCHITECTURE ${CMAKE_SYSTEM_PROCESSOR})
-endif()
-
-if (MSVC)
-  # Require the same MSVC runtime that built the binary. Mitigates access violations
-  # from accidental ABI-compatibility breakage across runtime minor versions.
-  #
-  # Derive the minor from the compiler toolset (cl major 19 maps to CRT major 14 and
-  # the minor matches, e.g. 19.44 -> 14.44) rather than the host's installed redist
-  # from the registry. The toolset version tracks the runtime it actually produces,
-  # including the debug CRT (vcruntime140d.dll); the registry redist can be newer than
-  # the loaded DLL and make the runtime guard reject a valid local build.
-  set(REQUIRED_MSVC_RUNTIME_MAJOR 14)
-  if (CMAKE_CXX_COMPILER_VERSION MATCHES "^[0-9]+\\.([0-9]+)")
-    set(REQUIRED_MSVC_RUNTIME_MINOR "${CMAKE_MATCH_1}")
-    message(STATUS "MSVC runtime: ${REQUIRED_MSVC_RUNTIME_MAJOR}.${REQUIRED_MSVC_RUNTIME_MINOR}")
-  else()
-    message(FATAL_ERROR "Failed to parse MSVC compiler version: ${CMAKE_CXX_COMPILER_VERSION}")
-  endif()
-endif()
+set(BUILD_ARCHITECTURE ${CMAKE_SYSTEM_PROCESSOR})
 
 # Control debug item visibility
 # When not set logging is forced to DEBUG and show code locations
@@ -187,27 +139,11 @@ add_definitions(-DQT_NO_KEYWORDS)
 
 #Find and setup Qt
 find_package(Qt6 ${REQUIRED_QT_VERSION} REQUIRED COMPONENTS Core Widgets Network)
-if(UNIX AND NOT APPLE)
-    find_package(Qt6 ${REQUIRED_QT_VERSION} REQUIRED COMPONENTS DBus)
-endif()
 
 # Define the location of Qt deployment tool
-if(WIN32)
-  if (CMAKE_BUILD_TYPE STREQUAL "Debug" AND VCPKG_QT)
-    set(DEPLOY_TOOL windeployqt.debug.bat)
-  else()
-    set(DEPLOY_TOOL windeployqt)
-  endif()
-elseif(APPLE)
-    set(DEPLOY_TOOL macdeployqt)
-endif()
-
-if (WIN32 OR APPLE)
-  find_program(DEPLOYQT ${DEPLOY_TOOL})
-  if(DEPLOYQT STREQUAL "DEPLOYQT-NOTFOUND")
-    message(FATAL_ERROR "Unable to locate the Qt Deploy Tool: \"${DEPLOY_TOOL}\"")
-  endif()
-  unset(DEPLOY_TOOL)
+find_program(DEPLOYQT macdeployqt)
+if(DEPLOYQT STREQUAL "DEPLOYQT-NOTFOUND")
+  message(FATAL_ERROR "Unable to locate the Qt Deploy Tool: \"macdeployqt\"")
 endif()
 
 set(CMAKE_AUTOMOC ON)
@@ -246,13 +182,7 @@ endif()
 
 # setup install paths
 include(GNUInstallDirs)
-if (WIN32)
-  set(CMAKE_INSTALL_BINDIR .)
-  set(CMAKE_INSTALL_LIBDIR .)
-  set(CMAKE_INSTALL_DOCDIR docs)
-  set(CMAKE_INSTALL_LICENSE_DIR .)
-  set(CMAKE_INSTALL_I18N_DIR translations)
-elseif(BUILD_OSX_BUNDLE)
+if(BUILD_OSX_BUNDLE)
   set(CMAKE_INSTALL_BINDIR ${CMAKE_PROJECT_PROPER_NAME}.app/Contents/MacOS)
   set(CMAKE_INSTALL_LICENSE_DIR ${CMAKE_PROJECT_PROPER_NAME}.app/Contents/Resources)
   set(CMAKE_INSTALL_DOCDIR ${CMAKE_INSTALL_LICENSE_DIR}/docs)

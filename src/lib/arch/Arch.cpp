@@ -10,10 +10,6 @@
 
 #include <thread>
 
-#if defined(Q_OS_WIN)
-#include "arch/win32/ArchMiscWindows.h"
-#endif
-
 //
 // Arch
 //
@@ -25,14 +21,6 @@ Arch::Arch()
   assert(s_instance == nullptr);
   s_instance = this;
 }
-
-#if defined(Q_OS_WIN)
-void Arch::init()
-{
-  ARCH_NETWORK::init();
-  ArchMiscWindows::init();
-}
-#endif
 
 Arch *Arch::getInstance()
 {
