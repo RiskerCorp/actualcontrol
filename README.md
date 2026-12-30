@@ -33,8 +33,7 @@ Applications on every Mac. Pick one Mac as the server, the others as clients.
 macOS asks for **Accessibility** permission; if it blocks the first launch,
 allow it in System Settings → Privacy & Security.
 
-Orbit checks for new releases and asks before installing them (**About
-Orbit**).
+This version of Orbit does not check for updates or install them.
 
 ## Settings
 

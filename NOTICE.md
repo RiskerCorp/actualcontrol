@@ -38,8 +38,7 @@ October-November 2026, Lucas Magotteaux:
   gesture, with a setting to turn them off.
 - macOS clipboard monitor and cursor-hiding fixes.
 - Developer tools for drag and drop and gestures (`tools/`).
-- Native SwiftUI menu bar panel, About page, and GitHub release downloads
-  with verified installation and restart.
+- Native SwiftUI menu bar panel and About page.
 - Release packaging includes dependency licenses, notices and matching source
   archives, with checks against the shipped library inventory.
 
@@ -49,6 +48,8 @@ December 2026:
   daemon, the Windows and Linux installers, and the build options and
   conditional code that referred to them. Two unused job classes and an empty
   test header were removed as well.
+- **Updater removed**: Orbit no longer checks GitHub for releases, downloads
+  them or installs them. The unused Deskflow version check is gone too.
 
 Third-party libraries and artwork retain their respective licenses and
 ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/macos-arm64/`.

@@ -5,10 +5,6 @@
 add_subdirectory(config)
 add_subdirectory(core)
 
-if(APPLE)
-  add_subdirectory(updates)
-endif()
-
 create_test(
   NAME LoggerTests
   DEPENDS gui

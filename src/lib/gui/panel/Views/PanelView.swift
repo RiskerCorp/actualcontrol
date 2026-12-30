@@ -39,7 +39,7 @@ struct PanelView: View {
                             settings
                         }
                         .page(isShown: !model.isShowingAbout) { settingsHeight = $0 }
-                        AboutView(updater: model.updater)
+                        AboutView()
                             .padding()
                             .page(isShown: model.isShowingAbout) { aboutHeight = $0 }
                     }

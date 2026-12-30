@@ -75,7 +75,6 @@
         <file>icons/orbit-dark/apps/64/io.github.mmmago.orbit-symbolic.svg</file>
         <file>icons/orbit-dark/devices/64/video-display.svg</file>
         <file>icons/orbit-dark/places/64/user-trash.svg</file>
-        <file>icons/orbit-dark/status/32/software-updates-release.svg</file>
         <file>icons/orbit-dark/status/64/dialog-error.svg</file>
         <file>icons/orbit-dark/status/64/dialog-information.svg</file>
         <file>icons/orbit-dark/status/64/dialog-positive.svg</file>
@@ -158,7 +157,6 @@
         <file>icons/orbit-light/apps/64/io.github.mmmago.orbit.svg</file>
         <file>icons/orbit-light/apps/64/io.github.mmmago.orbit-symbolic.svg</file>
         <file>icons/orbit-light/devices/64/video-display.svg</file>
-        <file>icons/orbit-light/status/32/software-updates-release.svg</file>
         <file>icons/orbit-light/status/64/dialog-error.svg</file>
         <file>icons/orbit-light/status/64/dialog-information.svg</file>
         <file>icons/orbit-light/status/64/dialog-positive.svg</file>

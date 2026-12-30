@@ -29,7 +29,7 @@ if(BUILD_OSX_BUNDLE)
 
   # Orbit.icns: the app icon; Deskflow*: its logo, in the panel's About
   set(platform_extra ../res/Orbit.icns ../res/DeskflowMark@2x.png ../res/DeskflowWordmark@2x.png
-    ../res/BuyMeACoffee.png ../res/install-update.sh)
+    ../res/BuyMeACoffee.png)
   set_source_files_properties(${platform_extra} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 endif()
 

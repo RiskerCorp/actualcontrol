@@ -34,7 +34,6 @@ public:
   void setSecurityIcon(bool encrypted);
   void setSecurityLevel(const QString &securityLevel);
   void setBtnFingerprintVisible(bool visible);
-  void updateFound(const QString &version);
   //! Client: the name of the server, shown once connected
   void setServerName(const QString &name);
   QString statusText() const;
@@ -42,7 +41,6 @@ public:
 
 Q_SIGNALS:
   void requestShowMyFingerprints();
-  void requestUpdateVersion();
   //! The status text or the logo state changed
   void statusChanged();
 
@@ -61,7 +59,6 @@ private:
   bool m_connectedAsClient = false;
   QString m_serverName;
   QLabel *m_lblStatus = nullptr;
-  QPushButton *m_btnUpdate = nullptr;
   bool m_encrypted = false;
   QString m_securityLevel;
   int m_connectionInterval = -1;

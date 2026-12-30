@@ -11,7 +11,6 @@ import SwiftUI
 @Observable
 final class PanelModel {
     private(set) var state = PanelState()
-    let updater = ReleaseUpdater()
 
     @ObservationIgnored var send: (PanelAction) -> Void = { _ in }
 

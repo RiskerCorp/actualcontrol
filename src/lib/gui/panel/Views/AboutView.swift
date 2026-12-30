@@ -7,7 +7,6 @@ import SwiftUI
 
 /// Orbit's icon, name and build, and the Deskflow project it is made from
 struct AboutView: View {
-    let updater: ReleaseUpdater
     private static let deskflowURL = URL(string: "https://github.com/deskflow/deskflow")!
     private static let coffeeURL = URL(string: "https://buymeacoffee.com/mmmago")!
 
@@ -17,11 +16,7 @@ struct AboutView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 8)
 
-            SectionTitle(title: "Updates")
-            UpdateSettingsView(updater: updater)
-
             SectionTitle(title: "Acknowledgements")
-                .padding(.top, 8)
             SectionCard {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {

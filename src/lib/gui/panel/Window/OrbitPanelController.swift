@@ -43,9 +43,6 @@ public final class OrbitPanelController: NSObject {
         model.send = { [weak self] action in
             self?.onAction?(action.name, action.argumentsJSON)
         }
-        model.updater.quit = { [weak self] in
-            self?.model.quit()
-        }
     }
 
     @objc public func update(_ json: String) {
@@ -80,7 +77,6 @@ public final class OrbitPanelController: NSObject {
             }
         }
         refreshStatusItem()
-        model.updater.start()
     }
 
     /// The server asks to unlock a locked client: the menu bar icon becomes
