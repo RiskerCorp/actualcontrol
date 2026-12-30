@@ -50,6 +50,10 @@ December 2026:
   test header were removed as well.
 - **Updater removed**: Orbit no longer checks GitHub for releases, downloads
   them or installs them. The unused Deskflow version check is gone too.
+- **Core fixes**: the unlock password is no longer typed once the Mac is
+  unlocked, unknown clipboard formats are skipped safely, a delayed switch is
+  dropped when its client disconnects, and the 1 MB limit on protocol strings
+  is enforced.
 
 Third-party libraries and artwork retain their respective licenses and
 ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/macos-arm64/`.

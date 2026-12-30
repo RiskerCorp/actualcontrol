@@ -1088,17 +1088,24 @@ void Client::showPasswordField()
 
 void Client::typeUnlockKey()
 {
+  if (m_unlockKeyIndex >= m_unlockKeys.size()) {
+    stopUnlockTyping();
+    LOG_DEBUG("screen unlock: password typed");
+    return;
+  }
+  if (!m_computer->isScreenLocked()) {
+    // Unlocked meanwhile, as with Touch ID on this computer itself: the click
+    // and the rest of the password would go to whatever app is in front.
+    stopUnlockTyping();
+    LOG_INFO("screen unlock: unlocked meanwhile, not typing the password");
+    return;
+  }
   if (m_unlockClickAt != 0 && Arch::time() >= m_unlockClickAt) {
     m_unlockClickAt = 0;
     showPasswordField();
   }
   if (Arch::time() < m_unlockTypeFrom) {
     // the lock screen is not showing its password field yet
-    return;
-  }
-  if (m_unlockKeyIndex >= m_unlockKeys.size()) {
-    stopUnlockTyping();
-    LOG_DEBUG("screen unlock: password typed");
     return;
   }
   const KeyID id = m_unlockKeys[m_unlockKeyIndex];

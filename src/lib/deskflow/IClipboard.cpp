@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/IClipboard.h"
@@ -44,7 +45,7 @@ void IClipboard::unmarshall(IClipboard *clipboard, const std::string_view &data,
         break;
       }
       // get the format id
-      auto format = static_cast<IClipboard::Format>(readUInt32(index));
+      const uint32_t format = readUInt32(index);
       index += 4;
 
       // get the size of the format data
@@ -60,8 +61,9 @@ void IClipboard::unmarshall(IClipboard *clipboard, const std::string_view &data,
       // save the data if it's a known format.  if either the client
       // or server supports more clipboard formats than the other
       // then one of them will get a format >= TotalFormats here.
-      if (format < IClipboard::Format::TotalFormats) {
-        clipboard->add(format, std::string(index, size));
+      // compared unsigned: as a Format, a large value would be negative.
+      if (format < static_cast<uint32_t>(IClipboard::Format::TotalFormats)) {
+        clipboard->add(static_cast<IClipboard::Format>(format), std::string(index, size));
       }
       index += size;
     }

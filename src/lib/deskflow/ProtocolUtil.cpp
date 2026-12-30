@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/ProtocolUtil.h"
@@ -190,12 +191,6 @@ void ProtocolUtil::vreadf(deskflow::IStream *stream, const char *fmt, va_list ar
 
       case 's': {
         std::string *destination = va_arg(args, std::string *);
-
-        if (len > PROTOCOL_MAX_STRING_LENGTH) {
-          LOG_ERR("read: string length exceeds maximum allowed size: %u", len);
-          throw BadClientException("Too long message received");
-        }
-
         readBytes(stream, len, destination);
         break;
       }
@@ -522,6 +517,11 @@ void ProtocolUtil::readBytes(deskflow::IStream *stream, uint32_t len, std::strin
   // variable and will be embedded in the stream.
   if (len == 0) {
     len = read4BytesInt(stream);
+  }
+
+  if (len > PROTOCOL_MAX_STRING_LENGTH) {
+    LOG_ERR("read: string length exceeds maximum allowed size: %u", len);
+    throw BadClientException("Too long message received");
   }
 
   // use a fixed size buffer if its big enough

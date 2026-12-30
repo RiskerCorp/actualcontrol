@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2011 Nick Bolton
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "ClipboardTests.h"
@@ -212,6 +213,30 @@ void ClipboardTests::unMarshalTextAndHtml()
   clipboard.open(0);
   QCOMPARE(clipboard.get(IClipboard::Format::Text), kTestString1);
   QCOMPARE(clipboard.get(IClipboard::Format::HTML), kTestString2);
+  clipboard.close();
+}
+
+void ClipboardTests::unMarshalUnknownFormats()
+{
+  // formats a newer or a hostile peer could send, up to the largest value
+  const std::string unknownFormats[] = {
+      std::string("\x00\x00\x00\x03", 4), std::string("\x80\x00\x00\x00", 4), std::string("\xff\xff\xff\xff", 4)
+  };
+
+  std::string data("\x00\x00\x00\x04", 4); // 4 formats added
+  for (const auto &format : unknownFormats) {
+    data += format + std::string("\x00\x00\x00\x0a", 4) + kTestString2;
+  }
+  data += std::string("\x00\x00\x00\x00\x00\x00\x00\x0e", 8) + kTestString1; // text
+
+  Clipboard clipboard;
+  clipboard.unmarshall(data, 0);
+
+  // the unknown ones are skipped, what follows still arrives
+  clipboard.open(0);
+  QCOMPARE(clipboard.get(IClipboard::Format::Text), kTestString1);
+  QVERIFY(!clipboard.has(IClipboard::Format::HTML));
+  QVERIFY(!clipboard.has(IClipboard::Format::Bitmap));
   clipboard.close();
 }
 
