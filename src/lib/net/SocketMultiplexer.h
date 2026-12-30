@@ -3,10 +3,12 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
 
+#include <functional>
 #include <list>
 #include <map>
 
@@ -35,6 +37,15 @@ public:
   //@{
 
   void addSocket(ISocket *, ISocketMultiplexerJob *);
+
+  //! Replaces the job of a socket by what \p newJob returns (may be nullptr)
+  /*!
+  The service thread runs no job while \p newJob is called. So the new job
+  suits the state the socket has then, and cannot replace a later one that the
+  service thread made. \p newJob may lock the mutex of the socket; the caller
+  must not hold it.
+  */
+  void updateSocket(ISocket *, const std::function<ISocketMultiplexerJob *()> &newJob);
 
   void removeSocket(ISocket *);
 

@@ -55,8 +55,8 @@ SPDX-License-Identifier = "LGPL-2.1-only"
 
 [[annotations]]
 path = [
-   "src/lib/gui/MainWindow.ui"
- , "src/lib/gui/dialogs/*.ui"
+   "src/lib/gui/mainwindow/MainWindow.ui"
+ , "src/lib/gui/dialogs/**/*.ui"
 ]
 SPDX-FileCopyrightText = "Deskflow Developers"
 SPDX-License-Identifier = "GPL-2.0-only WITH LicenseRef-OpenSSL-Exception"

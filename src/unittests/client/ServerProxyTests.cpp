@@ -2,14 +2,15 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "ServerProxyTests.h"
 
 #include "base/Event.h"
 #include "base/IEventQueue.h"
-#include "client/Client.h"
-#include "client/ServerProxy.h"
+#include "client/core/Client.h"
+#include "client/proxy/ServerProxy.h"
 #include "deskflow/AppUtil.h"
 #include "deskflow/ProtocolTypes.h"
 #include "io/IStream.h"
@@ -194,10 +195,6 @@ public:
         ++it;
       }
     }
-  }
-
-  void waitForReady() const override
-  {
   }
 
   void *getSystemTarget() override

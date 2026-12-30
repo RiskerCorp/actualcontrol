@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2024 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "common/Constants.h"
@@ -13,7 +14,7 @@
 #include "common/UrlConstants.h"
 #include "common/VersionInfo.h"
 #include "gui/Diagnostic.h"
-#include "gui/MainWindow.h"
+#include "gui/mainwindow/MainWindow.h"
 #include "gui/Messages.h"
 #include "gui/StyleUtils.h"
 

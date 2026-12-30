@@ -2,7 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Orbit modifications: 2026-10-26 by Lucas Magotteaux; see NOTICE.md.
+ * Orbit modifications: 2026-10-26 by Lucas Magotteaux, 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -21,7 +21,7 @@ private Q_SLOTS:
   void dispatchEvent_noHandler_returnsFalse();
   void dispatchEvent_noTypeHandler_dispatchesUnknownHandler();
   void dispatchEvent_handlerRemovesItself_keepsHandlerAliveUntilReturn();
-  void waitForReady_afterLoopStarted_returnsImmediately();
+  void addEvent_byThreadsWhileLoopStarts_allArriveInOrder();
 
 private:
   Arch m_arch;

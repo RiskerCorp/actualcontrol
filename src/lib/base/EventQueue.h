@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -11,7 +12,6 @@
 #include "base/IEventQueue.h"
 #include "base/PriorityQueue.h"
 #include "base/Stopwatch.h"
-#include "mt/CondVar.h"
 
 #include <map>
 #include <memory>
@@ -48,7 +48,6 @@ public:
   void removeHandler(EventTypes type, void *target) override;
   void removeHandlers(void *target) override;
   void *getSystemTarget() override;
-  void waitForReady() const override;
 
 private:
   std::optional<EventHandler> getHandler(EventTypes type, void *target) const;
@@ -119,7 +118,7 @@ private:
   // event handlers
   HandlerTable m_handlers;
 
-  Mutex *m_readyMutex = nullptr;
-  CondVar<bool> *m_readyCondVar = nullptr;
+  // events added before loop() is ready for them
+  bool m_ready = false;
   std::queue<Event> m_pending;
 };

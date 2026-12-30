@@ -34,7 +34,8 @@ function(create_test)
     message(FATAL_ERROR "create_test, tests require a DEPENDS")
   endif()
 
-  add_executable(${m_NAME} ${m_SOURCE})
+  # TestSettings.cpp keeps the test away from the settings of an installed Orbit
+  add_executable(${m_NAME} ${m_SOURCE} ${CMAKE_SOURCE_DIR}/src/unittests/TestSettings.cpp)
   target_link_libraries(${m_NAME} ${m_DEPENDS} ${m_LIBS} Qt::Test)
   if (CMAKE_CXX_BYTE_ORDER STREQUAL "BIG_ENDIAN")
     target_compile_definitions(${m_NAME} PUBLIC WORDS_BIGENDIAN=1)

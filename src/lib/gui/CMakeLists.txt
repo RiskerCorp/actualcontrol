@@ -29,13 +29,19 @@ add_library(${target} STATIC
   FileTail.h
   Logger.cpp
   Logger.h
-  MainWindow.cpp
+  mainwindow/MainWindow.cpp
+  mainwindow/MainWindow.h
+  mainwindow/MainWindow.ui
+  mainwindow/MainWindowCore.cpp
+  mainwindow/MainWindowMenus.cpp
+  mainwindow/MainWindowModes.cpp
+  mainwindow/MainWindowNetwork.cpp
+  mainwindow/MainWindowPanel.cpp
+  mainwindow/MainWindowSecurity.cpp
   OrbitDiscovery.cpp
   OrbitDiscovery.h
   OrbitRemoteControl.cpp
   OrbitRemoteControl.h
-  MainWindow.h
-  MainWindow.ui
   Messages.cpp
   Messages.h
   StyleUtils.h
@@ -50,6 +56,7 @@ add_library(${target} STATIC
   config/ServerConfig.h
   core/CoreProcess.cpp
   core/CoreProcess.h
+  core/CoreProcessControl.cpp
   core/NetworkMonitor.cpp
   core/NetworkMonitor.h
   dialogs/AboutDialog.cpp
@@ -71,9 +78,12 @@ add_library(${target} STATIC
   dialogs/HotkeyDialog.cpp
   dialogs/HotkeyDialog.h
   dialogs/HotkeyDialog.ui
-  dialogs/ServerConfigDialog.cpp
-  dialogs/ServerConfigDialog.h
-  dialogs/ServerConfigDialog.ui
+  dialogs/serverconfig/ServerConfigDialog.cpp
+  dialogs/serverconfig/ServerConfigDialog.h
+  dialogs/serverconfig/ServerConfigDialog.ui
+  dialogs/serverconfig/ServerConfigDialogComputers.cpp
+  dialogs/serverconfig/ServerConfigDialogHotkeys.cpp
+  dialogs/serverconfig/ServerConfigDialogOptions.cpp
   dialogs/SettingsDialog.cpp
   dialogs/SettingsDialog.h
   dialogs/SettingsDialog.ui

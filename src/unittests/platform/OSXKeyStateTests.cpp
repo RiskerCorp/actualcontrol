@@ -4,17 +4,45 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2011 Nick Bolton
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "OSXKeyStateTests.h"
 
 #include "base/EventQueue.h"
 
-#define SHIFT_ID_L kKeyShift_L
-#define SHIFT_ID_R kKeyShift_R
-#define SHIFT_BUTTON 57
-#define A_CHAR_ID 0x00000061
-#define A_CHAR_BUTTON 001
+#include <QStringList>
+
+namespace {
+
+//! Records the keys it would press, instead of pressing them on this Mac
+class RecordingKeyState : public OSXKeyState
+{
+public:
+  using OSXKeyState::OSXKeyState;
+
+  //! The presses (+) and releases (-) since the last call, as "+57 +1"
+  QString takeKeys()
+  {
+    QStringList keys;
+    keys.swap(m_keys);
+    return keys.join(' ');
+  }
+
+protected:
+  void fakeKey(const Keystroke &keystroke) override
+  {
+    if (keystroke.m_type == Keystroke::KeyType::Button) {
+      const auto &button = keystroke.m_data.m_button;
+      m_keys.append((button.m_press ? "+" : "-") + QString::number(button.m_button));
+    }
+  }
+
+private:
+  QStringList m_keys;
+};
+
+} // namespace
 
 void OSXKeyStateTests::initTestCase()
 {
@@ -55,80 +83,52 @@ void OSXKeyStateTests::mapModifiersFromOSX_OSXMask()
   QCOMPARE(outMask, KeyModifierNumLock);
 }
 
-void OSXKeyStateTests::fakePollShift()
+void OSXKeyStateTests::fakeKey_pressesAndReleasesButtons_data()
+{
+  QTest::addColumn<int>("key");
+  QTest::addColumn<int>("modifiers");
+  QTest::addColumn<QString>("down");
+  QTest::addColumn<QString>("up");
+
+  QTest::newRow("left shift") << int(kKeyShift_L) << 0 << "+57" << "-57";
+  QTest::newRow("right shift") << int(kKeyShift_R) << 0 << "+61" << "-61";
+  QTest::newRow("a") << int('a') << 0 << "+1" << "-1";
+  // no shift is down here: it is pressed for this key only
+  QTest::newRow("A") << int('A') << int(KeyModifierShift) << "+57 +1 -57" << "-1";
+}
+
+void OSXKeyStateTests::fakeKey_pressesAndReleasesButtons()
+{
+  QFETCH(int, key);
+  QFETCH(int, modifiers);
+  QFETCH(QString, down);
+  QFETCH(QString, up);
+
+  deskflow::KeyMap keyMap;
+  EventQueue eventQueue;
+  RecordingKeyState keyState(&eventQueue, keyMap, {"en"}, true);
+  keyState.updateKeyMap();
+
+  keyState.fakeKeyDown(key, modifiers, 1, "en");
+  QCOMPARE(keyState.takeKeys(), down);
+
+  keyState.fakeKeyUp(1);
+  QCOMPARE(keyState.takeKeys(), up);
+}
+
+void OSXKeyStateTests::fakeKey_shiftHeld_isNotPressedAgain()
 {
   deskflow::KeyMap keyMap;
   EventQueue eventQueue;
-  OSXKeyState keyState(&eventQueue, keyMap, {"en"}, true);
+  RecordingKeyState keyState(&eventQueue, keyMap, {"en"}, true);
   keyState.updateKeyMap();
 
-  keyState.fakeKeyDown(SHIFT_ID_L, 0, 1, "en");
-  QVERIFY(isKeyPressed(keyState, SHIFT_BUTTON));
-
-  keyState.fakeKeyUp(1);
-  QVERIFY(!isKeyPressed(keyState, SHIFT_BUTTON));
-
-  keyState.fakeKeyDown(SHIFT_ID_R, 0, 2, "en");
-  QVERIFY(isKeyPressed(keyState, SHIFT_BUTTON));
-
+  keyState.fakeKeyDown(kKeyShift_L, 0, 1, "en");
+  keyState.fakeKeyDown('A', KeyModifierShift, 2, "en");
   keyState.fakeKeyUp(2);
-  QVERIFY(!isKeyPressed(keyState, SHIFT_BUTTON));
-}
-
-void OSXKeyStateTests::fakePollChar()
-{
-  deskflow::KeyMap keyMap;
-  EventQueue eventQueue;
-  OSXKeyState keyState(&eventQueue, keyMap, {"en"}, true);
-  keyState.updateKeyMap();
-
-  keyState.fakeKeyDown(A_CHAR_ID, 0, 1, "en");
-  QVERIFY(isKeyPressed(keyState, A_CHAR_BUTTON));
-
   keyState.fakeKeyUp(1);
-  QVERIFY(!isKeyPressed(keyState, A_CHAR_BUTTON));
 
-  // HACK: delete the key in case it was typed into a text editor.
-  // we should really set focus to an invisible window.
-  keyState.fakeKeyDown(kKeyBackSpace, 0, 2, "en");
-  keyState.fakeKeyUp(2);
-}
-
-void OSXKeyStateTests::fakePollCharWithModifier()
-{
-  deskflow::KeyMap keyMap;
-  EventQueue eventQueue;
-  OSXKeyState keyState(&eventQueue, keyMap, {"en"}, true);
-  keyState.updateKeyMap();
-
-  keyState.fakeKeyDown(A_CHAR_ID, KeyModifierShift, 1, "en");
-  QVERIFY(isKeyPressed(keyState, A_CHAR_BUTTON));
-
-  keyState.fakeKeyUp(1);
-  QVERIFY(!isKeyPressed(keyState, A_CHAR_BUTTON));
-
-  // HACK: delete the key in case it was typed into a text editor.
-  // we should really set focus to an invisible window.
-  keyState.fakeKeyDown(kKeyBackSpace, 0, 2, "en");
-  keyState.fakeKeyUp(2);
-}
-
-bool OSXKeyStateTests::isKeyPressed(const OSXKeyState &keyState, KeyButton button)
-{
-  // HACK: allow os to realize key state changes.
-  Arch::sleep(.2);
-
-  IKeyState::KeyButtonSet pressed;
-  keyState.pollPressedKeys(pressed);
-
-  IKeyState::KeyButtonSet::const_iterator it;
-  for (it = pressed.begin(); it != pressed.end(); ++it) {
-    LOG_DEBUG("checking key %d", *it);
-    if (*it == button) {
-      return true;
-    }
-  }
-  return false;
+  QCOMPARE(keyState.takeKeys(), "+57 +1 -1 -57");
 }
 
 QTEST_MAIN(OSXKeyStateTests)

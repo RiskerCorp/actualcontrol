@@ -12,7 +12,7 @@
 #include "base/Event.h"
 #include "base/IEventQueue.h"
 #include "base/Log.h"
-#include "client/Client.h"
+#include "client/core/Client.h"
 #include "common/ExitCodes.h"
 #include "common/PlatformInfo.h"
 #include "common/Settings.h"
@@ -26,7 +26,7 @@
 
 #include <QFileInfo>
 
-#include "platform/OSXComputer.h"
+#include "platform/computer/OSXComputer.h"
 
 #include <memory>
 

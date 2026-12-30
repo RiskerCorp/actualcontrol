@@ -9,9 +9,30 @@
 
 set(target ${CMAKE_PROJECT_NAME}-drag-helper)
 
-add_executable(${target} main.mm ${PROJECT_SOURCE_DIR}/src/lib/platform/OSXQuitHandler.m)
+set(helper_sources
+  Commands.mm
+  CopyWindow.mm
+  DragView.mm
+  FileItems.mm
+  Messages.mm
+  Session.mm
+  Texts.mm
+  main.mm
+)
+
+add_executable(${target}
+  ${helper_sources}
+  Commands.h
+  CopyWindow.h
+  DragView.h
+  FileItems.h
+  Messages.h
+  Session.h
+  Texts.h
+  ${PROJECT_SOURCE_DIR}/src/lib/platform/OSXQuitHandler.m
+)
 target_include_directories(${target} PRIVATE ${PROJECT_SOURCE_DIR}/src/lib)
-set_source_files_properties(main.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+set_source_files_properties(${helper_sources} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
 find_library(COCOA_LIBRARY Cocoa)
 find_library(UTI_LIBRARY UniformTypeIdentifiers)

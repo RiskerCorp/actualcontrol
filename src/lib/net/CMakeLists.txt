@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: (C) 2012 - 2024 Symless Ltd
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
+# Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
 
 # Apple has to use static libraries because "Use of the Apple-provided OpenSSL
 # libraries by apps is strongly discouraged."
@@ -29,8 +30,10 @@ add_library(net STATIC
   SecureListenSocket.cpp
   SecureListenSocket.h
   SecurityLevel.h
-  SecureSocket.cpp
-  SecureSocket.h
+  tls/SecureSocket.cpp
+  tls/SecureSocket.h
+  tls/SecureSocketHandshake.cpp
+  tls/Ssl.h
   SocketException.cpp
   SocketException.h
   SocketMultiplexer.cpp

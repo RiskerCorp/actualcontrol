@@ -58,10 +58,28 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   ISecondaryComputer.h
   KeyTypes.cpp
   KeyTypes.h
-  KeyMap.cpp
-  KeyMap.h
-  KeyState.cpp
-  KeyState.h
+  keyboard/KeyMap.cpp
+  keyboard/KeyMap.h
+  keyboard/KeyMapKeystrokes.cpp
+  keyboard/KeyMapLookup.cpp
+  keyboard/KeyMapNames.cpp
+  keyboard/KeyState.cpp
+  keyboard/KeyState.h
+  keyboard/KeyStateTables.cpp
+  keyboard/KeyStateTables.h
+  protocol/ClientInfo.h
+  protocol/ClipboardMessages.h
+  protocol/CommandMessages.h
+  protocol/ErrorMessages.h
+  protocol/FileMessages.h
+  protocol/HandshakeMessages.h
+  protocol/InfoMessages.h
+  protocol/KeyboardMessages.h
+  protocol/MouseMessages.h
+  protocol/ProtocolConstants.h
+  protocol/QueryMessages.h
+  protocol/SystemMessages.h
+  protocol/UnlockMessages.h
   MouseTypes.h
   OptionTypes.h
   PacketStreamFilter.cpp

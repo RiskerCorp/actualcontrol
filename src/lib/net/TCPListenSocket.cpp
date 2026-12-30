@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "net/TCPListenSocket.h"
@@ -99,20 +100,22 @@ std::unique_ptr<IDataSocket> TCPListenSocket::accept()
 {
   std::unique_ptr<IDataSocket> socket;
   try {
-    socket = std::make_unique<TCPSocket>(m_events, m_socketMultiplexer, ARCH->acceptSocket(m_socket, nullptr));
-    setListeningJob();
-    return socket;
-  } catch (ArchNetworkException &) {
-    if (socket) {
-      setListeningJob();
+    // nullptr if the other side hung up before we answered
+    if (const auto accepted = ARCH->acceptSocket(m_socket, nullptr); accepted != nullptr) {
+      socket = newDataSocket(accepted);
     }
-    return nullptr;
-  } catch (std::exception &ex) {
-    if (socket) {
-      setListeningJob();
-    }
-    throw ex;
+  } catch (const std::exception &e) {
+    LOG_WARN("could not accept a connection: %s", e.what());
   }
+
+  // also after a failure, or nobody could connect any more
+  setListeningJob();
+  return socket;
+}
+
+std::unique_ptr<IDataSocket> TCPListenSocket::newDataSocket(ArchSocket accepted)
+{
+  return std::make_unique<TCPSocket>(m_events, m_socketMultiplexer, accepted);
 }
 
 void TCPListenSocket::setListeningJob()
@@ -126,7 +129,9 @@ void TCPListenSocket::setListeningJob()
 ISocketMultiplexerJob *TCPListenSocket::serviceListening(ISocketMultiplexerJob *job, bool read, bool, bool error)
 {
   if (error) {
-    close();
+    // not close(): that waits for the service thread, which is this one.
+    // the owner closes the socket.
+    LOG_ERR("the socket that listens for clients failed");
     return nullptr;
   }
   if (read) {

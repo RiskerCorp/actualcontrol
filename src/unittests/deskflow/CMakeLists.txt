@@ -31,6 +31,14 @@ create_test(
 )
 
 create_test(
+  NAME PacketStreamFilterTests
+  DEPENDS app
+  LIBS arch base io mt ${extra_libs}
+  SOURCE PacketStreamFilterTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME IKeyStateTests
   DEPENDS app
   LIBS arch base ${extra_libs}
@@ -63,9 +71,25 @@ create_test(
 )
 
 create_test(
-  NAME FileDragTests
+  NAME FileDragManifestTests
   DEPENDS app
   LIBS server client arch base io mt net platform ${extra_libs}
-  SOURCE FileDragTests.cpp
+  SOURCE FileDragManifestTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
+  NAME FileDragTransferTests
+  DEPENDS app
+  LIBS server client arch base io mt net platform ${extra_libs}
+  SOURCE FileDragTransferTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
+  NAME FileDragPreviewTests
+  DEPENDS app
+  LIBS server client arch base io mt net platform ${extra_libs}
+  SOURCE FileDragPreviewTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
 )

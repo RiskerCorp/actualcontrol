@@ -12,6 +12,7 @@
 #include "base/EventTypes.h"
 #include "base/IEventQueue.h"
 
+#include <deque>
 #include <iterator>
 #include <map>
 #include <utility>
@@ -19,14 +20,17 @@
 //! Event queue that only runs what a test tells it to
 /*!
 Events are handled right away when a test dispatches them. Events the code
-under test adds are dropped, and timers never fire on their own: a test
-calls fireTimers().
+under test adds wait for dispatchAdded(), and timers never fire on their own:
+a test calls fireTimers().
 */
 class FakeEventQueue : public IEventQueue
 {
 public:
   ~FakeEventQueue() override
   {
+    for (const auto &event : m_added) {
+      Event::deleteData(event);
+    }
     for (const auto &[timer, target] : m_timers) {
       delete timer;
     }
@@ -52,6 +56,28 @@ public:
       if (m_timers.contains(timer)) {
         dispatchEvent(Event(EventTypes::Timer, target));
       }
+    }
+  }
+
+  //! True if an event of \p type was added and not dispatched yet.
+  bool hasAdded(EventTypes type) const
+  {
+    for (const auto &event : m_added) {
+      if (event.getType() == type) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  //! Handle the added events, and those added meanwhile.
+  void dispatchAdded()
+  {
+    while (!m_added.empty()) {
+      const auto event = std::move(m_added.front());
+      m_added.pop_front();
+      dispatchEvent(event);
+      Event::deleteData(event);
     }
   }
 
@@ -88,7 +114,12 @@ public:
 
   void addEvent(Event &&event) override
   {
-    Event::deleteData(event);
+    if ((event.getFlags() & Event::EventFlags::DeliverImmediately) != 0) {
+      dispatchEvent(event);
+      Event::deleteData(event);
+    } else {
+      m_added.push_back(std::move(event));
+    }
   }
 
   EventQueueTimer *newTimer(double, void *target) override
@@ -127,16 +158,13 @@ public:
     }
   }
 
-  void waitForReady() const override
-  {
-  }
-
   void *getSystemTarget() override
   {
     return this;
   }
 
 private:
+  std::deque<Event> m_added;
   std::map<std::pair<void *, EventTypes>, EventHandler> m_handlers;
   std::map<EventQueueTimer *, void *> m_timers;
 };

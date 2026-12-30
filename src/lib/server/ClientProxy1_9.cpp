@@ -10,7 +10,7 @@
 #include "base/Log.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
-#include "server/Server.h"
+#include "server/core/Server.h"
 
 #include <cstring>
 

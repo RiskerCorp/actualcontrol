@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "net/TCPSocket.h"
@@ -11,6 +12,7 @@
 #include "arch/ArchException.h"
 #include "base/IEventQueue.h"
 #include "base/Log.h"
+#include "base/Stopwatch.h"
 #include "mt/Lock.h"
 #include "net/NetworkAddress.h"
 #include "net/SocketException.h"
@@ -21,6 +23,9 @@
 #include <cstring>
 
 static const std::size_t s_maxInputBufferSize = 1024 * 1024;
+
+// The event thread waits in flush(), and handles no mouse or keys meanwhile.
+static const double s_flushTimeout = 2.0;
 
 //
 // TCPSocket
@@ -43,7 +48,7 @@ TCPSocket::TCPSocket(IEventQueue *events, SocketMultiplexer *socketMultiplexer, 
   init();
 }
 
-TCPSocket::TCPSocket(IEventQueue *events, SocketMultiplexer *socketMultiplexer, ArchSocket socket)
+TCPSocket::TCPSocket(IEventQueue *events, SocketMultiplexer *socketMultiplexer, ArchSocket socket, bool startService)
     : IDataSocket(events),
       m_socket(socket),
       m_events(events),
@@ -57,7 +62,9 @@ TCPSocket::TCPSocket(IEventQueue *events, SocketMultiplexer *socketMultiplexer, 
   // socket starts in connected state
   init();
   onConnected();
-  setJob(newJob());
+  if (startService) {
+    updateJob();
+  }
 }
 
 TCPSocket::~TCPSocket()
@@ -162,15 +169,20 @@ void TCPSocket::write(const void *buffer, uint32_t n)
 
   // make sure we're waiting to write
   if (wasEmpty) {
-    setJob(newJob());
+    updateJob();
   }
 }
 
 void TCPSocket::flush()
 {
   Lock lock(&m_mutex);
+  Stopwatch timer(true);
   while (m_flushed == false) {
-    m_flushed.wait();
+    if (timer.getTime() >= s_flushTimeout) {
+      LOG_WARN("the other side does not take our data, not waiting for it any longer");
+      return;
+    }
+    m_flushed.wait(timer, s_flushTimeout);
   }
 }
 
@@ -196,7 +208,7 @@ void TCPSocket::shutdownInput()
     }
   }
   if (useNewJob) {
-    setJob(newJob());
+    updateJob();
   }
 }
 
@@ -222,7 +234,7 @@ void TCPSocket::shutdownOutput()
     }
   }
   if (useNewJob) {
-    setJob(newJob());
+    updateJob();
   }
 }
 
@@ -268,7 +280,7 @@ void TCPSocket::connect(const NetworkAddress &addr)
       throw SocketConnectException(e.what());
     }
   }
-  setJob(newJob());
+  updateJob();
 }
 
 void TCPSocket::init()
@@ -366,6 +378,16 @@ void TCPSocket::setJob(ISocketMultiplexerJob *job)
   } else {
     m_socketMultiplexer->addSocket(this, job);
   }
+}
+
+void TCPSocket::updateJob()
+{
+  // not with a job made here: until the multiplexer took it, the service
+  // thread could change our state and that job would be wrong
+  m_socketMultiplexer->updateSocket(this, [this] {
+    Lock lock(&m_mutex);
+    return newJob();
+  });
 }
 
 ISocketMultiplexerJob *TCPSocket::newJob()
@@ -544,8 +566,12 @@ ISocketMultiplexerJob *TCPSocket::serviceConnected(ISocketMultiplexerJob *job, b
     }
   }
 
-  if (readResult == Break || writeResult == Break)
+  if (readResult == Break || writeResult == Break) {
+    // nobody writes the rest any more, so nobody should wait for it
+    m_flushed = true;
+    m_flushed.broadcast();
     return nullptr;
+  }
 
   if (writeResult == New || readResult == New)
     return newJob();

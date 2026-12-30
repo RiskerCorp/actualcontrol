@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -138,13 +139,6 @@ public:
   Unregisters all event handlers for the \p target and deletes them.
   */
   virtual void removeHandlers(void *target) = 0;
-
-  //! Wait for event queue to become ready
-  /*!
-  Blocks on the current thread until the event queue is ready for events to
-  be added.
-  */
-  virtual void waitForReady() const = 0;
 
   //@}
   //! @name accessors

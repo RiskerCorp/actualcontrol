@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: (C) 2012 - 2024 Symless Ltd
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
+# Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
 
 # Platform Specific Code
 if(UNIX)
@@ -10,8 +11,10 @@ if(UNIX)
     unix/ArchLogUnix.h
     unix/ArchMultithreadPosix.cpp
     unix/ArchMultithreadPosix.h
+    unix/ArchMultithreadPosixSync.cpp
     unix/ArchNetworkBSD.cpp
     unix/ArchNetworkBSD.h
+    unix/ArchNetworkBSDAddress.cpp
     unix/XArchUnix.cpp
     unix/XArchUnix.h
   )

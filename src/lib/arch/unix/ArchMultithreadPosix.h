@@ -3,13 +3,16 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
 
 #include "arch/IArchMultithread.h"
 
+#include <atomic>
 #include <list>
+#include <memory>
 #include <mutex>
 #include <pthread.h>
 
@@ -42,7 +45,12 @@ public:
   //! @name manipulators
   //@{
 
-  void setNetworkDataForCurrentThread(void *);
+  //! Gives \p thread its network data, unless it has some already.
+  //! Returns the data it has now, which goes away with the thread.
+  void *setNetworkDataForThread(ArchThread thread, std::shared_ptr<void> data);
+
+  //! A thread that was not started here, but called in, ended.
+  void foreignThreadEnded(ArchThread thread);
 
   //@}
   //! @name accessors
@@ -82,9 +90,9 @@ public:
 private:
   void startSignalHandler();
 
-  ArchThreadImpl *find(pthread_t thread);
+  // these need m_threadMutex locked
   ArchThreadImpl *findNoRef(pthread_t thread);
-  ArchThreadImpl *findNoRefOrInsert(pthread_t thread);
+  ArchThreadImpl *findCurrentNoRef();
   void insert(ArchThreadImpl *thread);
   void erase(const ArchThreadImpl *thread);
 
@@ -98,9 +106,9 @@ private:
 
   using ThreadList = std::list<ArchThread>;
 
-  static ArchMultithreadPosix *s_instance;
+  static std::atomic<ArchMultithreadPosix *> s_instance;
 
-  bool m_newThreadCalled = false;
+  std::once_flag m_signalHandlerStarted;
 
   std::mutex m_threadMutex;
   ArchThread m_mainThread;
@@ -108,6 +116,8 @@ private:
   ThreadID m_nextID = 0;
 
   pthread_t m_signalThread;
+  // held while a handler runs
+  std::mutex m_signalMutex;
   SignalFunc m_signalFunc[static_cast<int>(ThreadSignal::MaxSignals)];
   void *m_signalUserData[static_cast<int>(ThreadSignal::MaxSignals)];
 };

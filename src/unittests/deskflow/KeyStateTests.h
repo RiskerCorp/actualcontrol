@@ -2,6 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include <QObject>
@@ -9,7 +10,7 @@
 
 #include "arch/Arch.h"
 #include "base/Log.h"
-#include "deskflow/KeyMap.h"
+#include "deskflow/keyboard/KeyMap.h"
 
 class KeyStateTests : public QObject
 {
@@ -31,6 +32,7 @@ private Q_SLOTS:
   void updateKeyState_pollInsertsSingleKey_keyIsDown();
   void fakeKeyDown_langSyncEnabled_switchesToServerGroup();
   void fakeKeyDown_langSyncDisabled_keepsLocalGroup();
+  void keys_whileOtherThreadUpdatesState_stayIntact();
 
 private:
   Arch m_arch;

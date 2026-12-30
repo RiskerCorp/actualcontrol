@@ -71,10 +71,11 @@ int main(int argc, char **argv)
   QApplication::setApplicationName(QStringLiteral("%1 Core").arg(kAppName));
   QApplication app(argc, argv);
 
-  Arch arch;
-  arch.init();
-
-  Log log;
+  // These are never destroyed: threads that nobody waits for (a slow file scan,
+  // a Touch ID prompt, the drag helper) may still use them while we exit.
+  auto *arch = new Arch; // NOSONAR
+  arch->init();
+  new Log; // NOSONAR
   qInstallMessageHandler(qtMessageHandler);
 
   CoreArgParser parser(QCoreApplication::arguments());
@@ -111,7 +112,7 @@ int main(int argc, char **argv)
 
   parser.parse();
 
-  EventQueue events;
+  auto &events = *new EventQueue; // NOSONAR
   const auto processName = QFileInfo(argv[0]).fileName();
 
   App *coreApp = createApp(parser, events, processName);

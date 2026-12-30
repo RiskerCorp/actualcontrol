@@ -45,4 +45,11 @@ if(APPLE)
     SOURCE OSXKeyStateTests.cpp
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
   )
+  create_test(
+    NAME OSXThreadHelpersTests
+    DEPENDS platform
+    LIBS base arch
+    SOURCE OSXThreadHelpersTests.cpp
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
+  )
 endif()

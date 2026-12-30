@@ -3,13 +3,14 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2011 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "server/ClientProxy1_4.h"
 
 #include "base/IEventQueue.h"
 #include "deskflow/ProtocolUtil.h"
-#include "server/Server.h"
+#include "server/core/Server.h"
 
 #include <assert.h>
 

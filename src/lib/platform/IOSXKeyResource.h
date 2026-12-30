@@ -3,11 +3,12 @@
  * SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
  * SPDX-FileCopyrightText: (C) 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
 
-#include "deskflow/KeyState.h"
+#include "deskflow/keyboard/KeyState.h"
 
 #include <CoreServices/CoreServices.h>
 

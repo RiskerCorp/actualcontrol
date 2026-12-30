@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -31,7 +32,9 @@ public:
       IEventQueue *events, SocketMultiplexer *socketMultiplexer,
       IArchNetwork::AddressFamily family = IArchNetwork::AddressFamily::INet
   );
-  TCPSocket(IEventQueue *events, SocketMultiplexer *socketMultiplexer, ArchSocket socket);
+  //! For an accepted \p socket. Without \p startService a derived class has
+  //! to install the first job, once it is able to handle it.
+  TCPSocket(IEventQueue *events, SocketMultiplexer *socketMultiplexer, ArchSocket socket, bool startService = true);
   TCPSocket(TCPSocket const &) = delete;
   TCPSocket(TCPSocket &&) = delete;
   ~TCPSocket() override;
@@ -79,6 +82,10 @@ protected:
   virtual JobResult doWrite();
 
   void setJob(ISocketMultiplexerJob *);
+
+  //! Replace the job by newJob(), after our state changed. Not with our mutex
+  //! locked, and not from a job: that returns its successor.
+  void updateJob();
 
   bool isConnected() const
   {

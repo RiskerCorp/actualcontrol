@@ -7,9 +7,11 @@
 
 #pragma once
 
+#include "deskflow/IClipboard.h"
 #include "deskflow/IPlatformComputer.h"
 
 #include <string>
+#include <utility>
 #include <vector>
 
 //! A computer of 1000x800 that records input instead of making it
@@ -24,15 +26,36 @@ public:
   std::string m_unlockPassword;
   std::vector<KeyID> m_typedKeys;
   int m_clicks = 0;
+  int m_timesKeysReleased = 0;
+  int m_timesWoken = 0;
+  bool m_buttonDown = false;
+  uint32_t m_activeSides = 0;
+  std::pair<int32_t, int32_t> m_cursor = {500, 400};
+
+  //! what is on the clipboard here, and when it was put there
+  std::string m_clipboardText;
+  IClipboard::Time m_clipboardTime = 1;
+
+  //! the number of Touch ID prompts so far, and if the last one still shows
+  uint32_t m_touchIdPrompts = 0;
+  bool m_touchIdShows = false;
 
   // IComputer overrides
   void *getEventTarget() const override
   {
     return const_cast<FakePlatformComputer *>(this);
   }
-  bool getClipboard(ClipboardID, IClipboard *) const override
+  bool getClipboard(ClipboardID id, IClipboard *clipboard) const override
   {
-    return false;
+    if (id != kClipboardClipboard || !clipboard->open(m_clipboardTime)) {
+      return false;
+    }
+    clipboard->empty();
+    if (!m_clipboardText.empty()) {
+      clipboard->add(IClipboard::Format::Text, m_clipboardText);
+    }
+    clipboard->close();
+    return true;
   }
   void getShape(int32_t &x, int32_t &y, int32_t &width, int32_t &height) const override
   {
@@ -47,15 +70,17 @@ public:
   }
 
   // IPrimaryComputer overrides
-  void reconfigure(uint32_t) override
+  void reconfigure(uint32_t activeSides) override
   {
+    m_activeSides = activeSides;
   }
   uint32_t activeSides() override
   {
     return 0;
   }
-  void warpCursor(int32_t, int32_t) override
+  void warpCursor(int32_t x, int32_t y) override
   {
+    m_cursor = {x, y};
   }
   uint32_t registerHotKey(KeyID, KeyModifierMask) override
   {
@@ -76,7 +101,7 @@ public:
   }
   bool isAnyMouseButtonDown(uint32_t &) const override
   {
-    return false;
+    return m_buttonDown;
   }
   void getCursorCenter(int32_t &x, int32_t &y) const override
   {
@@ -91,8 +116,9 @@ public:
       ++m_clicks;
     }
   }
-  void fakeMouseMove(int32_t, int32_t) override
+  void fakeMouseMove(int32_t x, int32_t y) override
   {
+    m_cursor = {x, y};
   }
   void fakeMouseRelativeMove(int32_t, int32_t) const override
   {
@@ -125,6 +151,7 @@ public:
   }
   void fakeAllKeysUp() override
   {
+    ++m_timesKeysReleased;
   }
   bool fakeCtrlAltDel() override
   {
@@ -174,8 +201,16 @@ public:
   void leave() override
   {
   }
-  bool setClipboard(ClipboardID, const IClipboard *) override
+  bool setClipboard(ClipboardID id, const IClipboard *clipboard) override
   {
+    if (id == kClipboardClipboard) {
+      // null: another computer has the clipboard now
+      m_clipboardText.clear();
+      if (clipboard != nullptr && clipboard->open(0)) {
+        m_clipboardText = clipboard->get(IClipboard::Format::Text);
+        clipboard->close();
+      }
+    }
     return true;
   }
   void checkClipboards() override
@@ -206,6 +241,19 @@ public:
   bool isPrimary() const override
   {
     return m_isPrimary;
+  }
+  uint32_t requestUserAuthentication(const std::string &) override
+  {
+    m_touchIdShows = true;
+    return ++m_touchIdPrompts;
+  }
+  void cancelUserAuthentication() override
+  {
+    m_touchIdShows = false;
+  }
+  void wakeDisplay() override
+  {
+    ++m_timesWoken;
   }
   bool isScreenLocked() const override
   {

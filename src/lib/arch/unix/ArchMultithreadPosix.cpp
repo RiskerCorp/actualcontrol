@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "arch/unix/ArchMultithreadPosix.h"
@@ -10,9 +11,7 @@
 #include "arch/Arch.h"
 #include "arch/ArchException.h"
 
-#include <cerrno>
 #include <signal.h>
-#include <sys/time.h>
 #include <time.h>
 
 #define SIGWAKEUP SIGUSR1
@@ -45,14 +44,35 @@ public:
   bool m_cancelling = false;
   bool m_exited = false;
   void *m_result = nullptr;
-  void *m_networkData = nullptr;
+  std::shared_ptr<void> m_networkData;
 };
+
+namespace {
+
+//! Lets go of the entry of a thread we did not start (Qt, std::thread) when it
+//! ends. Otherwise the entry stays, and a later thread that gets the same
+//! pthread_t is taken for the old one: cancelling or waking it goes wrong.
+struct ForeignThread
+{
+  ~ForeignThread()
+  {
+    if (auto *mt = ArchMultithreadPosix::getInstance(); mt != nullptr && m_thread != nullptr) {
+      mt->foreignThreadEnded(m_thread);
+    }
+  }
+
+  ArchThread m_thread = nullptr;
+};
+
+thread_local ForeignThread t_foreignThread;
+
+} // namespace
 
 //
 // ArchMultithreadPosix
 //
 
-ArchMultithreadPosix *ArchMultithreadPosix::s_instance = nullptr;
+std::atomic<ArchMultithreadPosix *> ArchMultithreadPosix::s_instance = nullptr;
 
 ArchMultithreadPosix::ArchMultithreadPosix()
 {
@@ -104,168 +124,24 @@ ArchMultithreadPosix::~ArchMultithreadPosix()
   s_instance = nullptr;
 }
 
-void ArchMultithreadPosix::setNetworkDataForCurrentThread(void *data)
+void *ArchMultithreadPosix::setNetworkDataForThread(ArchThread thread, std::shared_ptr<void> data)
 {
   std::scoped_lock lock{m_threadMutex};
-  ArchThreadImpl *thread = find(pthread_self());
-  thread->m_networkData = data;
+  if (thread->m_networkData == nullptr) {
+    thread->m_networkData = std::move(data);
+  }
+  return thread->m_networkData.get();
 }
 
 void *ArchMultithreadPosix::getNetworkDataForThread(ArchThread thread)
 {
   std::scoped_lock lock{m_threadMutex};
-  return thread->m_networkData;
+  return thread->m_networkData.get();
 }
 
 ArchMultithreadPosix *ArchMultithreadPosix::getInstance()
 {
   return s_instance;
-}
-
-ArchCond ArchMultithreadPosix::newCondVar()
-{
-  auto *cond = new ArchCondImpl;
-  int status = pthread_cond_init(&cond->m_cond, nullptr);
-  (void)status;
-  assert(status == 0);
-  return cond;
-}
-
-void ArchMultithreadPosix::closeCondVar(ArchCond cond)
-{
-  int status = pthread_cond_destroy(&cond->m_cond);
-  (void)status;
-  assert(status == 0);
-  delete cond;
-}
-
-void ArchMultithreadPosix::signalCondVar(ArchCond cond)
-{
-  int status = pthread_cond_signal(&cond->m_cond);
-  (void)status;
-  assert(status == 0);
-}
-
-void ArchMultithreadPosix::broadcastCondVar(ArchCond cond)
-{
-  int status = pthread_cond_broadcast(&cond->m_cond);
-  (void)status;
-  assert(status == 0);
-}
-
-bool ArchMultithreadPosix::waitCondVar(ArchCond cond, ArchMutex mutex, double timeout)
-{
-  // we can't wait on a condition variable and also wake it up for
-  // cancellation since we don't use posix cancellation.  so we
-  // must wake up periodically to check for cancellation.  we
-  // can't simply go back to waiting after the check since the
-  // condition may have changed and we'll have lost the signal.
-  // so we have to return to the caller.  since the caller will
-  // always check for spurious wakeups the only drawback here is
-  // performance:  we're waking up a lot more than desired.
-  if (static const double maxCancellationLatency = 0.1; timeout < 0.0 || timeout > maxCancellationLatency) {
-    timeout = maxCancellationLatency;
-  }
-
-  // see if we should cancel this thread
-  testCancelThread();
-
-  // get final time
-  struct timeval now;
-  gettimeofday(&now, nullptr);
-  struct timespec finalTime;
-  finalTime.tv_sec = now.tv_sec;
-  finalTime.tv_nsec = now.tv_usec * 1000;
-  auto timeout_sec = (long)timeout;
-  auto timeout_nsec = (long)(1.0e+9 * (timeout - timeout_sec));
-  finalTime.tv_sec += timeout_sec;
-  finalTime.tv_nsec += timeout_nsec;
-  if (finalTime.tv_nsec >= 1000000000) {
-    finalTime.tv_nsec -= 1000000000;
-    finalTime.tv_sec += 1;
-  }
-
-  // wait
-  int status = pthread_cond_timedwait(&cond->m_cond, &mutex->m_mutex, &finalTime);
-
-  // check for cancel again
-  testCancelThread();
-
-  switch (status) {
-  case 0:
-    // success
-    return true;
-
-  case ETIMEDOUT:
-    return false;
-
-  default:
-    assert(0 && "condition variable wait error");
-    return false;
-  }
-}
-
-ArchMutex ArchMultithreadPosix::newMutex()
-{
-  pthread_mutexattr_t attr;
-  int status = pthread_mutexattr_init(&attr);
-  assert(status == 0);
-  auto *mutex = new ArchMutexImpl;
-  status = pthread_mutex_init(&mutex->m_mutex, &attr);
-  assert(status == 0);
-  return mutex;
-}
-
-void ArchMultithreadPosix::closeMutex(ArchMutex mutex)
-{
-  int status = pthread_mutex_destroy(&mutex->m_mutex);
-  (void)status;
-  assert(status == 0);
-  delete mutex;
-}
-
-void ArchMultithreadPosix::lockMutex(ArchMutex mutex)
-{
-  int status = pthread_mutex_lock(&mutex->m_mutex);
-
-  switch (status) {
-  case 0:
-    // success
-    return;
-
-  case EDEADLK:
-    assert(0 && "lock already owned");
-    break;
-
-  case EAGAIN:
-    assert(0 && "too many recursive locks");
-    break;
-
-  default:
-    assert(0 && "unexpected error");
-    break;
-  }
-}
-
-void ArchMultithreadPosix::unlockMutex(ArchMutex mutex)
-{
-  // TODO: S1-1767, we should use raii c++17 mutex instead of archaeic pthread
-  // to solve possible lock order reversal.
-  int status = pthread_mutex_unlock(&mutex->m_mutex);
-
-  switch (status) {
-  case 0:
-    // success
-    return;
-
-  case EPERM:
-    assert(0 && "thread doesn't own a lock");
-    break;
-
-  default:
-    assert(0 && "unexpected error");
-    break;
-  }
 }
 
 ArchThread ArchMultithreadPosix::newThread(ThreadFunc func, void *data)
@@ -279,10 +155,7 @@ ArchThread ArchMultithreadPosix::newThread(ThreadFunc func, void *data)
   // new thread and they can safely use the only thread
   // they have access to, the main thread, so they really
   // can't tell the difference.
-  if (!m_newThreadCalled) {
-    m_newThreadCalled = true;
-    startSignalHandler();
-  }
+  std::call_once(m_signalHandlerStarted, [this] { startSignalHandler(); });
 
   // note that the child thread will wait until we release this mutex
   std::scoped_lock lock{m_threadMutex};
@@ -320,8 +193,8 @@ ArchThread ArchMultithreadPosix::newThread(ThreadFunc func, void *data)
 ArchThread ArchMultithreadPosix::newCurrentThread()
 {
   std::scoped_lock lock{m_threadMutex};
-  ArchThreadImpl *thread = find(pthread_self());
-  assert(thread != nullptr);
+  ArchThreadImpl *thread = findCurrentNoRef();
+  refThread(thread);
   return thread;
 }
 
@@ -329,27 +202,29 @@ void ArchMultithreadPosix::closeThread(ArchThread thread)
 {
   assert(thread != nullptr);
 
-  // decrement ref count and clean up thread if no more references
-  if (--thread->m_refCount == 0) {
-    // detach from thread (unless it's the main thread)
-    if (thread->m_func != nullptr) {
-      pthread_detach(thread->m_thread);
+  // decrement ref count and clean up thread if no more references.  this is
+  // one step under the lock: otherwise another thread could still find the
+  // thread in the list, and use it after it was deleted.
+  {
+    std::scoped_lock lock{m_threadMutex};
+    if (--thread->m_refCount != 0) {
+      return;
     }
-
-    // remove thread from list
-    {
-      std::scoped_lock lock{m_threadMutex};
-      assert(findNoRef(thread->m_thread) == thread);
-      erase(thread);
-    }
-
-    // done with thread
-    delete thread;
+    erase(thread);
   }
+
+  // detach from thread (unless it's one we did not start)
+  if (thread->m_func != nullptr) {
+    pthread_detach(thread->m_thread);
+  }
+
+  // done with thread
+  delete thread;
 }
 
 ArchThread ArchMultithreadPosix::copyThread(ArchThread thread)
 {
+  std::scoped_lock lock{m_threadMutex};
   refThread(thread);
   return thread;
 }
@@ -358,19 +233,12 @@ void ArchMultithreadPosix::cancelThread(ArchThread thread)
 {
   assert(thread != nullptr);
 
-  // set cancel and wakeup flags if thread can be cancelled
-  bool wakeup = false;
-
-  {
-    std::scoped_lock lock{m_threadMutex};
-    if (!thread->m_exited && !thread->m_cancelling) {
-      thread->m_cancel = true;
-      wakeup = true;
-    }
-  }
-
-  // force thread to exit system calls if wakeup is true
-  if (wakeup) {
+  // set cancel flag if thread can be cancelled, and force it to exit system
+  // calls.  with the lock held: a thread we did not start is gone, and its
+  // pthread_t with it, as soon as it could set m_exited.
+  std::scoped_lock lock{m_threadMutex};
+  if (!thread->m_exited && !thread->m_cancelling) {
+    thread->m_cancel = true;
     pthread_kill(thread->m_thread, SIGWAKEUP);
   }
 }
@@ -388,7 +256,7 @@ void ArchMultithreadPosix::testCancelThread()
   ArchThreadImpl *thread = nullptr;
   {
     std::scoped_lock lock{m_threadMutex};
-    thread = findNoRefOrInsert(pthread_self());
+    thread = findCurrentNoRef();
   }
   // test cancel on thread
   testCancelThreadImpl(thread);
@@ -402,7 +270,7 @@ bool ArchMultithreadPosix::wait(ArchThread target, double timeout)
   {
     std::scoped_lock lock{m_threadMutex};
     // find current thread
-    self = findNoRefOrInsert(pthread_self());
+    self = findCurrentNoRef();
     // ignore wait if trying to wait on ourself
     if (target == self) {
       return false;
@@ -469,7 +337,8 @@ IArchMultithread::ThreadID ArchMultithreadPosix::getIDOfThread(ArchThread thread
 
 void ArchMultithreadPosix::setSignalHandler(ThreadSignal signal, SignalFunc func, void *userData)
 {
-  std::scoped_lock lock{m_threadMutex};
+  // waits for a running handler, so its user data can go away afterwards
+  std::scoped_lock lock{m_signalMutex};
   const auto index = static_cast<int>(signal);
   m_signalFunc[index] = func;
   m_signalUserData[index] = userData;
@@ -479,7 +348,8 @@ void ArchMultithreadPosix::raiseSignal(ThreadSignal signal)
 {
   using enum ThreadSignal;
 
-  std::scoped_lock lock{m_threadMutex};
+  // not the thread mutex: the handler and cancelThread() need that one
+  std::scoped_lock lock{m_signalMutex};
   const auto index = static_cast<int>(signal);
   if (m_signalFunc[index] != nullptr) {
     m_signalFunc[index](signal, m_signalUserData[index]);
@@ -515,25 +385,27 @@ void ArchMultithreadPosix::startSignalHandler()
   }
 }
 
-ArchThreadImpl *ArchMultithreadPosix::find(pthread_t thread)
+void ArchMultithreadPosix::foreignThreadEnded(ArchThread thread)
 {
-  ArchThreadImpl *impl = findNoRefOrInsert(thread);
-  if (impl != nullptr) {
-    refThread(impl);
+  {
+    std::scoped_lock lock{m_threadMutex};
+    thread->m_exited = true;
+    erase(thread); // others may still hold it
   }
-  return impl;
+  closeThread(thread);
 }
 
-ArchThreadImpl *ArchMultithreadPosix::findNoRefOrInsert(pthread_t thread)
+ArchThreadImpl *ArchMultithreadPosix::findCurrentNoRef()
 {
-  ArchThreadImpl *impl = findNoRef(thread);
+  ArchThreadImpl *impl = findNoRef(pthread_self());
   if (impl == nullptr) {
     // create thread for calling thread which isn't in our list and
     // add it to the list. this can happen when a foreign thread
     // (e.g. a Qt thread) calls into the arch layer.
     impl = new ArchThreadImpl;
-    impl->m_thread = thread;
+    impl->m_thread = pthread_self();
     insert(impl);
+    t_foreignThread.m_thread = impl;
   }
   return impl;
 }
@@ -579,7 +451,6 @@ void ArchMultithreadPosix::erase(const ArchThreadImpl *thread)
 void ArchMultithreadPosix::refThread(ArchThreadImpl *thread)
 {
   assert(thread != nullptr);
-  assert(findNoRef(thread->m_thread) != nullptr);
   ++thread->m_refCount;
 }
 
@@ -612,7 +483,7 @@ void *ArchMultithreadPosix::threadFunc(void *vrep)
   pthread_setcanceltype(PTHREAD_CANCEL_DEFERRED, nullptr);
 
   // run thread
-  s_instance->doThreadFunc(thread);
+  getInstance()->doThreadFunc(thread);
 
   // terminate the thread
   return nullptr;

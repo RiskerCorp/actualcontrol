@@ -13,6 +13,7 @@
 #import <Carbon/Carbon.h>
 #import <Cocoa/Cocoa.h>
 
+#include <cerrno>
 #include <crt_externs.h>
 #include <fcntl.h>
 #include <libgen.h>
@@ -80,8 +81,9 @@ class Helper
 public:
   static Helper &instance()
   {
-    static Helper helper;
-    return helper;
+    // never destroyed: the thread that reads from the helper may outlive main()
+    static auto *helper = new Helper; // NOSONAR
+    return *helper;
   }
 
   void prewarm()
@@ -210,6 +212,24 @@ private:
     return true;
   }
 
+  // A signal (we wake threads with one) can cut a write short: that does not
+  // mean the helper is gone.
+  static bool writeAll(int fd, const char *data, size_t size)
+  {
+    while (size > 0) {
+      const auto written = write(fd, data, size);
+      if (written < 0 && errno == EINTR) {
+        continue;
+      }
+      if (written <= 0) {
+        return false;
+      }
+      data += written;
+      size -= static_cast<size_t>(written);
+    }
+    return true;
+  }
+
   // m_mutex held
   bool send(NSDictionary *message)
   {
@@ -219,7 +239,7 @@ private:
       }
       NSMutableData *line = [[NSJSONSerialization dataWithJSONObject:message options:0 error:nil] mutableCopy];
       [line appendBytes:"\n" length:1];
-      if (write(m_toHelper, line.bytes, line.length) == static_cast<ssize_t>(line.length)) {
+      if (writeAll(m_toHelper, static_cast<const char *>(line.bytes), line.length)) {
         return true;
       }
       // the helper died: start a new one and try once more

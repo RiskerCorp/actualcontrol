@@ -3,12 +3,14 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #import "platform/OSXScreenSaver.h"
 
 #import "base/IEventQueue.h"
 #import "base/Log.h"
+#import "platform/OSXCallbackTargets.h"
 #import "platform/OSXScreenSaverUtil.h"
 
 #import <string.h>
@@ -17,6 +19,8 @@
 // TODO: upgrade deprecated function usage in these functions.
 void getProcessSerialNumber(const char *name, ProcessSerialNumber &psn);
 bool isComputerSaverEngine(const ProcessSerialNumber &psn);
+
+static OSXCallbackTargets<OSXScreenSaver> s_callbackTargets;
 
 //
 // OSXScreenSaver
@@ -30,7 +34,13 @@ OSXScreenSaver::OSXScreenSaver(IEventQueue *events, void *eventTarget)
   m_autoReleasePool = screenSaverUtilCreatePool();
   m_screenSaverController = screenSaverUtilCreateController();
 
+  // before the handlers, which use it on the main thread
+  if (isActive()) {
+    getProcessSerialNumber("ScreenSaverEngine", m_screenSaverPSN);
+  }
+
   // install launch/termination event handlers
+  s_callbackTargets.add(this);
   EventTypeSpec launchEventTypes[2];
   launchEventTypes[0].eventClass = kEventClassApplication;
   launchEventTypes[0].eventKind = kEventAppLaunched;
@@ -42,17 +52,11 @@ OSXScreenSaver::OSXScreenSaver(IEventQueue *events, void *eventTarget)
       launchTerminationEventHandler, 2, launchEventTypes, this, &m_launchTerminationEventHandlerRef
   );
   DisposeEventHandlerUPP(launchTerminationEventHandler);
-
-  m_screenSaverPSN.highLongOfPSN = 0;
-  m_screenSaverPSN.lowLongOfPSN = 0;
-
-  if (isActive()) {
-    getProcessSerialNumber("ScreenSaverEngine", m_screenSaverPSN);
-  }
 }
 
 OSXScreenSaver::~OSXScreenSaver()
 {
+  s_callbackTargets.remove(this);
   RemoveEventHandler(m_launchTerminationEventHandlerRef);
   //    screenSaverUtilReleaseController(m_screenSaverController);
   screenSaverUtilReleasePool(m_autoReleasePool);
@@ -89,7 +93,7 @@ void OSXScreenSaver::processLaunched(ProcessSerialNumber psn)
 {
   if (isComputerSaverEngine(psn)) {
     m_screenSaverPSN = psn;
-    LOG_VERBOSE("computer saver engine launched, enabled=%d", m_enabled);
+    LOG_VERBOSE("computer saver engine launched, enabled=%d", m_enabled.load());
     if (m_enabled) {
       m_events->addEvent(Event(EventTypes::PrimaryScreenSaverActivated, m_eventTarget));
     }
@@ -99,7 +103,7 @@ void OSXScreenSaver::processLaunched(ProcessSerialNumber psn)
 void OSXScreenSaver::processTerminated(ProcessSerialNumber psn)
 {
   if (m_screenSaverPSN.highLongOfPSN == psn.highLongOfPSN && m_screenSaverPSN.lowLongOfPSN == psn.lowLongOfPSN) {
-    LOG_VERBOSE("computer saver engine terminated, enabled=%d", m_enabled);
+    LOG_VERBOSE("computer saver engine terminated, enabled=%d", m_enabled.load());
     if (m_enabled) {
       m_events->addEvent(Event(EventTypes::PrimaryScreenSaverDeactivated, m_eventTarget));
     }
@@ -122,13 +126,13 @@ OSXScreenSaver::launchTerminationCallback(EventHandlerCallRef nextHandler, Event
   );
 
   if ((result == noErr) && (actualSize > 0) && (actualType == typeProcessSerialNumber)) {
-    OSXScreenSaver *screenSaver = (OSXScreenSaver *)userData;
-    uint32_t eventKind = GetEventKind(theEvent);
-    if (eventKind == kEventAppLaunched) {
-      screenSaver->processLaunched(psn);
-    } else if (eventKind == kEventAppTerminated) {
-      screenSaver->processTerminated(psn);
-    }
+    s_callbackTargets.with(userData, [psn, eventKind = GetEventKind(theEvent)](OSXScreenSaver &screenSaver) {
+      if (eventKind == kEventAppLaunched) {
+        screenSaver.processLaunched(psn);
+      } else if (eventKind == kEventAppTerminated) {
+        screenSaver.processTerminated(psn);
+      }
+    });
   }
   return (CallNextEventHandler(nextHandler, theEvent));
 }

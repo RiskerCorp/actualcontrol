@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
 # SPDX-License-Identifier: MIT
+# Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
 
 if(WIN32)
   set(extra_libs version)
@@ -29,4 +30,10 @@ create_test(
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/net"
 )
 
-
+create_test(
+  NAME SocketTests
+  DEPENDS net
+  LIBS app base arch mt io platform ${extra_libs}
+  SOURCE SocketTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/net"
+)

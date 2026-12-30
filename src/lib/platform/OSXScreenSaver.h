@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -10,6 +11,8 @@
 #include "deskflow/IScreenSaver.h"
 
 #include <Carbon/Carbon.h>
+
+#include <atomic>
 
 class IEventQueue;
 
@@ -37,10 +40,10 @@ private:
   // the target for the events we generate
   void *m_eventTarget;
 
-  bool m_enabled;
+  std::atomic<bool> m_enabled; //!< read by the callback, on the main thread
   void *m_screenSaverController;
   void *m_autoReleasePool;
   EventHandlerRef m_launchTerminationEventHandlerRef;
-  ProcessSerialNumber m_screenSaverPSN;
+  ProcessSerialNumber m_screenSaverPSN = {0, 0};
   IEventQueue *m_events;
 };

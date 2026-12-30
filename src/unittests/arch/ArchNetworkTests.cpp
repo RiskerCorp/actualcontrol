@@ -2,6 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "arch/Arch.h"
@@ -15,13 +16,17 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <exception>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
+
+#include <fcntl.h>
 
 namespace {
 using AddressFamily = IArchNetwork::AddressFamily;
@@ -510,6 +515,72 @@ private Q_SLOTS:
     QVERIFY(!worker.error);
     QCOMPARE(worker.result, 0);
     QCOMPARE(worker.events, 0);
+  }
+
+  // The thread that serves all connections is woken when one is added. It slept
+  // on if that came before its first poll.
+  void unblockPollSocket_beforeFirstPoll_wakesThatPoll()
+  {
+    LoopbackConnection connection;
+    QVERIFY2(connection.open(), qPrintable(connection.error));
+    struct Context
+    {
+      PollEntry entry;
+      std::atomic<bool> unblocked = false;
+      std::atomic<qint64> elapsed = -1;
+    } context{{connection.socket.get(), PollEventMask::In, 0}};
+    auto *thread = ARCH->newThread(
+        [](void *data) -> void * {
+          auto &shared = *static_cast<Context *>(data);
+          while (!shared.unblocked) {
+            std::this_thread::yield();
+          }
+          QElapsedTimer timer;
+          timer.start();
+          ARCH->pollSocket(&shared.entry, 1, 3.0);
+          shared.elapsed = timer.elapsed();
+          return nullptr;
+        },
+        &context
+    );
+
+    ARCH->unblockPollSocket(thread);
+    context.unblocked = true;
+    QVERIFY(ARCH->wait(thread, 7.0));
+    ARCH->closeThread(thread);
+
+    QVERIFY2(context.elapsed < 1500, qPrintable(QString("polled for %1 ms").arg(context.elapsed.load())));
+  }
+
+  void pollSocket_inThreadThatEnds_leavesNoOpenFiles()
+  {
+    LoopbackConnection connection;
+    QVERIFY2(connection.open(), qPrintable(connection.error));
+    const auto openFiles = [] {
+      int count = 0;
+      for (int fd = 0; fd < 1024; ++fd) {
+        count += ::fcntl(fd, F_GETFD) != -1 ? 1 : 0;
+      }
+      return count;
+    };
+    PollEntry entry{connection.socket.get(), PollEventMask::In, 0};
+    ARCH->pollSocket(&entry, 1, 0.0); // this thread keeps its own
+    const int before = openFiles();
+
+    for (int i = 0; i < 5; ++i) {
+      auto *thread = ARCH->newThread(
+          [](void *data) -> void * {
+            ARCH->pollSocket(static_cast<PollEntry *>(data), 1, 0.0);
+            return nullptr;
+          },
+          &entry
+      );
+      QVERIFY(ARCH->wait(thread, 7.0));
+      ARCH->closeThread(thread);
+    }
+
+    // the thread lets go of itself just after it can be waited for
+    QTRY_COMPARE_WITH_TIMEOUT(openFiles(), before, 2000);
   }
 
 private:

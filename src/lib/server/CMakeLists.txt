@@ -35,14 +35,31 @@ add_library(server STATIC
   ClientProxy1_10.h
   ClientProxyUnknown.cpp
   ClientProxyUnknown.h
-  Config.cpp
-  Config.h
-  InputFilter.cpp
-  InputFilter.h
+  config/Config.cpp
+  config/Config.h
+  config/ConfigCell.cpp
+  config/ConfigRead.cpp
+  config/ConfigReadContext.cpp
+  config/ConfigReadRules.cpp
+  config/ConfigWrite.cpp
+  core/Server.cpp
+  core/Server.h
+  core/ServerClients.cpp
+  core/ServerClipboard.cpp
+  core/ServerFileDrag.cpp
+  core/ServerKeyboard.cpp
+  core/ServerLayout.cpp
+  core/ServerMouse.cpp
+  core/ServerScreenUnlock.cpp
+  core/ServerSwitchRules.cpp
+  core/ServerSwitching.cpp
+  hotkeys/InputFilter.cpp
+  hotkeys/InputFilter.h
+  hotkeys/InputFilterActions.cpp
+  hotkeys/InputFilterConditions.cpp
+  hotkeys/InputFilterRule.cpp
   PrimaryClient.cpp
   PrimaryClient.h
-  Server.cpp
-  Server.h
 )
 
 target_link_libraries(server PUBLIC common)

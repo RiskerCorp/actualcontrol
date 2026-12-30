@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2011 Nick Bolton
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -69,11 +70,6 @@ public:
   }
 
   void deleteTimer(EventQueueTimer *) override
-  {
-    // do nothing
-  }
-
-  void waitForReady() const override
   {
     // do nothing
   }

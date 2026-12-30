@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
 # SPDX-License-Identifier: MIT
+# Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
 
 if(WIN32)
   set(extra_libs version)
@@ -10,6 +11,14 @@ create_test(
   DEPENDS arch
   LIBS base ${extra_libs}
   SOURCE ArchTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/arch"
+)
+
+create_test(
+  NAME ArchMultithreadTests
+  DEPENDS arch
+  LIBS base ${extra_libs}
+  SOURCE ArchMultithreadTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/arch"
 )
 

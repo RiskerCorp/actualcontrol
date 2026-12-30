@@ -3,11 +3,12 @@
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-FileCopyrightText: (C) 2014 - 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "ServerConfigTests.h"
 
-#include "server/Config.h"
+#include "server/config/Config.h"
 
 class OnlySystemFilter : public InputFilter::Condition
 {

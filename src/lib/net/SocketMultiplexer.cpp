@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "net/SocketMultiplexer.h"
@@ -61,8 +62,14 @@ SocketMultiplexer::~SocketMultiplexer()
 
 void SocketMultiplexer::addSocket(ISocket *socket, ISocketMultiplexerJob *job)
 {
-  assert(socket != nullptr);
   assert(job != nullptr);
+
+  updateSocket(socket, [job] { return job; });
+}
+
+void SocketMultiplexer::updateSocket(ISocket *socket, const std::function<ISocketMultiplexerJob *()> &newJob)
+{
+  assert(socket != nullptr);
 
   // prevent other threads from locking the job list
   lockJobListLock();
@@ -74,7 +81,13 @@ void SocketMultiplexer::addSocket(ISocket *socket, ISocketMultiplexerJob *job)
   lockJobList();
 
   // insert/replace job
+  ISocketMultiplexerJob *job = newJob();
   if (SocketJobMap::iterator i = m_socketJobMap.find(socket); i == m_socketJobMap.end()) {
+    if (job == nullptr) {
+      unlockJobList();
+      return;
+    }
+
     // we *must* put the job at the end so the order of jobs in
     // the list continue to match the order of jobs in pfds in
     // serviceThread().

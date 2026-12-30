@@ -8,218 +8,10 @@
 
 #include "ServerTests.h"
 
-#include "../deskflow/FakeEventQueue.h"
-#include "../deskflow/FakePlatformComputer.h"
-#include "deskflow/AppUtil.h"
-#include "deskflow/Computer.h"
-#include "deskflow/ipc/CoreIpcServer.h"
-#include "server/BaseClientProxy.h"
-#include "server/Config.h"
-#include "server/PrimaryClient.h"
-#include "server/Server.h"
-
-#include <string>
-#include <vector>
-
-namespace {
-
-class TestAppUtil : public AppUtil
-{
-public:
-  int run() override
-  {
-    return 0;
-  }
-
-  std::vector<std::string> getKeyboardLayoutList() override
-  {
-    return {"en"};
-  }
-
-  std::string getCurrentLanguageCode() override
-  {
-    return "en";
-  }
-};
-
-//! A connected client that counts how often the cursor enters it
-class FakeClientProxy : public BaseClientProxy
-{
-public:
-  explicit FakeClientProxy(int &entered) : BaseClientProxy("client"), m_entered(entered)
-  {
-  }
-
-  void *getEventTarget() const override
-  {
-    return const_cast<FakeClientProxy *>(this);
-  }
-  bool getClipboard(ClipboardID, IClipboard *) const override
-  {
-    return false;
-  }
-  void getShape(int32_t &x, int32_t &y, int32_t &width, int32_t &height) const override
-  {
-    x = 0;
-    y = 0;
-    width = 1000;
-    height = 800;
-  }
-  void getCursorPos(int32_t &x, int32_t &y) const override
-  {
-    x = 500;
-    y = 400;
-  }
-  void enter(int32_t, int32_t, uint32_t, KeyModifierMask, bool) override
-  {
-    ++m_entered;
-  }
-  bool leave() override
-  {
-    return true;
-  }
-  void setClipboard(ClipboardID, const IClipboard *) override
-  {
-  }
-  void grabClipboard(ClipboardID) override
-  {
-  }
-  void setClipboardDirty(ClipboardID, bool) override
-  {
-  }
-  void keyDown(KeyID, KeyModifierMask, KeyButton, const std::string &) override
-  {
-  }
-  void keyRepeat(KeyID, KeyModifierMask, int32_t, KeyButton, const std::string &) override
-  {
-  }
-  void keyUp(KeyID, KeyModifierMask, KeyButton) override
-  {
-  }
-  void mouseDown(ButtonID) override
-  {
-  }
-  void mouseUp(ButtonID) override
-  {
-  }
-  void mouseMove(int32_t, int32_t) override
-  {
-  }
-  void mouseRelativeMove(int32_t, int32_t) override
-  {
-  }
-  void mouseWheel(int32_t, int32_t) override
-  {
-  }
-  void screensaver(bool) override
-  {
-  }
-  void resetOptions() override
-  {
-  }
-  void setOptions(const OptionsList &) override
-  {
-  }
-  void sendDragInfo(uint32_t, const char *, size_t) override
-  {
-  }
-  void fileChunkSending(uint8_t, char *, size_t) override
-  {
-  }
-  std::string getSecureInputApp() const override
-  {
-    return {};
-  }
-  void secureInputNotification(const std::string &) const override
-  {
-  }
-  deskflow::IStream *getStream() const override
-  {
-    return nullptr;
-  }
-
-private:
-  int &m_entered;
-};
-
-//! A server with a client on its right and a delay before switching to it
-class DelayedSwitch
-{
-public:
-  DelayedSwitch()
-      : m_platform(new FakePlatformComputer(&m_events, true)),
-        m_computer(m_platform, &m_events),
-        m_primaryClient("server", &m_computer),
-        m_config(&m_events),
-        m_server(configure(m_config), &m_primaryClient, &m_computer, &m_events),
-        m_client(new FakeClientProxy(m_entered))
-  {
-    m_server.adoptClient(m_client);
-  }
-
-  ~DelayedSwitch()
-  {
-    // before the server goes, which would say goodbye over the network
-    disconnectClient();
-  }
-
-  void moveCursorToRightEdge()
-  {
-    auto *position = IPrimaryComputer::MotionInfo::alloc(999, 400);
-    const Event event(EventTypes::PrimaryComputerMotionOnPrimary, m_primaryClient.getEventTarget(), position);
-    m_events.dispatchEvent(event);
-    Event::deleteData(event);
-  }
-
-  void disconnectClient()
-  {
-    // the server deletes the client, and stops listening to it
-    m_events.dispatchEvent(Event(EventTypes::ClientProxyDisconnected, m_client));
-  }
-
-  bool isWaitingToSwitch() const
-  {
-    return m_events.hasTimer(&m_server);
-  }
-
-  void endDelay()
-  {
-    m_events.dispatchEvent(Event(EventTypes::Timer, &m_server));
-  }
-
-  int timesEntered() const
-  {
-    return m_entered;
-  }
-
-private:
-  static deskflow::server::Config &configure(deskflow::server::Config &config)
-  {
-    config.addComputer("server");
-    config.addComputer("client");
-    config.connect("server", Direction::Right, 0.0f, 1.0f, "client", 0.0f, 1.0f);
-    config.addOption("", kOptionComputerSwitchDelay, 250);
-    return config;
-  }
-
-  int m_entered = 0;
-  FakeEventQueue m_events;
-  FakePlatformComputer *m_platform; // owned by m_computer
-  deskflow::Computer m_computer;
-  PrimaryClient m_primaryClient;
-  deskflow::server::Config m_config;
-  Server m_server;
-  FakeClientProxy *m_client; // owned by m_server
-};
-
-} // namespace
+#include "ServerFixture.h"
 
 void ServerTests::initTestCase()
 {
-  // keep away from the settings of an installed Orbit
-  QVERIFY(m_settingsDir.isValid());
-  qputenv("XDG_CONFIG_HOME", m_settingsDir.path().toUtf8());
-  qputenv("XDG_STATE_HOME", m_settingsDir.path().toUtf8());
 
   m_arch.init();
   static TestAppUtil util;
@@ -241,28 +33,202 @@ void ServerTests::KeyboardBroadcastInfo_alloc_stateAndComputers()
   delete info;
 }
 
-void ServerTests::switchDelay_clientStays_entersClient()
+void ServerTests::input_goesOnlyToComputerWithCursor()
 {
-  DelayedSwitch setup;
-  setup.moveCursorToRightEdge();
-  QVERIFY(setup.isWaitingToSwitch());
+  TestServer server([](Config &config) {
+    placeClientOnRight(config);
+    placeClient(config, Direction::Left, "other");
+  });
+  auto &client = server.connect();
+  auto &other = server.connect("other");
 
-  setup.endDelay();
+  // typed on the server itself
+  server.pressKey('a');
+  server.click();
+  server.turnWheel(120);
+  QCOMPARE(client.takeLog(), "");
 
-  QCOMPARE(setup.timesEntered(), 1);
+  server.moveTo(999, 400);
+  server.pressKey('b');
+  server.releaseKey('b');
+  server.click();
+  server.turnWheel(120);
+  QCOMPARE(client.takeLog(), "enter 0,500, key b, key up b, click, wheel 120");
+
+  server.moveBy(-1, 0);
+  client.takeLog();
+  server.pressKey('c');
+  QCOMPARE(client.takeLog(), "");
+  QCOMPARE(other.takeLog(), "");
 }
 
-void ServerTests::switchDelay_clientDisconnects_staysOnServer()
+void ServerTests::keyboardBroadcast_typesOnChosenComputers()
 {
-  DelayedSwitch setup;
-  setup.moveCursorToRightEdge();
-  QVERIFY(setup.isWaitingToSwitch());
+  TestServer server([](Config &config) {
+    placeClientOnRight(config);
+    placeClient(config, Direction::Left, "other");
+  });
+  auto &client = server.connect();
+  auto &other = server.connect("other");
 
-  setup.disconnectClient();
+  server.broadcastKeys({"*"});
+  server.pressKey('a');
+  server.releaseKey('a');
+  QCOMPARE(client.takeLog(), "key a, key up a");
+  QCOMPARE(other.takeLog(), "key a, key up a");
 
-  // else the switch goes on with the deleted client
-  QVERIFY(!setup.isWaitingToSwitch());
-  QCOMPARE(setup.timesEntered(), 0);
+  server.broadcastKeys({"other"});
+  server.pressKey('b');
+  QCOMPARE(client.takeLog(), "");
+  QCOMPARE(other.takeLog(), "key b");
+}
+
+void ServerTests::client_disconnectsWithCursor_cursorReturns()
+{
+  TestServer server;
+  auto &client = server.connect();
+  server.moveTo(999, 400);
+  server.platform().m_cursor = {0, 0};
+
+  server.disconnect(client);
+  QCOMPARE(server.cursor(), "500,400");
+
+  // and it can be used again once it is back
+  auto &again = server.connect();
+  server.moveTo(999, 400);
+  QCOMPARE(again.takeLog(), "enter 0,500");
+}
+
+void ServerTests::client_removedFromConfig_isClosed()
+{
+  TestServer server;
+  auto &client = server.connect();
+  server.moveTo(999, 400);
+  server.platform().m_cursor = {0, 0};
+
+  server.removeClientsFromConfig();
+  QCOMPARE(client.m_sent, kMsgCClose);
+  QCOMPARE(server.cursor(), "500,400");
+
+  // it does not hang up by itself
+  QVERIFY(client.m_proxy != nullptr);
+  server.letTimePass();
+  QVERIFY(client.m_proxy == nullptr);
+}
+
+void ServerTests::client_unknownName_isRefused()
+{
+  TestServer server;
+
+  auto &stranger = server.connect("stranger");
+
+  QCOMPARE(stranger.m_sent, kMsgEUnknown);
+}
+
+void ServerTests::client_nameInUse_isRefusedAndFirstStays()
+{
+  TestServer server;
+  auto &first = server.connect();
+
+  auto &second = server.connect();
+  QCOMPARE(second.m_sent, kMsgEBusy);
+  server.disconnect(second);
+
+  server.moveTo(999, 400);
+  QCOMPARE(first.takeLog(), "enter 0,500");
+  QCOMPARE(first.m_sent, "");
+}
+
+void ServerTests::clipboard_copiedOnServer_goesAlong_data()
+{
+  QTest::addColumn<int>("sharing");
+  QTest::addColumn<int>("maximumKilobytes");
+  QTest::addColumn<QString>("onClient");
+
+  QTest::newRow("shared") << 1 << 3 << "enter 0,500, clipboard 2000";
+  QTest::newRow("too large") << 1 << 1 << "enter 0,500";
+  QTest::newRow("switched off") << 0 << 3 << "enter 0,500";
+}
+
+void ServerTests::clipboard_copiedOnServer_goesAlong()
+{
+  QFETCH(int, sharing);
+  QFETCH(int, maximumKilobytes);
+  QFETCH(QString, onClient);
+
+  TestServer server([&](Config &config) {
+    placeClientOnRight(config);
+    config.addOption("", kOptionClipboardSharing, sharing);
+    config.addOption("", kOptionClipboardSharingSize, maximumKilobytes);
+  });
+  auto &client = server.connect();
+  server.copyOnServer(std::string(2000, 'x'));
+
+  server.moveTo(999, 400);
+
+  QCOMPARE(client.takeLog(), onClient);
+}
+
+void ServerTests::clipboard_copiedOnClient_arrivesOnServer()
+{
+  TestServer server;
+  auto &client = server.connect();
+  server.copyOnServer("old");
+  server.moveTo(999, 400);
+
+  server.copyOnClient(client, "new");
+  // the client sends the text once the cursor left it
+  server.moveBy(-1, 0);
+  server.sendClipboard(client, server.lastCopy());
+
+  QCOMPARE(server.platform().m_clipboardText, "new");
+}
+
+void ServerTests::clipboard_sentAfterNewerCopy_isIgnored()
+{
+  TestServer server;
+  auto &client = server.connect();
+  server.moveTo(999, 400);
+  server.copyOnClient(client, "older");
+  const auto older = server.lastCopy();
+  server.moveBy(-1, 0);
+
+  server.copyOnServer("newer");
+  server.sendClipboard(client, older);
+
+  QCOMPARE(server.platform().m_clipboardText, "newer");
+}
+
+void ServerTests::screenSaver_ends_cursorReturnsToClient()
+{
+  TestServer server;
+  auto &client = server.connect();
+  server.moveTo(999, 400);
+  server.moveBy(300, 0);
+  client.takeLog();
+
+  server.setScreenSaver(true);
+  server.pressKey('a');
+  QCOMPARE(client.takeLog(), "leave");
+
+  server.setScreenSaver(false);
+  server.pressKey('b');
+  QCOMPARE(client.takeLog(), "enter 300,500, key b");
+}
+
+void ServerTests::screenSaver_clientDisconnectsMeanwhile_staysOnServer()
+{
+  TestServer server;
+  auto &client = server.connect();
+  server.moveTo(999, 400);
+
+  server.setScreenSaver(true);
+  server.disconnect(client);
+  server.setScreenSaver(false);
+
+  auto &again = server.connect();
+  server.pressKey('a');
+  QCOMPARE(again.takeLog(), "");
 }
 
 QTEST_MAIN(ServerTests)

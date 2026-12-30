@@ -114,7 +114,7 @@ connection on the same port, authenticated by a one-time token sent in
   mouse-down, calls `beginDraggingSessionWithItems:` with
   `NSFilePromiseProvider`s, then hides the window.
 - Synthetic drag events need event numbers on macOS 27 (already handled
-  in `OSXComputer.mm`, line ~64) — check the drag session accepts them.
+  in `OSXComputerHelpers.h`) — check the drag session accepts them.
 
 **GUI**
 - Server config: "Enable drag and drop of files" checkbox (writes the
@@ -220,7 +220,8 @@ Changes from the plan above:
   thread must not wait for it.
 - **Upstream race fixed:** `EventQueue::waitForReady()` missed the ready
   signal if called after the loop started ("event queue is not ready
-  within 5 sec", deskflow/deskflow#4276); covered by a new test.
+  within 5 sec", deskflow/deskflow#4276). Nothing waits for the queue any
+  more: it keeps events that arrive before its loop runs.
 - **End-to-end acks instead of "socket flushed".** `StreamOutputFlushed`
   only means the kernel took the bytes, so the client acks chunks
   (`DGAK`) and the server keeps ≤ 8 × 64 KB unacknowledged.
@@ -264,14 +265,14 @@ Where things are:
 - `server/ClientProxy1_9`: sends with the ack window; `Server`:
   `canHandOverFileDrag()` lets the cursor leave mid-drag, `switchComputer()`
   cancels locally (tagged Esc) then announces before `enter()`.
-- `client/ServerProxy1_9` + `Client::fileDrag*`: receive, ack, start the
+- `client/proxy/ServerProxy1_9` + `Client::fileDrag*`: receive, ack, start the
   drag on enter, cancel back on "no drop".
-- `platform/OSXComputer.mm`: drag pasteboard snapshot on mouse-down,
+- `platform/computer/OSXComputer*.mm`: drag pasteboard snapshot on mouse-down,
   tagged-event pass-through in the tap, deferred moves until the drag
   window is ready (≤ 1 s).
 - Setting `server/enableFileDragDrop` (default on in this fork).
 
-Tests: `FileDragTests` (manifest, names, reader→writer), two new
+Tests: `FileDrag*Tests` (manifest, names, reader→writer), two new
 `ClientProxyTests` (ack window, cancel). End-to-end on one Mac with
 `tools/filedrag/fake_server.py` driving a second client: normal drop,
 drop before data arrived (Finder waits), and cancel over the menu bar —

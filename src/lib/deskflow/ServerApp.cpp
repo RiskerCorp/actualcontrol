@@ -25,14 +25,14 @@
 #include "net/TCPSocketFactory.h"
 #include "server/ClientListener.h"
 #include "server/ClientProxy.h"
-#include "server/Config.h"
 #include "server/PrimaryClient.h"
-#include "server/Server.h"
+#include "server/config/Config.h"
+#include "server/core/Server.h"
 
 // must be before computer header includes
 #include <QFileInfo>
 
-#include "platform/OSXComputer.h"
+#include "platform/computer/OSXComputer.h"
 
 #include <fstream>
 
@@ -517,6 +517,7 @@ int ServerApp::mainLoop()
 
   // close down
   LOG_DEBUG("stopping server");
+  ARCH->setSignalHandler(Arch::ThreadSignal::Hangup, nullptr, nullptr);
   getEvents()->removeHandler(EventTypes::ServerAppForceReconnect, getEvents()->getSystemTarget());
   getEvents()->removeHandler(EventTypes::ServerAppReloadConfig, getEvents()->getSystemTarget());
   cleanupServer();

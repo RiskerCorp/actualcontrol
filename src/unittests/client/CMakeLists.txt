@@ -15,6 +15,22 @@ create_test(
 )
 
 create_test(
+  NAME ClientConnectionTests
+  DEPENDS client
+  LIBS arch base io mt net platform server app ${extra_libs}
+  SOURCE ClientConnectionTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/client"
+)
+
+create_test(
+  NAME ClientScreenUnlockTests
+  DEPENDS client
+  LIBS arch base io mt net platform server app ${extra_libs}
+  SOURCE ClientScreenUnlockTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/client"
+)
+
+create_test(
   NAME ServerProxyTests
   DEPENDS client
   LIBS arch base io mt net platform server app ${extra_libs}

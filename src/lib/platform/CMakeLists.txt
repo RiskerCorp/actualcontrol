@@ -28,18 +28,30 @@ if(APPLE)
     OSXClipboardUTF8Converter.h
     OSXClipboardUTF16Converter.cpp
     OSXClipboardUTF16Converter.h
+    OSXCallbackTargets.h
     OSXCocoaApp.h
     OSXCocoaApp.m
     OSXQuitHandler.h
     OSXQuitHandler.m
-    OSXComputer.h
-    OSXComputer.mm
+    computer/OSXComputer.h
+    computer/OSXComputer.mm
+    computer/OSXComputerCursor.mm
+    computer/OSXComputerFileDrag.mm
+    computer/OSXComputerHelpers.h
+    computer/OSXComputerInput.mm
+    computer/OSXComputerKeys.mm
+    computer/OSXComputerOutput.mm
+    computer/OSXComputerPower.mm
+    computer/OSXComputerUnlock.mm
+    keyboard/OSXKeyState.cpp
+    keyboard/OSXKeyState.h
+    keyboard/OSXKeyStateMap.cpp
+    keyboard/OSXKeyStateOutput.cpp
+    keyboard/OSXVirtualKeys.h
     OSXEventQueueBuffer.cpp
     OSXEventQueueBuffer.h
     OSXKeyLayoutResource.cpp
     OSXKeyLayoutResource.h
-    OSXKeyState.cpp
-    OSXKeyState.h
     OSXMediaKeySupport.h
     OSXMediaKeySupport.m
     OSXFileDrag.h
@@ -54,6 +66,8 @@ if(APPLE)
     OSXPasteboardPeeker.m
     OSXPowerManager.cpp
     OSXPowerManager.h
+    OSXRunLoop.cpp
+    OSXRunLoop.h
     OSXScreenSaver.cpp
     OSXScreenSaver.h
     OSXScreenSaverControl.h

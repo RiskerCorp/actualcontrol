@@ -26,7 +26,7 @@
 #include "server/ClientProxy1_7.h"
 #include "server/ClientProxy1_8.h"
 #include "server/ClientProxy1_9.h"
-#include "server/Server.h"
+#include "server/core/Server.h"
 
 //
 // ClientProxyUnknown

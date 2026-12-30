@@ -8,20 +8,22 @@
 #include "arch/Arch.h"
 #include "base/Log.h"
 
-#include <QTemporaryDir>
 #include <QTest>
 
+//! The client: mouse and clipboard
 class ClientTests : public QObject
 {
   Q_OBJECT
 private Q_SLOTS:
   void initTestCase();
-  void unlockScreen_staysLocked_typesPassword();
-  void unlockScreen_unlockedBeforeTyping_typesNothing();
-  void unlockScreen_unlockedWhileTyping_stopsTyping();
+  void mouse_manyMovesAtOnce_endsAtLast();
+  void mouse_afterResolutionChange_waitsForServer();
+  void clipboard_copiedHere_isSentOnceOnLeaving();
+  void clipboard_copiedHereWhileAway_isSentAtOnce();
+  void clipboard_fromServer_isNotSentBack();
+  void clipboard_overLimitOfServer_isNotSent();
 
 private:
   Arch m_arch;
   Log m_log;
-  QTemporaryDir m_settingsDir;
 };

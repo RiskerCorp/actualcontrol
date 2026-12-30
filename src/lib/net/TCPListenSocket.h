@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -44,10 +45,8 @@ public:
 protected:
   void setListeningJob();
 
-  ArchSocket socket() const
-  {
-    return m_socket;
-  }
+  //! Makes the socket for a connection that was accepted; nullptr if it failed.
+  virtual std::unique_ptr<IDataSocket> newDataSocket(ArchSocket accepted);
 
   IEventQueue *events() const
   {

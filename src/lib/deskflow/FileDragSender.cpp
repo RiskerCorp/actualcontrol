@@ -162,7 +162,13 @@ bool FileDragSender::start(const std::vector<std::string> &paths)
   IEventQueue *events = m_events;
   void *target = this;
   std::thread([transfer, events, target, paths, largeManifests = m_largeManifests]() {
-    auto notify = [&] { events->addEvent(Event(EventTypes::FileDragDataReady, target)); };
+    // With the lock held. The sender cancels its transfers before it goes, and
+    // the event queue may go after it: from then on neither may be used.
+    auto notify = [&] {
+      if (!transfer->cancelled) {
+        events->addEvent(Event(EventTypes::FileDragDataReady, target));
+      }
+    };
 
     std::vector<std::string> sources;
     // Inspect only the selected items first. Folder promises must be on the
@@ -170,11 +176,9 @@ bool FileDragSender::start(const std::vector<std::string> &paths)
     Manifest preview = buildManifest(paths, sources, false);
     if (largeManifests &&
         std::any_of(preview.entries.begin(), preview.entries.end(), [](const Entry &e) { return e.isDirectory(); })) {
-      {
-        std::scoped_lock lock(transfer->mutex);
-        transfer->preview = std::move(preview);
-        transfer->previewReady = true;
-      }
+      std::scoped_lock lock(transfer->mutex);
+      transfer->preview = std::move(preview);
+      transfer->previewReady = true;
       notify();
     }
     Manifest manifest = buildManifest(paths, sources);
@@ -184,10 +188,7 @@ bool FileDragSender::start(const std::vector<std::string> &paths)
         return;
       transfer->manifest = manifest;
       transfer->manifestReady = true;
-    }
-    notify();
-    {
-      std::unique_lock lock(transfer->mutex);
+      notify();
       transfer->spaceAvailable.wait(lock, [&] { return transfer->cancelled || transfer->beginSent; });
       if (transfer->cancelled) {
         return;
@@ -222,6 +223,7 @@ bool FileDragSender::start(const std::vector<std::string> &paths)
       std::scoped_lock lock(transfer->mutex);
       transfer->error = e.what();
     }
+    std::scoped_lock lock(transfer->mutex);
     notify();
   }).detach();
 

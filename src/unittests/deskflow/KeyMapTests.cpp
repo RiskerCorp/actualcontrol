@@ -3,10 +3,11 @@
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-FileCopyrightText: (C) 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 #include "KeyMapTests.h"
 
-#include "deskflow/KeyMap.h"
+#include "deskflow/keyboard/KeyMap.h"
 
 using namespace deskflow;
 using KeyItemList = KeyMap::KeyItemList;

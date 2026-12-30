@@ -54,6 +54,18 @@ December 2026:
   unlocked, unknown clipboard formats are skipped safely, a delayed switch is
   dropped when its client disconnects, and the 1 MB limit on protocol strings
   is enforced.
+- **Input and network fixes**: keyboard broadcasting types on the chosen
+  computers again, the switch delay ends when the cursor leaves the bottom
+  edge, and the last bytes of a large encrypted message no longer wait for the
+  next one.
+- **Tests**: the server, client, sockets, TLS trust and message framing are
+  tested. Tests no longer press real keys or touch the user's settings.
+- **Large files split**: code files over 700 lines are divided by topic and
+  put in folders. The code itself is unchanged.
+- **Threads made safe**: the threads for the network, the events, the keyboard
+  and mouse, sleep and dragged files no longer use each other's data unguarded
+  or after it is gone. One failed connection no longer stops the server, and a
+  computer that does not answer holds up the mouse for two seconds at most.
 
 Third-party libraries and artwork retain their respective licenses and
 ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/macos-arm64/`.

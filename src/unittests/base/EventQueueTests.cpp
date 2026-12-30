@@ -2,7 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Orbit modifications: 2026-10-26 by Lucas Magotteaux; see NOTICE.md.
+ * Orbit modifications: 2026-10-26 by Lucas Magotteaux, 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "EventQueueTests.h"
@@ -11,10 +11,11 @@
 
 #include <QTest>
 
-#include <atomic>
-#include <chrono>
+#include <array>
+#include <cstdlib>
 #include <memory>
 #include <thread>
+#include <vector>
 
 void EventQueueTests::initTestCase()
 {
@@ -59,32 +60,50 @@ void EventQueueTests::dispatchEvent_handlerRemovesItself_keepsHandlerAliveUntilR
   QVERIFY(handlerLifetimeObserver.expired());
 }
 
-void EventQueueTests::waitForReady_afterLoopStarted_returnsImmediately()
+void EventQueueTests::addEvent_byThreadsWhileLoopStarts_allArriveInOrder()
 {
-  // the loop signals readiness once; a caller that only starts waiting
-  // afterwards must not miss it (used to block for 10 s, then throw)
-  EventQueue events;
-  std::atomic<bool> handled = false;
-  events.addHandler(EventTypes::ClientDisconnected, this, [&handled](const Event &) { handled = true; });
-  std::thread loop([&events] { events.loop(); });
+  constexpr int kRounds = 20;
+  constexpr int kEvents = 500;
+  for (int round = 0; round < kRounds; ++round) {
+    EventQueue events;
+    std::array<int, 4> received{}; // by thread, whose address is the target
+    int misplaced = 0;
+    size_t done = 0;
+    for (auto &count : received) {
+      events.addHandler(EventTypes::ClientDisconnected, &count, [&](const Event &event) {
+        misplaced += *static_cast<const int *>(event.getData()) == count ? 0 : 1;
+        if (++count == kEvents && ++done == received.size()) {
+          events.addEvent(Event(EventTypes::Quit));
+        }
+      });
+    }
+    // or this test would never end when an event got lost
+    auto *timeout = events.newOneShotTimer(5, nullptr);
+    events.addHandler(EventTypes::Timer, timeout, [&events](const Event &) {
+      events.addEvent(Event(EventTypes::Quit));
+    });
 
-  events.addEvent(Event(EventTypes::ClientDisconnected, this));
-  QTRY_VERIFY_WITH_TIMEOUT(handled, 2000); // the loop is running and was ready
+    std::vector<std::thread> threads;
+    for (auto &count : received) {
+      threads.emplace_back([&events, target = &count] {
+        for (int i = 0; i < kEvents; ++i) {
+          auto *data = static_cast<int *>(malloc(sizeof(int)));
+          *data = i;
+          events.addEvent(Event(EventTypes::ClientDisconnected, target, data));
+        }
+      });
+    }
+    events.loop();
+    for (auto &thread : threads) {
+      thread.join();
+    }
+    events.deleteTimer(timeout);
 
-  const auto start = std::chrono::steady_clock::now();
-  bool threw = false;
-  try {
-    events.waitForReady();
-  } catch (const std::runtime_error &) {
-    threw = true;
+    for (const int count : received) {
+      QCOMPARE(count, kEvents);
+    }
+    QCOMPARE(misplaced, 0);
   }
-  const auto waited = std::chrono::steady_clock::now() - start;
-
-  events.addEvent(Event(EventTypes::Quit));
-  loop.join();
-
-  QVERIFY(!threw);
-  QVERIFY(waited < std::chrono::seconds(1));
 }
 
 QTEST_MAIN(EventQueueTests)

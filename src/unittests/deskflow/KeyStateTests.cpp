@@ -4,17 +4,20 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2011 Nick Bolton
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include "KeyStateTests.h"
 #include "base/EventQueue.h"
-#include "deskflow/KeyMap.h"
+#include "deskflow/keyboard/KeyMap.h"
 
 #include "MockEventQueue.h"
 #include "MockKeyMap.h"
 #include "MockKeyState.h"
 
 #include <algorithm>
+#include <atomic>
+#include <thread>
 
 namespace {
 
@@ -251,6 +254,36 @@ void KeyStateTests::fakeKeyDown_langSyncDisabled_keepsLocalGroup()
   QCOMPARE(keyState.countStrokes(deskflow::KeyMap::Keystroke::KeyType::Group), 0);
   QVERIFY(keyState.countStrokes(deskflow::KeyMap::Keystroke::KeyType::Button) > 0);
   QCOMPARE(keyState.m_faked.front().m_data.m_button.m_button, kSharedButton);
+}
+
+// On the server the keys come in on a thread of their own, while the event thread
+// takes the state anew each time the cursor leaves, and with each change of the
+// settings.
+void KeyStateTests::keys_whileOtherThreadUpdatesState_stayIntact()
+{
+  MockEventQueue eventQueue;
+  deskflow::KeyMap keyMap;
+  buildTwoGroupKeyMap(keyMap, kLatinA, kThaiFoFan, kSharedButton);
+  RecordingKeyState keyState(&eventQueue, keyMap, {"en", "th"}, true);
+
+  std::atomic<bool> typing = true;
+  std::thread keys([&] {
+    for (int i = 0; i < 20'000; ++i) {
+      const bool down = i % 2 == 0;
+      keyState.onKey(kSharedButton, down, down ? KeyModifierShift : 0);
+      keyState.sendKeyEvent(&eventQueue, down, false, kLatinA, keyState.getActiveModifiers(), 1, kSharedButton);
+    }
+    typing = false;
+  });
+  while (typing) {
+    keyState.setHalfDuplexMask(KeyModifierCapsLock | KeyModifierNumLock | KeyModifierScrollLock);
+    keyState.updateKeyState();
+  }
+  keys.join();
+
+  // the last key went up
+  QVERIFY(!keyState.isKeyDown(kSharedButton));
+  QCOMPARE(keyState.getActiveModifiers(), KeyModifierMask(0));
 }
 
 QTEST_MAIN(KeyStateTests)
