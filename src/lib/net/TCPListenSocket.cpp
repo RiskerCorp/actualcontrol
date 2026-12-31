@@ -55,12 +55,9 @@ void TCPListenSocket::bind(const NetworkAddress &addr)
   try {
     std::scoped_lock lock{m_mutex};
 
-#if defined(Q_OS_UNIX)
-    // Only reuse socket addr on Unix so we can restart the server quickly (Unix holds the port
-    // in TIME_WAIT for a few mins after close). This is not needed on Windows and can cause issues
-    // because binding to a re-use port makes it look like the server is listening when it is not.
+    // Reuse the address so the server can restart quickly: macOS holds the port in TIME_WAIT for a
+    // few minutes after it closed.
     ARCH->setReuseAddrOnSocket(m_socket, true);
-#endif
 
     ARCH->bindSocket(m_socket, addr.getAddress());
     ARCH->listenOnSocket(m_socket);

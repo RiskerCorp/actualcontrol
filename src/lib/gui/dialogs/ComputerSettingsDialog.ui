@@ -587,32 +587,6 @@
             </property>
            </widget>
           </item>
-          <item>
-           <widget class="QCheckBox" name="chkFixXTest">
-            <property name="sizePolicy">
-             <sizepolicy hsizetype="Minimum" vsizetype="Preferred">
-              <horstretch>0</horstretch>
-              <verstretch>0</verstretch>
-             </sizepolicy>
-            </property>
-            <property name="text">
-             <string>XTest for Xinerama</string>
-            </property>
-            <property name="checked">
-             <bool>false</bool>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <widget class="QCheckBox" name="chkWeakX11Focus">
-            <property name="toolTip">
-             <string>X11 computers Only, When enabled the client will not give focus to its focused window as soon as the client is switched to. This can help prevent unwanted focus stealing with some X11 setups.</string>
-            </property>
-            <property name="text">
-             <string>Weaken X11 Focus</string>
-            </property>
-           </widget>
-          </item>
          </layout>
         </widget>
        </item>
@@ -765,7 +739,6 @@
   <tabstop>chkFixScrollLock</tabstop>
   <tabstop>chkFixCapsLock</tabstop>
   <tabstop>chkFixNumLock</tabstop>
-  <tabstop>chkFixXTest</tabstop>
   <tabstop>lineAddAlias</tabstop>
   <tabstop>btnAddAlias</tabstop>
   <tabstop>listAliases</tabstop>

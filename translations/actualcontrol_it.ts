@@ -297,15 +297,15 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <source>XTest for Xinerama</source>
-        <translation type="unfinished">XTest per Xinerama</translation>
+        <translation type="obsolete">XTest per Xinerama</translation>
     </message>
     <message>
         <source>X11 computers Only, When enabled the client will not give focus to its focused window as soon as the client is switched to. This can help prevent unwanted focus stealing with some X11 setups.</source>
-        <translation type="unfinished">Solo per computer X11: se questa opzione è abilitata, il client non assegnerà il focus alla propria finestra attiva nel momento in cui si passa al client stesso. Ciò può aiutare a prevenire il furto di focus indesiderato con alcune configurazioni X11.</translation>
+        <translation type="obsolete">Solo per computer X11: se questa opzione è abilitata, il client non assegnerà il focus alla propria finestra attiva nel momento in cui si passa al client stesso. Ciò può aiutare a prevenire il furto di focus indesiderato con alcune configurazioni X11.</translation>
     </message>
     <message>
         <source>Weaken X11 Focus</source>
-        <translation type="unfinished">Indebolisci la messa a fuoco di X11</translation>
+        <translation type="obsolete">Indebolisci la messa a fuoco di X11</translation>
     </message>
     <message>
         <source>Aliases</source>
@@ -527,7 +527,7 @@ Vuoi connetterti al server?
     </message>
     <message>
         <source>&amp;Minimize to tray</source>
-        <translation>&amp;Minimizza a icona</translation>
+        <translation type="vanished">&amp;Minimizza a icona</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
@@ -536,7 +536,7 @@ Vuoi connetterti al server?
     <message>
         <source>&amp;Open %1</source>
         <extracomment>%1 will be the replaced with the appname</extracomment>
-        <translation>&amp;Apri %1</translation>
+        <translation type="vanished">&amp;Apri %1</translation>
     </message>
     <message>
         <source>&amp;Preferences</source>
@@ -772,7 +772,7 @@ Nomi validi:
     <message>
         <source>Ctrl+Q</source>
         <extracomment>Quit shortcut</extracomment>
-        <translation>Ctrl+Q</translation>
+        <translation type="vanished">Ctrl+Q</translation>
     </message>
     <message>
         <source>This computer&apos;s name:</source>
@@ -879,7 +879,7 @@ Inoltre, verifica di poter %1 il file di configurazione del server: %2</translat
     </message>
     <message>
         <source>&lt;p&gt;On Linux systems using GNOME 3, the notification area might be disabled. You may need to &lt;a href=&quot;%1&quot;&gt;enable an extension&lt;/a&gt; to see the %2 tray icon.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Sui sistemi Linux che utilizzano GNOME 3, l&apos;area di notifica potrebbe essere disabilitata. Potrebbe essere necessario &lt;a href=&quot;%1&quot;&gt;abilitare un&apos;estensione&lt;/a&gt; per visualizzare l&apos;icona del vassoio %2.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;Sui sistemi Linux che utilizzano GNOME 3, l&apos;area di notifica potrebbe essere disabilitata. Potrebbe essere necessario &lt;a href=&quot;%1&quot;&gt;abilitare un&apos;estensione&lt;/a&gt; per visualizzare l&apos;icona del vassoio %2.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>%1 Server</source>
@@ -915,23 +915,19 @@ Inoltre, verifica di poter %1 il file di configurazione del server: %2</translat
     </message>
     <message>
         <source>%1 - New Client</source>
-        <translation>%1 - Nuovo Client</translation>
-    </message>
-    <message>
-        <source>A new client called &apos;%1&apos; has been accepted. You&apos;ll need to add it to your server&apos;s computer layout.</source>
-        <translation type="unfinished"></translation>
+        <translation type="vanished">%1 - Nuovo Client</translation>
     </message>
     <message>
         <source>Ignore</source>
-        <translation>Ignora</translation>
+        <translation type="vanished">Ignora</translation>
     </message>
     <message>
         <source>Add client</source>
-        <translation>Aggiungi client</translation>
+        <translation type="vanished">Aggiungi client</translation>
     </message>
     <message>
         <source>A new client called &apos;%1&apos; wants to connect</source>
-        <translation>Un nuovo client chiamato &quot;%1&quot; vuole connettersi</translation>
+        <translation type="vanished">Un nuovo client chiamato &quot;%1&quot; vuole connettersi</translation>
     </message>
     <message>
         <source>No thanks</source>
@@ -947,19 +943,19 @@ Inoltre, verifica di poter %1 il file di configurazione del server: %2</translat
     </message>
     <message>
         <source>Background service offline</source>
-        <translation>Servizio in background offline</translation>
+        <translation type="vanished">Servizio in background offline</translation>
     </message>
     <message>
         <source>Retry</source>
-        <translation>Riprova</translation>
+        <translation type="vanished">Riprova</translation>
     </message>
     <message>
         <source>Disable</source>
-        <translation>Disabilita</translation>
+        <translation type="vanished">Disabilita</translation>
     </message>
     <message>
         <source>&lt;p&gt;There was a problem finding the %1 background service (daemon).&lt;/p&gt;&lt;p&gt;The background service makes %1 work with UAC prompts and the login screen.&lt;/p&gt;&lt;p&gt;If don&apos;t want to use the background service and intentionally stopped it, you can prevent it&apos;s use by disabling this feature.&lt;/p&gt;&lt;p&gt;If you did not stop the background service intentionally, there may be a problem with it. Please retry or try restarting the %1 service from the Windows services program.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Si è verificato un problema durante la ricerca del servizio in background %1 (daemon).&lt;/p&gt;&lt;p&gt;Il servizio in background consente a %1 di funzionare con i prompt UAC e la schermata di accesso.&lt;/p&gt;&lt;p&gt;Se non desideri utilizzare il servizio in background e lo hai interrotto intenzionalmente, puoi impedirne l&apos;uso disabilitando questa funzionalità.&lt;/p&gt;&lt;p&gt;Se non hai interrotto intenzionalmente il servizio in background, potrebbe esserci un problema. Riprova o prova a riavviare il servizio %1 dal programma dei servizi di Windows.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;Si è verificato un problema durante la ricerca del servizio in background %1 (daemon).&lt;/p&gt;&lt;p&gt;Il servizio in background consente a %1 di funzionare con i prompt UAC e la schermata di accesso.&lt;/p&gt;&lt;p&gt;Se non desideri utilizzare il servizio in background e lo hai interrotto intenzionalmente, puoi impedirne l&apos;uso disabilitando questa funzionalità.&lt;/p&gt;&lt;p&gt;Se non hai interrotto intenzionalmente il servizio in background, potrebbe esserci un problema. Riprova o prova a riavviare il servizio %1 dal programma dei servizi di Windows.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>failed to read key from certificate file: %1</source>
@@ -1108,7 +1104,7 @@ Inoltre, verifica di poter %1 il file di configurazione del server: %2</translat
     </message>
     <message>
         <source>Don&apos;t take &amp;foreground window (Windows only)</source>
-        <translation>Non acquisire la finestra &amp;in primo piano (solo Windows)</translation>
+        <translation type="vanished">Non acquisire la finestra &amp;in primo piano (solo Windows)</translation>
     </message>
     <message>
         <source>Enable clipboard sharing</source>
@@ -1296,11 +1292,11 @@ L&apos;abilitazione di questa impostazione disabiliterà l&apos;interfaccia graf
     </message>
     <message>
         <source>Use background service (daemon)</source>
-        <translation>Utilizza il servizio in background (daemon)</translation>
+        <translation type="vanished">Utilizza il servizio in background (daemon)</translation>
     </message>
     <message>
         <source>Always run as system (work at login screen and UAC)</source>
-        <translation>Esegui sempre come sistema (funziona nella schermata di accesso e UAC)</translation>
+        <translation type="vanished">Esegui sempre come sistema (funziona nella schermata di accesso e UAC)</translation>
     </message>
     <message>
         <source>%1 Clear Settings</source>

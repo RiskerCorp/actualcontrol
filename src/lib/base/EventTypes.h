@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2013 - 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -261,11 +262,5 @@ enum class EventTypes : uint32_t
   /// The user cancelled an incoming transfer after the drop (Finder's cancel button).
   /// The data is a pointer to a FileDragEndedInfo.
   FileDragCancelRequested,
-
-  /// Start libei
-  EIConnected,
-
-  /// Stop libei
-  EISessionClosed,
 };
 } // namespace deskflow

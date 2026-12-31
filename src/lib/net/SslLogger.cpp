@@ -2,6 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2015 - 2022 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "SslLogger.h"
@@ -123,45 +124,5 @@ void SslLogger::logError(const std::string &reason)
     char error[65535] = {0};
     ERR_error_string_n(id, error, sizeof(error));
     LOG_ERR("openssl error: %s", error);
-  }
-}
-
-void SslLogger::logErrorByCode(int code, int retry)
-{
-  switch (code) {
-  case SSL_ERROR_NONE:
-    break;
-
-  case SSL_ERROR_ZERO_RETURN:
-    LOG_DEBUG("tls connection closed");
-    break;
-
-  case SSL_ERROR_WANT_READ:
-    LOG_VERBOSE("want to read, error=%d, attempt=%d", code, retry);
-    break;
-
-  case SSL_ERROR_WANT_WRITE:
-    LOG_VERBOSE("want to write, error=%d, attempt=%d", code, retry);
-    break;
-
-  case SSL_ERROR_WANT_CONNECT:
-    LOG_VERBOSE("want to connect, error=%d, attempt=%d", code, retry);
-    break;
-
-  case SSL_ERROR_WANT_ACCEPT:
-    LOG_VERBOSE("want to accept, error=%d, attempt=%d", code, retry);
-    break;
-
-  case SSL_ERROR_SYSCALL:
-    LOG_ERR("tls error occurred (system call failure)");
-    break;
-
-  case SSL_ERROR_SSL:
-    LOG_ERR("tls error occurred (generic failure)");
-    break;
-
-  default:
-    LOG_ERR("tls error occurred (unknown failure)");
-    break;
   }
 }

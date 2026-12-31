@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
  * SPDX-FileCopyrightText: (C) 2024 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "ValidationError.h"
@@ -24,11 +25,6 @@ ValidationError::ValidationError(QObject *parent, QLabel *label) : QObject(paren
   palette.setColor(QPalette::WindowText, Qt::white);
   palette.setColor(QPalette::Window, QStringLiteral("crimson"));
   m_label->setPalette(palette);
-}
-
-const QString &ValidationError::message() const
-{
-  return m_message;
 }
 
 void ValidationError::setMessage(const QString &message)

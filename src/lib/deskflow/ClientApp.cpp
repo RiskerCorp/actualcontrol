@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/ClientApp.h"
@@ -14,10 +15,8 @@
 #include "base/Log.h"
 #include "client/core/Client.h"
 #include "common/ExitCodes.h"
-#include "common/PlatformInfo.h"
 #include "common/Settings.h"
 #include "deskflow/Computer.h"
-#include "deskflow/DisplayException.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "net/NetworkAddress.h"
 #include "net/SocketException.h"
@@ -76,13 +75,6 @@ void ClientApp::parseArgs()
 
     LOG_INFO("configured %zu server address(es)", static_cast<size_t>(m_serverAddresses.size()));
   }
-}
-
-const char *ClientApp::daemonName() const
-{
-  if (deskflow::platform::isWindows())
-    return "Deskflow Client";
-  return "deskflow-client";
 }
 
 deskflow::Computer *ClientApp::createComputer()
@@ -250,23 +242,12 @@ bool ClientApp::startClient()
     m_client->connect(m_lastServerAddressIndex);
 
     return true;
-  } catch (X11DisplayUnavailableException &e) {
-    LOG_WARN("secondary computer unavailable: %s", e.what());
-    closeClientComputer(clientComputer);
-  } catch (DisplayOpenFailureException &e) {
-    LOG_CRIT("failed to start client: %s", e.what());
-    closeClientComputer(clientComputer);
-    m_retryCount = 0;
-    return false;
   } catch (BaseException &e) {
     LOG_CRIT("failed to start client: %s", e.what());
     closeClientComputer(clientComputer);
     m_retryCount = 0;
     return false;
   }
-
-  scheduleClientRestart(retryTime());
-  return true;
 }
 
 void ClientApp::stopClient()
@@ -280,8 +261,6 @@ void ClientApp::stopClient()
 
 int ClientApp::mainLoop()
 {
-  // create socket multiplexer.  this must happen after daemonization
-  // on unix because threads evaporate across a fork().
   setSocketMultiplexer(std::make_unique<SocketMultiplexer>());
 
   // start client, etc

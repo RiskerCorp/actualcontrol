@@ -3,13 +3,12 @@
 # SPDX-FileCopyrightText: (C) 2012 - 2024 Symless Ltd
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
-if(APPLE)
-  set(PLATFORM_CODE
-    OSXAutoReleasePool.h
-    OSXAutoReleasePool.mm
-  )
-endif()
+set(PLATFORM_CODE
+  OSXAutoReleasePool.h
+  OSXAutoReleasePool.mm
+)
 
 add_library(base STATIC ${PLATFORM_CODE}
   BaseException.cpp

@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2009 Sorin Sbarnea
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #import "platform/OSXScreenSaverUtil.h"
@@ -33,11 +34,6 @@ void screenSaverUtilReleasePool(void *pool)
 void *screenSaverUtilCreateController()
 {
   return [[ScreenSaverController controller] retain];
-}
-
-void screenSaverUtilReleaseController(void *controller)
-{
-  [(ScreenSaverController *)controller release];
 }
 
 void screenSaverUtilEnable(void *controller)

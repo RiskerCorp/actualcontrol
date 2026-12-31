@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -152,13 +153,6 @@ public:
   the server.
   */
   bool isConnecting() const;
-
-  //! Get address of server
-  /*!
-  Returns the address of the server the client is connected (or wants
-  to connect) to.
-  */
-  NetworkAddress getServerAddress() const;
 
   //! Return last resolved adresses count
   size_t getLastResolvedAddressesCount() const

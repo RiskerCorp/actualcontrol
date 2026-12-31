@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // Config: the edges of a computer and what they link to
@@ -16,21 +17,6 @@
 using namespace deskflow::string;
 
 namespace deskflow::server {
-
-//
-// Config::Name
-//
-
-Config::Name::Name(Config *config, const std::string &name) : m_config(config), m_name(config->getCanonicalName(name))
-{
-  // do nothing
-}
-
-bool Config::Name::operator==(const std::string &name) const
-{
-  std::string canonical = m_config->getCanonicalName(name);
-  return CaselessCmp::equal(canonical, m_name);
-}
 
 //
 // Config::CellEdge
@@ -66,16 +52,6 @@ void Config::CellEdge::init(const std::string_view &name, Direction side, const 
   m_name = name;
   m_side = side;
   m_interval = interval;
-}
-
-Config::Interval Config::CellEdge::getInterval() const
-{
-  return m_interval;
-}
-
-void Config::CellEdge::setName(const std::string_view &newName)
-{
-  m_name = newName;
 }
 
 std::string Config::CellEdge::getName() const
@@ -146,47 +122,6 @@ bool Config::Cell::add(const CellEdge &src, const CellEdge &dst)
   m_neighbors.try_emplace(src, dst);
   return true;
 }
-
-void Config::Cell::remove(Direction side)
-{
-  for (auto j = m_neighbors.begin(); j != m_neighbors.end();) {
-    if (j->first.getSide() == side) {
-      m_neighbors.erase(j++);
-    } else {
-      ++j;
-    }
-  }
-}
-
-void Config::Cell::remove(Direction side, float position)
-{
-  for (auto j = m_neighbors.begin(); j != m_neighbors.end(); ++j) {
-    if (j->first.getSide() == side && j->first.isInside(position)) {
-      m_neighbors.erase(j);
-      break;
-    }
-  }
-}
-void Config::Cell::remove(const Name &name)
-{
-  for (auto j = m_neighbors.begin(); j != m_neighbors.end();) {
-    if (name == j->second.getName()) {
-      m_neighbors.erase(j++);
-    } else {
-      ++j;
-    }
-  }
-}
-
-void Config::Cell::rename(const Name &oldName, const std::string &newName)
-{
-  for (auto j = m_neighbors.begin(); j != m_neighbors.end(); ++j) {
-    if (oldName == j->second.getName()) {
-      j->second.setName(newName);
-    }
-  }
-}
-
 bool Config::Cell::hasEdge(const CellEdge &edge) const
 {
   EdgeLinks::const_iterator i = m_neighbors.find(edge);
@@ -251,16 +186,6 @@ bool Config::Cell::operator==(const Cell &x) const
   }
 
   return true;
-}
-
-Config::Cell::const_iterator Config::Cell::begin() const
-{
-  return m_neighbors.begin();
-}
-
-Config::Cell::const_iterator Config::Cell::end() const
-{
-  return m_neighbors.end();
 }
 
 } // namespace deskflow::server

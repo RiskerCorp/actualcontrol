@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2003 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -36,9 +37,7 @@ public:
 
     static bool isDefault(const char *computers);
     static bool contains(const char *computers, const std::string_view &name);
-    static bool equal(const KeyInfo *, const KeyInfo *);
     static std::string join(const std::set<std::string> &destinations);
-    static void split(const char *computers, std::set<std::string> &);
 
   public:
     KeyID m_key;

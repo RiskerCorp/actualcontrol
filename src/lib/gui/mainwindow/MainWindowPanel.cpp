@@ -26,10 +26,7 @@
 
 #include <algorithm>
 
-#if defined(Q_OS_MACOS)
 #include "gui/OSXScreenUnlockPassword.h"
-
-#endif
 
 using namespace deskflow::gui;
 
@@ -79,11 +76,9 @@ void MainWindow::sendPanelState()
   QJsonObject client{
       {QStringLiteral("host"), host},
   };
-#ifdef Q_OS_MACOS
   client[QStringLiteral("screenUnlock")] = screenunlock::hasPassword();
   if (!m_screenUnlockError.isEmpty())
     client[QStringLiteral("screenUnlockError")] = m_screenUnlockError;
-#endif
   state[QStringLiteral("client")] = client;
 
   // end the mode changes that are over: connected here, advertised as a
@@ -225,7 +220,6 @@ void MainWindow::handlePanelAction(const QString &name, const QJsonObject &argum
     updatePanel();
     // the server takes the new arrangement without dropping the clients
     m_coreProcess.reloadConfig();
-#ifdef Q_OS_MACOS
   } else if (name == QStringLiteral("setScreenUnlockPassword")) {
     // the client types it into its lock screen after Touch ID on the server
     QString error;
@@ -237,7 +231,6 @@ void MainWindow::handlePanelAction(const QString &name, const QJsonObject &argum
     screenunlock::removePassword();
     m_screenUnlockError.clear();
     updatePanel();
-#endif
   } else if (name == QStringLiteral("restart")) {
     resetCore();
   } else if (name == QStringLiteral("quit")) {

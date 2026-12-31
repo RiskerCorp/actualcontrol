@@ -58,7 +58,6 @@ OSXScreenSaver::~OSXScreenSaver()
 {
   s_callbackTargets.remove(this);
   RemoveEventHandler(m_launchTerminationEventHandlerRef);
-  //    screenSaverUtilReleaseController(m_screenSaverController);
   screenSaverUtilReleasePool(m_autoReleasePool);
 }
 

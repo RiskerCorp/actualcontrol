@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -228,15 +229,6 @@ public:
   Returns true iff \c thread has exited.
   */
   virtual bool isExitedThread(ArchThread thread) = 0;
-
-  //! Returns the exit code of a thread
-  /*!
-  Waits indefinitely for \c thread to exit (if it hasn't yet) then
-  returns the thread's exit code.
-
-  (Cancellation point)
-  */
-  virtual void *getResultOfThread(ArchThread thread) = 0;
 
   //! Returns an ID for a thread
   /*!

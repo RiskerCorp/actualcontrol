@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "ServerConfig.h"
@@ -182,18 +183,6 @@ QTextStream &operator<<(QTextStream &outStream, const ServerConfig &config)
   outStream << "end" << Qt::endl << Qt::endl;
 
   return outStream;
-}
-
-int ServerConfig::numComputers() const
-{
-  int rval = 0;
-
-  for (const Computer &s : computers()) {
-    if (!s.isNull())
-      rval++;
-  }
-
-  return rval;
 }
 
 QString ServerConfig::getServerName() const

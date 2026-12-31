@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2003 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -29,9 +30,6 @@ public:
       // do nothing
     }
     static ButtonInfo *alloc(ButtonID, KeyModifierMask);
-    static ButtonInfo *alloc(const ButtonInfo &);
-
-    static bool equal(const ButtonInfo *, const ButtonInfo *);
 
   public:
     ButtonID m_button;
@@ -65,15 +63,6 @@ public:
 
   public:
     uint32_t m_id;
-  };
-
-  class EiConnectInfo
-  {
-  public:
-    static EiConnectInfo *alloc(int fd);
-
-  public:
-    int m_fd;
   };
 
   //! @name manipulators

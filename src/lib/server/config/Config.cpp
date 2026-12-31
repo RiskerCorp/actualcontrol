@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "server/config/Config.h"
@@ -58,14 +59,7 @@ bool Config::addComputer(const std::string &name)
       Settings::value(Settings::Computer::HalfDuplexScrollLock.arg(computer)).toBool()
   );
   addOption(
-      name, kOptionXTestXineramaUnaware,
-      Settings::value(Settings::Computer::XtestIsXineramaUnaware.arg(computer)).toBool()
-  );
-  addOption(
       name, kOptionComputerSwitchCornerSize, Settings::value(Settings::Computer::SwitchCornerSize.arg(computer)).toInt()
-  );
-  addOption(
-      name, kOptionComputerX11WeakFocus, Settings::value(Settings::Computer::WeakX11Focus.arg(computer)).toBool()
   );
 
   OptionValue cornerValue = s_noCornerMask;
@@ -151,38 +145,6 @@ bool Config::connect(
   CellEdge srcEdge(srcSide, Interval(srcStart, srcEnd));
   CellEdge dstEdge(dstName, srcSide, Interval(dstStart, dstEnd));
   return index->second.add(srcEdge, dstEdge);
-}
-
-bool Config::disconnect(const std::string &srcName, Direction srcSide)
-{
-  assert(srcSide >= Direction::FirstDirection && srcSide <= Direction::LastDirection);
-
-  // find source cell
-  CellMap::iterator index = m_map.find(srcName);
-  if (index == m_map.end()) {
-    return false;
-  }
-
-  // disconnect side
-  index->second.remove(srcSide);
-
-  return true;
-}
-
-bool Config::disconnect(const std::string &srcName, Direction srcSide, float position)
-{
-  assert(srcSide >= Direction::FirstDirection && srcSide <= Direction::LastDirection);
-
-  // find source cell
-  CellMap::iterator index = m_map.find(srcName);
-  if (index == m_map.end()) {
-    return false;
-  }
-
-  // disconnect side
-  index->second.remove(srcSide, position);
-
-  return true;
 }
 
 void Config::setDeskflowAddress(const NetworkAddress &addr)
@@ -271,16 +233,6 @@ Config::const_iterator Config::end() const
   return const_iterator(m_map.end());
 }
 
-Config::all_const_iterator Config::beginAll() const
-{
-  return m_nameToCanonicalName.begin();
-}
-
-Config::all_const_iterator Config::endAll() const
-{
-  return m_nameToCanonicalName.end();
-}
-
 bool Config::isComputer(const std::string &name) const
 {
   return m_nameToCanonicalName.contains(name);
@@ -344,20 +296,6 @@ bool Config::hasNeighbor(const std::string &srcName, Direction srcSide, float st
   }
 
   return index->second.overlaps(CellEdge(srcSide, Interval(start, end)));
-}
-
-Config::link_const_iterator Config::beginNeighbor(const std::string &srcName) const
-{
-  CellMap::const_iterator index = m_map.find(getCanonicalName(srcName));
-  assert(index != m_map.end());
-  return index->second.begin();
-}
-
-Config::link_const_iterator Config::endNeighbor(const std::string &srcName) const
-{
-  CellMap::const_iterator index = m_map.find(getCanonicalName(srcName));
-  assert(index != m_map.end());
-  return index->second.end();
 }
 
 const NetworkAddress &Config::getDeskflowAddress() const

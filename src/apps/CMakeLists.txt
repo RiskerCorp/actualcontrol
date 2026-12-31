@@ -3,9 +3,8 @@
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 add_subdirectory(deskflow-core)
 add_subdirectory(deskflow-gui)
-if(APPLE)
-  add_subdirectory(deskflow-drag-helper)
-endif()
+add_subdirectory(deskflow-drag-helper)

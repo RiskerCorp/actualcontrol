@@ -379,16 +379,6 @@
            </widget>
           </item>
           <item>
-           <widget class="QCheckBox" name="cbWin32KeepForeground">
-            <property name="enabled">
-             <bool>true</bool>
-            </property>
-            <property name="text">
-             <string>Don't take &amp;foreground window (Windows only)</string>
-            </property>
-           </widget>
-          </item>
-          <item>
            <layout class="QHBoxLayout" name="layoutClipboard">
             <item>
              <widget class="QCheckBox" name="cbEnableClipboard">

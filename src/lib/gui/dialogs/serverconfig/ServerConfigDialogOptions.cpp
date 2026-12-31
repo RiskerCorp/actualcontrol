@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // ServerConfigDialog: the options
@@ -127,13 +128,5 @@ void ServerConfigDialog::toggleLockToComputer(bool disabled)
   if (m_disableLockToComputer == disabled)
     return;
   m_disableLockToComputer = disabled;
-  setButtonBoxEnabledButtons();
-}
-
-void ServerConfigDialog::toggleWin32Foreground(bool enabled)
-{
-  if (m_win32keepForeground == enabled)
-    return;
-  m_win32keepForeground = enabled;
   setButtonBoxEnabledButtons();
 }

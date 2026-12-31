@@ -13,8 +13,6 @@
 #include "server/PrimaryClient.h"
 #include "server/hotkeys/InputFilter.h"
 
-#include <cstdint>
-
 //
 // InputFilter::Rule
 //
@@ -71,12 +69,6 @@ void InputFilter::Rule::copy(const Rule &rule)
   }
 }
 
-void InputFilter::Rule::setCondition(Condition *adopted)
-{
-  delete m_condition;
-  m_condition = adopted;
-}
-
 void InputFilter::Rule::adoptAction(Action *action, bool onActivation)
 {
   if (action != nullptr) {
@@ -85,30 +77,6 @@ void InputFilter::Rule::adoptAction(Action *action, bool onActivation)
     } else {
       m_deactivateActions.push_back(action);
     }
-  }
-}
-
-void InputFilter::Rule::removeAction(bool onActivation, uint32_t index)
-{
-  if (onActivation) {
-    delete m_activateActions[index];
-    m_activateActions.erase(m_activateActions.begin() + index);
-  } else {
-    delete m_deactivateActions[index];
-    m_deactivateActions.erase(m_deactivateActions.begin() + index);
-  }
-}
-
-void InputFilter::Rule::replaceAction(Action *adopted, bool onActivation, uint32_t index)
-{
-  if (adopted == nullptr) {
-    removeAction(onActivation, index);
-  } else if (onActivation) {
-    delete m_activateActions[index];
-    m_activateActions[index] = adopted;
-  } else {
-    delete m_deactivateActions[index];
-    m_deactivateActions[index] = adopted;
   }
 }
 
@@ -193,27 +161,4 @@ std::string InputFilter::Rule::format() const
     }
   }
   return s;
-}
-
-const InputFilter::Condition *InputFilter::Rule::getCondition() const
-{
-  return m_condition;
-}
-
-uint32_t InputFilter::Rule::getNumActions(bool onActivation) const
-{
-  if (onActivation) {
-    return static_cast<uint32_t>(m_activateActions.size());
-  } else {
-    return static_cast<uint32_t>(m_deactivateActions.size());
-  }
-}
-
-const InputFilter::Action &InputFilter::Rule::getAction(bool onActivation, uint32_t index) const
-{
-  if (onActivation) {
-    return *m_activateActions[index];
-  } else {
-    return *m_deactivateActions[index];
-  }
 }

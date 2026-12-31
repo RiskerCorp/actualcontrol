@@ -2,6 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "common/Settings.h"
@@ -31,13 +32,7 @@ private:
   inline static const QString m_settingsFile = QStringLiteral("%1/Deskflow.conf").arg(m_settingsPathTemp);
   inline static const QString m_stateFile = QStringLiteral("%1/Deskflow.state").arg(m_settingsPathTemp);
 
-// Gotcha: On Windows non-portable mode, additional config files such as TLS config are saved
-// in 'Program Data' and are not stored in the same place as the settings file.
-#ifdef Q_OS_WIN
-  inline static const QString m_settingsPath = Settings::SystemDir;
-#else
   inline static const QString m_settingsPath = m_settingsPathTemp;
-#endif
 
   inline static const QString m_expectedTlsDir = QStringLiteral("%1/tls").arg(m_settingsPath);
   inline static const QString m_expectedTlsServerDB = QStringLiteral("%1/trusted-servers").arg(m_expectedTlsDir);

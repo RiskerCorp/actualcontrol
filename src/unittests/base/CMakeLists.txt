@@ -1,9 +1,6 @@
 # SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
 # SPDX-License-Identifier: MIT
-
-if(WIN32)
-  set(extra_libs version)
-endif()
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 create_test(
   NAME StringTests
@@ -16,7 +13,7 @@ create_test(
 create_test(
   NAME UnicodeTests
   DEPENDS base
-  LIBS arch ${extra_libs}
+  LIBS arch
   SOURCE UnicodeTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/base"
 )
@@ -24,7 +21,7 @@ create_test(
 create_test(
   NAME LogTests
   DEPENDS base
-  LIBS arch ${extra_libs}
+  LIBS arch
   SOURCE LogTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/base"
 )
@@ -32,7 +29,7 @@ create_test(
 create_test(
   NAME FileLogOutputterTests
   DEPENDS base
-  LIBS arch ${extra_libs}
+  LIBS arch
   SOURCE FileLogOutputterTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/base"
 )
@@ -48,7 +45,7 @@ create_test(
 create_test(
   NAME EventQueueTests
   DEPENDS base
-  LIBS arch mt ${extra_libs}
+  LIBS arch mt
   SOURCE EventQueueTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/base"
 )

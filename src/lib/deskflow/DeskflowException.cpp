@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/DeskflowException.h"
@@ -54,44 +55,6 @@ QString IncompatibleClientException::getWhat() const throw()
       "IncompatibleClientException", "incompatible client %{1}.%{2}", deskflow::string::sprintf("%d", m_major).c_str(),
       deskflow::string::sprintf("%d", m_minor).c_str()
   );
-}
-
-//
-// DuplicateClientException
-//
-
-DuplicateClientException::DuplicateClientException(const std::string &name) : m_name(name)
-{
-  // do nothing
-}
-
-const std::string &DuplicateClientException::getName() const noexcept
-{
-  return m_name;
-}
-
-QString DuplicateClientException::getWhat() const throw()
-{
-  return format("DuplicateClientException", "duplicate client %{1}", m_name.c_str());
-}
-
-//
-// UnknownClientException
-//
-
-UnknownClientException::UnknownClientException(const std::string &name) : m_name(name)
-{
-  // do nothing
-}
-
-const std::string &UnknownClientException::getName() const noexcept
-{
-  return m_name;
-}
-
-QString UnknownClientException::getWhat() const throw()
-{
-  return format("UnknownClientException", "unknown client %{1}", m_name.c_str());
 }
 
 //

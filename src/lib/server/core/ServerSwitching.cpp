@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // Server: moving the cursor to another computer
@@ -29,10 +30,9 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
   int32_t dh;
   dst->getShape(dx, dy, dw, dh);
 
-  // any of these conditions seem to trigger when the portal permission dialog
-  // is visible on wayland. this was previously an assert, but that's pretty
-  // annoying since it makes the mouse unusable on the server and you'll have to
-  // ssh into your machine to kill it. better to just log a warning.
+  // this was previously an assert, but that's pretty annoying since it makes the
+  // mouse unusable on the server and you'll have to ssh into your machine to
+  // kill it. better to just log a warning.
   if (x < dx) {
     LOG_WARN(
         "on switch, x (%d) is less than the left boundary dx (%d)", //
@@ -137,7 +137,6 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
       }
     }
 
-#if defined(__APPLE__)
     if (dst != m_primaryClient) {
       std::string secureInputApplication = m_primaryClient->getSecureInputApp();
       if (secureInputApplication != "") {
@@ -147,7 +146,6 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
         dst->secureInputNotification(secureInputApplication);
       }
     }
-#endif
 
     // cut over
     m_active = dst;

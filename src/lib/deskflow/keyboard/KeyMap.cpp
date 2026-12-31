@@ -14,7 +14,7 @@
 
 namespace deskflow {
 
-KeyMap::KeyMap() : m_numGroups(0), m_composeAcrossGroups(false)
+KeyMap::KeyMap() : m_numGroups(0)
 {
   m_modifierKeyItem.m_id = kKeyNone;
   m_modifierKeyItem.m_group = 0;
@@ -36,9 +36,6 @@ void KeyMap::swap(KeyMap &x) noexcept
   auto tmp1 = m_numGroups;
   m_numGroups = x.m_numGroups;
   x.m_numGroups = tmp1;
-  bool tmp2 = m_composeAcrossGroups;
-  m_composeAcrossGroups = x.m_composeAcrossGroups;
-  x.m_composeAcrossGroups = tmp2;
 }
 
 void KeyMap::addKeyEntry(const KeyItem &item)
@@ -138,23 +135,14 @@ bool KeyMap::addKeyCombinationEntry(KeyID id, int32_t group, const KeyID *keys, 
     }
     const KeyGroupTable &groupTable = gtIndex->second;
 
-    // if we allow group switching during composition then search all
-    // groups for keys, otherwise search just the given group.
-    int32_t n = 1;
-    if (m_composeAcrossGroups) {
-      n = (int32_t)groupTable.size();
-    }
-
+    // search just the given group
     bool found = false;
-    for (int32_t gd = 0; gd < n && !found; ++gd) {
-      const auto eg = (group + gd) % getNumGroups();
-      const KeyEntryList &entries = groupTable[eg];
-      for (const auto &entry : entries) {
-        if (entry.size() == 1) {
-          found = true;
-          items.push_back(entry.at(0));
-          break;
-        }
+    const KeyEntryList &entries = groupTable[group % getNumGroups()];
+    for (const auto &entry : entries) {
+      if (entry.size() == 1) {
+        found = true;
+        items.push_back(entry.at(0));
+        break;
       }
     }
     if (!found) {
@@ -166,11 +154,6 @@ bool KeyMap::addKeyCombinationEntry(KeyID id, int32_t group, const KeyID *keys, 
   // add key
   groupTable[group].push_back(items);
   return true;
-}
-
-void KeyMap::allowGroupSwitchDuringCompose()
-{
-  m_composeAcrossGroups = true;
 }
 
 void KeyMap::addHalfDuplexButton(KeyButton button)

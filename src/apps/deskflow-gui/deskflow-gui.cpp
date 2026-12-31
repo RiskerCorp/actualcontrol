@@ -10,7 +10,6 @@
 #include "common/Constants.h"
 #include "common/ExitCodes.h"
 #include "common/I18N.h"
-#include "common/PlatformInfo.h"
 #include "common/UrlConstants.h"
 #include "common/VersionInfo.h"
 #include "gui/Diagnostic.h"
@@ -27,10 +26,6 @@
 #include <Carbon/Carbon.h>
 #include <cstdlib>
 
-#if defined(Q_OS_UNIX) && defined(QT_DEBUG)
-#include <QLoggingCategory>
-#endif
-
 using namespace deskflow::gui;
 
 bool checkMacAssistiveDevices();
@@ -39,11 +34,6 @@ const static auto kHeader = QStringLiteral("%1: %2\n").arg(kAppName, kDisplayVer
 
 int main(int argc, char *argv[])
 {
-#if defined(Q_OS_UNIX) && defined(QT_DEBUG)
-  // Fixes Fedora bug where qDebug() messages aren't printed.
-  QLoggingCategory::setFilterRules(QStringLiteral("*.debug=true\nqt.*=false"));
-#endif
-
   QCoreApplication::setApplicationName(kAppName);
   QCoreApplication::setOrganizationName(kAppName);
   QCoreApplication::setApplicationVersion(kVersion);
@@ -105,10 +95,6 @@ int main(int argc, char *argv[])
     }
     socket.disconnectFromServer();
     return s_exitDuplicate;
-  }
-
-  if (!deskflow::platform::isMac() && qEnvironmentVariable("XDG_CURRENT_DESKTOP") != QLatin1String("KDE")) {
-    QApplication::setStyle("fusion");
   }
 
   // Sets the fallback icon path and fallback theme

@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "base/Log.h"
@@ -189,23 +190,6 @@ void Log::insert(ILogOutputter *adoptedOutputter, bool alwaysAtHead)
   }
 
   adoptedOutputter->open(kAppName);
-}
-
-void Log::remove(ILogOutputter *outputter)
-{
-  std::scoped_lock lock{m_mutex};
-  m_outputters.remove(outputter);
-  m_alwaysOutputters.remove(outputter);
-}
-
-void Log::pop_front(bool alwaysAtHead)
-{
-  std::scoped_lock lock{m_mutex};
-  OutputterList *list = alwaysAtHead ? &m_alwaysOutputters : &m_outputters;
-  if (!list->empty()) {
-    delete list->front();
-    list->pop_front();
-  }
 }
 
 bool Log::setFilter(const QString &maxPriority)

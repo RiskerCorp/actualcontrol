@@ -64,11 +64,6 @@ void ActualControlPanel::installStatusItem()
   [m_impl->controller installStatusItem];
 }
 
-void ActualControlPanel::toggle()
-{
-  [m_impl->controller toggle];
-}
-
 void ActualControlPanel::show()
 {
   [m_impl->controller show];

@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2024 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -14,11 +15,6 @@
 // notation (rdn), e.g. org.deskflow
 const auto kOrgDomain = QStringLiteral("riskercorp.github.io");
 
-const auto kUrlSourceQuery = QStringLiteral("source=gui");
 const auto kUrlApp = QStringLiteral("https://github.com/RiskerCorp/actualcontrol");
 const auto kUrlHelp = QStringLiteral("%1/issues").arg(kUrlApp);
 const auto kUrlWiki = QStringLiteral("%1#readme").arg(kUrlApp);
-
-#if defined(Q_OS_LINUX)
-const auto kUrlGnomeTrayFix = QStringLiteral("https://extensions.gnome.org/extension/615/appindicator-support/");
-#endif

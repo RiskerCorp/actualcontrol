@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -250,12 +251,6 @@ public:
   //! @name accessors
   //@{
 
-  //! Test if cursor on computer
-  /*!
-  Returns true iff the cursor is on the computer.
-  */
-  bool isOnComputer() const;
-
   //! Get computer lock state
   /*!
   Returns true if there's any reason that the user should not be
@@ -279,13 +274,6 @@ public:
   the edges of the computer, typically the center.
   */
   void getCursorCenter(int32_t &x, int32_t &y) const;
-
-  //! Get the active modifiers
-  /*!
-  Returns the modifiers that are currently active according to our
-  shadowed state.
-  */
-  KeyModifierMask getActiveModifiers() const;
 
   //! Get the active modifiers from OS
   /*!

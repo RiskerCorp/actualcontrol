@@ -628,21 +628,3 @@ bool OSXComputer::checkAXPermissions()
   app.getEvents()->addEvent(Event(EventTypes::Quit, nullptr, new ExitEventData(s_exitFailed)));
   return false;
 }
-
-char *OSXComputer::CFStringRefToUTF8String(CFStringRef aString)
-{
-  if (aString == nullptr) {
-    return nullptr;
-  }
-
-  CFIndex length = CFStringGetLength(aString);
-  CFIndex maxSize = CFStringGetMaximumSizeForEncoding(length, kCFStringEncodingUTF8);
-  char *buffer = (char *)malloc(maxSize);
-
-  if (!CFStringGetCString(aString, buffer, maxSize, kCFStringEncodingUTF8)) {
-    free(buffer);
-    buffer = nullptr;
-  }
-
-  return buffer;
-}

@@ -46,16 +46,6 @@ InputFilter::KeystrokeCondition::KeystrokeCondition(IEventQueue *events, KeyID k
   // do nothing
 }
 
-KeyID InputFilter::KeystrokeCondition::getKey() const
-{
-  return m_key;
-}
-
-KeyModifierMask InputFilter::KeystrokeCondition::getMask() const
-{
-  return m_mask;
-}
-
 InputFilter::Condition *InputFilter::KeystrokeCondition::clone() const
 {
   return new KeystrokeCondition(m_events, m_key, m_mask);
@@ -113,16 +103,6 @@ InputFilter::MouseButtonCondition::MouseButtonCondition(IEventQueue *events, But
       m_events(events)
 {
   // do nothing
-}
-
-ButtonID InputFilter::MouseButtonCondition::getButton() const
-{
-  return m_button;
-}
-
-KeyModifierMask InputFilter::MouseButtonCondition::getMask() const
-{
-  return m_mask;
 }
 
 InputFilter::Condition *InputFilter::MouseButtonCondition::clone() const

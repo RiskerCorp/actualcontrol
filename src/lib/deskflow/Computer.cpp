@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2003 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/Computer.h"
@@ -338,11 +339,6 @@ void Computer::fakeInputEnd()
   m_computer->fakeInputEnd();
 }
 
-bool Computer::isOnComputer() const
-{
-  return m_entered;
-}
-
 bool Computer::isLockedToComputer() const
 {
   if (uint32_t buttonID = 0; m_computer->isAnyMouseButtonDown(buttonID)) {
@@ -365,11 +361,6 @@ int32_t Computer::getJumpZoneSize() const
 void Computer::getCursorCenter(int32_t &x, int32_t &y) const
 {
   m_computer->getCursorCenter(x, y);
-}
-
-KeyModifierMask Computer::getActiveModifiers() const
-{
-  return m_computer->getActiveModifiers();
 }
 
 KeyModifierMask Computer::pollActiveModifiers() const

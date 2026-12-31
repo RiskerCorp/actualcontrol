@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "ComputerSettingsDialog.h"
@@ -14,8 +15,6 @@
 #include "validators/ValidationError.h"
 
 #include <QMessageBox>
-
-#include <common/Settings.h>
 
 using enum ComputerConfig::SwitchCorner;
 using enum ComputerConfig::Fix;
@@ -57,12 +56,9 @@ ComputerSettingsDialog::ComputerSettingsDialog(QWidget *parent, Computer *comput
   ui->chkDeadBottomRight->setChecked(m_computer->switchCorner(static_cast<int>(BottomRight)));
   ui->sbSwitchCornerSize->setValue(m_computer->switchCornerSize());
 
-  ui->chkWeakX11Focus->setChecked(Settings::value(Settings::Computer::WeakX11Focus.arg(m_computer->name())).toBool());
-
   ui->chkFixCapsLock->setChecked(m_computer->fix(CapsLock));
   ui->chkFixNumLock->setChecked(m_computer->fix(NumLock));
   ui->chkFixScrollLock->setChecked(m_computer->fix(ScrollLock));
-  ui->chkFixXTest->setChecked(m_computer->fix(XTest));
 
   connect(ui->buttonBox, &QDialogButtonBox::accepted, this, &ComputerSettingsDialog::accept);
   connect(ui->buttonBox, &QDialogButtonBox::rejected, this, &ComputerSettingsDialog::reject);
@@ -120,9 +116,6 @@ void ComputerSettingsDialog::accept()
   m_computer->setFix(CapsLock, ui->chkFixCapsLock->isChecked());
   m_computer->setFix(NumLock, ui->chkFixNumLock->isChecked());
   m_computer->setFix(ScrollLock, ui->chkFixScrollLock->isChecked());
-  m_computer->setFix(XTest, ui->chkFixXTest->isChecked());
-
-  Settings::setValue(Settings::Computer::WeakX11Focus.arg(m_computer->name()), ui->chkWeakX11Focus->isChecked());
 
   QDialog::accept();
 }

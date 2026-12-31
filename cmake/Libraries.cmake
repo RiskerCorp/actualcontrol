@@ -1,13 +1,12 @@
 # SPDX-FileCopyrightText: (C) 2024 - 2026 Deskflow Developers
 # SPDX-FileCopyrightText: (C) 2024 Symless Ltd
 # SPDX-License-Identifier: MIT
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 macro(configure_libs)
 
   set(libs)
-  if(UNIX)
-    configure_unix_libs()
-  endif()
+  configure_unix_libs()
 
   # Check if <format> header is available
   check_cxx_source_compiles("
@@ -24,14 +23,7 @@ macro(configure_libs)
   endif()
 endmacro()
 
-#
-# Unix (Mac, Linux, BSD, etc)
-#
 macro(configure_unix_libs)
-
-  if(NOT APPLE)
-    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fPIC")
-  endif()
 
   # For config.h, detect the libraries, functions, etc.
   include(CheckIncludeFiles)
@@ -58,7 +50,6 @@ macro(configure_unix_libs)
     message(FATAL_ERROR "Missing posix sigwait")
   endif()
 
-  # pthread is used on both Linux and Mac
   check_library_exists("pthread" pthread_create "" HAVE_PTHREAD)
   if(HAVE_PTHREAD)
     list(APPEND libs pthread)
@@ -66,16 +57,14 @@ macro(configure_unix_libs)
     message(FATAL_ERROR "Missing library: pthread")
   endif()
 
-  if(APPLE)
-    find_library(lib_ScreenSaver ScreenSaver)
-    find_library(lib_IOKit IOKit)
-    find_library(lib_ApplicationServices ApplicationServices)
-    find_library(lib_Foundation Foundation)
-    find_library(lib_Carbon Carbon)
-    find_library(lib_UserNotifications UserNotifications)
-    list(APPEND libs
-      ${lib_ScreenSaver} ${lib_IOKit} ${lib_ApplicationServices}
-      ${lib_Foundation} ${lib_Carbon} ${lib_UserNotifications}
-    )
-  endif()
+  find_library(lib_ScreenSaver ScreenSaver)
+  find_library(lib_IOKit IOKit)
+  find_library(lib_ApplicationServices ApplicationServices)
+  find_library(lib_Foundation Foundation)
+  find_library(lib_Carbon Carbon)
+  find_library(lib_UserNotifications UserNotifications)
+  list(APPEND libs
+    ${lib_ScreenSaver} ${lib_IOKit} ${lib_ApplicationServices}
+    ${lib_Foundation} ${lib_Carbon} ${lib_UserNotifications}
+  )
 endmacro()

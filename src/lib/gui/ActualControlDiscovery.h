@@ -86,7 +86,6 @@ public:
   ~Browser() override;
 
   void start();
-  void stop();
   bool isActive() const
   {
     return m_browse != nullptr;

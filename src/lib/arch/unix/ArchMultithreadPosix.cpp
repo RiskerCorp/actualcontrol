@@ -11,6 +11,7 @@
 #include "arch/Arch.h"
 #include "arch/ArchException.h"
 
+#include <cassert>
 #include <signal.h>
 #include <time.h>
 
@@ -43,7 +44,6 @@ public:
   bool m_cancel = false;
   bool m_cancelling = false;
   bool m_exited = false;
-  void *m_result = nullptr;
   std::shared_ptr<void> m_networkData;
 };
 
@@ -324,12 +324,6 @@ bool ArchMultithreadPosix::isExitedThread(ArchThread thread)
   return thread->m_exited;
 }
 
-void *ArchMultithreadPosix::getResultOfThread(ArchThread thread)
-{
-  std::scoped_lock lock{m_threadMutex};
-  return thread->m_result;
-}
-
 IArchMultithread::ThreadID ArchMultithreadPosix::getIDOfThread(ArchThread thread)
 {
   return thread->m_id;
@@ -522,7 +516,6 @@ void ArchMultithreadPosix::doThreadFunc(ArchThread thread)
   // thread has exited
   {
     std::scoped_lock lock{m_threadMutex};
-    thread->m_result = result;
     thread->m_exited = true;
   }
 

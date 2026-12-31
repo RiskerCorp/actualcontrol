@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 #include <QtSystemDetection>
 // Consider whether or not to use either encapsulation (as below)
@@ -20,12 +21,10 @@
 //  - you'll have to modify each ARCH call.
 //
 // also, we may want to consider making each encapsulated
-// class lazy-loaded so that apps like the daemon don't load
-// stuff when they don't need it.
+// class lazy-loaded so that apps don't load stuff when they don't need it.
 
 #pragma once
 
-#include "arch/unix/ArchLogUnix.h"
 #include "arch/unix/ArchMultithreadPosix.h"
 #include "arch/unix/ArchNetworkBSD.h"
 
@@ -45,7 +44,7 @@ to each method to those implementations.  Clients should use the
 exactly one of these objects before attempting to call any method,
 typically at the beginning of \c main().
 */
-class Arch : public ARCH_LOG, public ARCH_MULTITHREAD, public ARCH_NETWORK
+class Arch : public ARCH_MULTITHREAD, public ARCH_NETWORK
 {
 public:
   Arch();

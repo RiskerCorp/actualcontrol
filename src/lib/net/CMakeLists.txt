@@ -7,9 +7,7 @@
 # Apple has to use static libraries because "Use of the Apple-provided OpenSSL
 # libraries by apps is strongly discouraged."
 # https://developer.apple.com/library/archive/documentation/Security/Conceptual/cryptoservices/SecureNetworkCommunicationAPIs/SecureNetworkCommunicationAPIs.html
-if(APPLE)
-  set(OPENSSL_USE_STATIC_LIBS TRUE)
-endif()
+set(OPENSSL_USE_STATIC_LIBS TRUE)
 
 find_package(Qt6 ${REQUIRED_QT_VERSION} REQUIRED COMPONENTS Network)
 find_package(OpenSSL ${REQUIRED_OPENSSL_VERSION} REQUIRED COMPONENTS SSL Crypto)
@@ -57,11 +55,3 @@ target_link_libraries(
   net
   PUBLIC OpenSSL::SSL OpenSSL::Crypto Qt6::Network common
   PRIVATE mt io)
-
-if(WIN32)
-  target_link_libraries(
-    net
-    PUBLIC OpenSSL::applink
-    PRIVATE Crypt32 ws2_32
-  )
-endif()

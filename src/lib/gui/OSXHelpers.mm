@@ -100,14 +100,6 @@ bool showOSXNotification(const QString &title, const QString &body)
   return true;
 }
 
-bool isOSXInterfaceStyleDark()
-{
-  // Implementation from http://stackoverflow.com/a/26472651
-  NSDictionary *dict = [[NSUserDefaults standardUserDefaults] persistentDomainForName:NSGlobalDomain];
-  id style = [dict objectForKey:@"AppleInterfaceStyle"];
-  return (style && [style isKindOfClass:[NSString class]] && NSOrderedSame == [style caseInsensitiveCompare:@"dark"]);
-}
-
 void forceAppActive()
 {
   // Only to the front: a menu bar app does not become a regular one, which

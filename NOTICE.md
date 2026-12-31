@@ -57,6 +57,10 @@ December 2026, A. Ichou:
   daemon, the Windows and Linux installers, and the build options and
   conditional code that referred to them. Two unused job classes and an empty
   test header were removed as well.
+- **Unused parts removed**: what was left of the Windows daemon, settings and
+  options that only worked on Windows or Linux, code that nothing called, the
+  drag and drop and gesture experiments, the Deskflow manual and the dmg
+  installer.
 - **One cursor on the server**: the cursor really stays in place, and hidden,
   while the mouse controls another Mac (`docs/macos-cursor-hiding.md`).
 - **Updater removed**: the app no longer checks GitHub for releases, downloads

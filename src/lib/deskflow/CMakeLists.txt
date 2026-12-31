@@ -4,16 +4,15 @@
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 set(lib_name app)
 
 # arch
-if(UNIX)
-  set(PLATFORM_CODE
-    unix/AppUtilUnix.cpp
-    unix/AppUtilUnix.h
-  )
-endif()
+set(PLATFORM_CODE
+  unix/AppUtilUnix.cpp
+  unix/AppUtilUnix.h
+)
 
 add_library(${lib_name} STATIC ${PLATFORM_CODE}
   App.cpp
@@ -41,8 +40,6 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   Computer.h
   DeskflowException.cpp
   DeskflowException.h
-  DisplayException.cpp
-  DisplayException.h
   DisplayInvalidException.h
   IApp.h
   IClient.h
@@ -98,8 +95,6 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   KeyboardLayoutManager.h
   ipc/IpcServer.cpp
   ipc/IpcServer.h
-  ipc/DaemonIpcServer.cpp
-  ipc/DaemonIpcServer.h
   ipc/CoreIpc.cpp
   ipc/CoreIpc.h
   ipc/CoreIpcServer.cpp

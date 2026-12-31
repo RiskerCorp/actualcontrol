@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2025 Chris Rizzitello <sithlord48@gmail.com>
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 version = 1
 SPDX-PackageName = "Actual Control"
@@ -14,12 +15,8 @@ path = [
  , ".editorconfig"
  , ".gitattributes"
  , ".gitignore"
- , "cspell.json"
  , "**/*.md"
  , "docs/**"
- , "src/apps/deskflow-client/deskflow-client.exe.manifest"
- , "src/apps/deskflow-core/deskflow-core.exe.manifest"
- , "src/apps/deskflow-server/deskflow-server.exe.manifest"
  , "src/apps/res/deskflow.plist.in"
  , "src/apps/res/entitlements-dev.plist"
  , "translations/*.ts"
@@ -29,10 +26,7 @@ SPDX-License-Identifier = "MIT"
 
 [[annotations]]
 path = [
-   "deploy/mac/dmg-background.tiff"
- , "deploy/mac/dmg-volume.icns"
- , "src/apps/res/image/welcome.png"
- , "src/apps/res/DeskflowMark@2x.png"
+   "src/apps/res/DeskflowMark@2x.png"
  , "src/apps/res/DeskflowWordmark@2x.png"
 ]
 SPDX-FileCopyrightText = "Deskflow Developers"

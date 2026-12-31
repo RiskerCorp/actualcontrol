@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 ## Use To create tests
 function(create_test)
@@ -68,11 +69,6 @@ add_subdirectory(net)
 add_subdirectory(platform)
 add_subdirectory(server)
 
-#make sure to use CI only plugin on Unix
-if (UNIX AND NOT APPLE)
-  set(qPA_Platform "QT_QPA_PLATFORM=minimal")
-endif()
-
 #Store all test that should be run post build in the property
 get_property(PROJECT_TESTS GLOBAL PROPERTY ${CMAKE_PROJECT_NAME}_tests)
 
@@ -85,6 +81,6 @@ if(NOT SKIP_BUILD_TESTS)
   add_custom_command (
     TARGET run_tests
     POST_BUILD
-    COMMAND ${qPA_Platform} ${CMAKE_CTEST_COMMAND} --test-dir  "${CMAKE_BINARY_DIR}/src/unittests" --output-on-failure
+    COMMAND ${CMAKE_CTEST_COMMAND} --test-dir  "${CMAKE_BINARY_DIR}/src/unittests" --output-on-failure
   )
 endif()

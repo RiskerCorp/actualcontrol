@@ -12,6 +12,7 @@
 
 #include "arch/Arch.h"
 
+#include <cassert>
 #include <cerrno>
 #include <signal.h>
 #include <sys/time.h>

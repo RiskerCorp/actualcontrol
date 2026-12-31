@@ -2,6 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2024 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -53,15 +54,7 @@ inline void updateIconTheme()
 
 inline QFont fixedFont()
 {
-#if defined(Q_OS_WIN)
-  QFont f({"Hack", "Liberation Mono", "Monospace", "Andale Mono"});
-  f.setStyleHint(QFont::Monospace);
-#else
   QFont f = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-#endif
-
-#if defined(Q_OS_MACOS)
   f.setPointSize(12);
-#endif
   return f;
 }

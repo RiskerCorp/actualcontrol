@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2024 - 2025 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // CoreProcess: starting and stopping the core
@@ -12,19 +13,11 @@
 
 #include "common/ExitCodes.h"
 #include "gui/ipc/CoreIpcClient.h"
-#include "gui/ipc/DaemonIpcClient.h"
 
-#if defined(Q_OS_MACOS)
 #include "OSXHelpers.h"
-#endif
-
-#ifdef Q_OS_LINUX
-#include <signal.h>
-#include <sys/prctl.h>
-#endif
 
 #include <QDir>
-#include <QFile>
+#include <QFileInfo>
 #include <QMutexLocker>
 
 namespace deskflow::gui {
@@ -103,14 +96,6 @@ void CoreProcess::startForegroundProcess(const QStringList &args)
   const auto quoted = makeQuotedArgs(m_appPath, args);
   qInfo("running command: %s", qPrintable(quoted));
 
-#ifdef Q_OS_LINUX
-  m_process->setChildProcessModifier([] {
-    // the core process becomes orphaned when the gui process exits abruptly (e.g. with kill -9),
-    // so ensure the os also kills the core when that happens to the gui.
-    prctl(PR_SET_PDEATHSIG, SIGTERM);
-  });
-#endif
-
   m_process->start(m_appPath, args);
 
   if (m_process->waitForStarted()) {
@@ -118,33 +103,6 @@ void CoreProcess::startForegroundProcess(const QStringList &args)
   } else {
     setProcessState(Stopped);
     Q_EMIT error(Error::StartFailed);
-  }
-}
-
-void CoreProcess::startProcessFromDaemon()
-{
-  if (m_processState != ProcessState::Starting) {
-    qCritical("not starting core process from daemon, unexpected process state");
-    return;
-  }
-
-  const auto configFile = Settings::settingsFile();
-  qInfo("sending start to daemon (config file: %s)", qPrintable(configFile));
-
-  auto sendStart = [this, configFile] {
-    m_daemonIpcClient->sendConfigFile(configFile);
-    m_daemonIpcClient->sendStartProcess();
-    setProcessState(ProcessState::Started);
-  };
-
-  if (m_daemonIpcClient->isConnected()) {
-    sendStart();
-  } else {
-    connect(
-        m_daemonIpcClient, &ipc::DaemonIpcClient::connected, this, sendStart,
-        static_cast<Qt::ConnectionType>(Qt::SingleShotConnection | Qt::QueuedConnection)
-    );
-    m_daemonIpcClient->connectToServer();
   }
 }
 
@@ -195,30 +153,7 @@ void CoreProcess::stopForegroundProcess()
   }
 }
 
-void CoreProcess::stopProcessFromDaemon()
-{
-  if (m_processState != ProcessState::Stopping) {
-    qCritical("not stopping core process from daemon, unexpected process state");
-    return;
-  }
-
-  auto sendStop = [this] {
-    m_daemonIpcClient->sendStopProcess();
-    setProcessState(ProcessState::Stopped);
-  };
-
-  if (m_daemonIpcClient->isConnected()) {
-    sendStop();
-  } else {
-    connect(
-        m_daemonIpcClient, &ipc::DaemonIpcClient::connected, this, sendStop,
-        static_cast<Qt::ConnectionType>(Qt::SingleShotConnection | Qt::QueuedConnection)
-    );
-    m_daemonIpcClient->connectToServer();
-  }
-}
-
-void CoreProcess::start(std::optional<ProcessMode> processModeOption)
+void CoreProcess::start()
 {
   if (m_processState == ProcessState::Started) {
     qCritical("not starting core process, already started");
@@ -232,32 +167,26 @@ void CoreProcess::start(std::optional<ProcessMode> processModeOption)
 
   QMutexLocker locker(&m_processMutex);
 
-  const auto currentMode = Settings::value(Settings::Core::ProcessMode).value<ProcessMode>();
-  const auto processMode = processModeOption.value_or(currentMode);
   const auto coreMode = QVariant::fromValue(m_mode).toString().toLower();
 
-  qInfo().noquote() << QString("starting %1 process (%2 mode)").arg(coreMode, processModeToString(processMode));
+  qInfo().noquote() << QString("starting %1 process").arg(coreMode);
 
   setProcessState(ProcessState::Starting);
 
-#ifdef Q_OS_MACOS
   requestOSXNotificationPermission();
-#endif
 
   setConnectionState(ConnectionState::Connecting);
 
-  if (processMode == ProcessMode::Desktop) {
-    m_process = new QProcess(this);
-    connect(m_process, &QProcess::finished, this, &CoreProcess::onProcessFinished, Qt::UniqueConnection);
-    connect(
-        m_process, &QProcess::readyReadStandardOutput, this, &CoreProcess::onProcessReadyReadStandardOutput,
-        Qt::UniqueConnection
-    );
-    connect(
-        m_process, &QProcess::readyReadStandardError, this, &CoreProcess::onProcessReadyReadStandardError,
-        Qt::UniqueConnection
-    );
-  }
+  m_process = new QProcess(this);
+  connect(m_process, &QProcess::finished, this, &CoreProcess::onProcessFinished, Qt::UniqueConnection);
+  connect(
+      m_process, &QProcess::readyReadStandardOutput, this, &CoreProcess::onProcessReadyReadStandardOutput,
+      Qt::UniqueConnection
+  );
+  connect(
+      m_process, &QProcess::readyReadStandardError, this, &CoreProcess::onProcessReadyReadStandardError,
+      Qt::UniqueConnection
+  );
 
   QStringList args = {coreMode};
 
@@ -287,7 +216,7 @@ void CoreProcess::start(std::optional<ProcessMode> processModeOption)
     qInfo().noquote() << "log file:" << logFile;
   }
 
-  // Wired before the start calls so it catches Started from both sync (desktop) and async (service) paths.
+  // Wired before the process starts so it catches Started.
   connect(
       this, &CoreProcess::processStateChanged, this,
       [this](ProcessState state) {
@@ -333,42 +262,21 @@ void CoreProcess::start(std::optional<ProcessMode> processModeOption)
       static_cast<Qt::ConnectionType>(Qt::SingleShotConnection | Qt::QueuedConnection)
   );
 
-  if (processMode == ProcessMode::Desktop) {
-    startForegroundProcess(args);
-  } else if (processMode == ProcessMode::Service) {
-    startProcessFromDaemon();
-  }
-
-  m_lastProcessMode = processMode;
+  startForegroundProcess(args);
 }
 
-void CoreProcess::stop(std::optional<ProcessMode> processModeOption)
+void CoreProcess::stop()
 {
   QMutexLocker locker(&m_processMutex);
 
-  const auto currentMode = Settings::value(Settings::Core::ProcessMode).value<ProcessMode>();
-  const auto processMode = processModeOption.value_or(currentMode);
-
-  qInfo("stopping core process (%s mode)", qPrintable(processModeToString(processMode)));
-
-  if (m_coreIpcClient && processMode != ProcessMode::Desktop) {
-    m_coreIpcClient->disconnectFromServer();
-    m_coreIpcClient->deleteLater();
-    m_coreIpcClient = nullptr;
-  }
+  qInfo("stopping core process");
 
   if (m_processState == ProcessState::Starting) {
     qDebug("core process is starting, cancelling");
     setProcessState(ProcessState::Stopped);
   } else if (m_processState != ProcessState::Stopped) {
     setProcessState(ProcessState::Stopping);
-
-    if (processMode == ProcessMode::Service) {
-      stopProcessFromDaemon();
-    } else if (processMode == ProcessMode::Desktop) {
-      stopForegroundProcess();
-    }
-
+    stopForegroundProcess();
   } else {
     qWarning("core process already stopped");
   }
@@ -379,8 +287,6 @@ void CoreProcess::stop(std::optional<ProcessMode> processModeOption)
 void CoreProcess::restart()
 {
   qDebug("restarting core process");
-
-  const auto processMode = Settings::value(Settings::Core::ProcessMode).value<ProcessMode>();
 
   const bool waitForProcess = m_process && m_process->state() != QProcess::ProcessState::NotRunning;
 
@@ -397,42 +303,10 @@ void CoreProcess::restart()
     );
   }
 
-  if (m_lastProcessMode != std::nullopt && m_lastProcessMode != processMode) {
-    const auto debugMessage =
-        QStringLiteral("process mode changed to %1, stopping %2 process")
-            .arg(processModeToString(processMode), processModeToString(m_lastProcessMode.value()));
-    qDebug().noquote() << debugMessage;
-    stop(m_lastProcessMode);
-  } else {
-    // in service mode: though there is technically no need to stop the service
-    // before restarting it, it does make for cleaner process state tracking,
-    // especially if something goes wrong with starting the service.
-    stop();
-  }
+  stop();
 
   if (!waitForProcess) {
     start();
-  }
-}
-
-void CoreProcess::setupDaemonLogTail(const QString &logPath)
-{
-  qDebug() << "daemon log path:" << logPath;
-
-  if (QFileInfo logFile(logPath); !logFile.isFile()) {
-    auto file = QFile(logPath);
-    if (!file.open(QFile::ReadWrite)) {
-      qCritical() << "daemon log path file can not be written:" << logPath;
-      return;
-    }
-    file.write(""); // Create an empty file
-  }
-
-  if (m_daemonFileTail) {
-    m_daemonFileTail->setWatchedFile(logPath);
-  } else {
-    m_daemonFileTail = new FileTail(logPath, this);
-    connect(m_daemonFileTail, &FileTail::newLine, this, &CoreProcess::handleLogLines);
   }
 }
 

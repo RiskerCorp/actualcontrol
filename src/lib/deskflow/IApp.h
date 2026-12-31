@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2012 Nick Bolton
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -27,7 +28,6 @@ public:
   virtual void bye(int error) = 0;
   virtual int mainLoop() = 0;
   virtual void initApp() = 0;
-  virtual const char *daemonName() const = 0;
   virtual deskflow::Computer *createComputer() = 0;
   virtual IEventQueue *getEvents() const = 0;
 };

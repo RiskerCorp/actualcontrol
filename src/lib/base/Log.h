@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -61,22 +62,6 @@ public:
   the console.
   */
   void insert(ILogOutputter *adoptedOutputter, bool alwaysAtHead = false);
-
-  //! Remove an outputter from the list
-  /*!
-  Removes the first occurrence of the given outputter from the
-  outputter list.  It does nothing if the outputter is not in the
-  list.  The outputter is not deleted.
-  */
-  void remove(ILogOutputter *orphaned);
-
-  //! Remove the outputter from the head of the list
-  /*!
-  Removes and deletes the outputter at the head of the outputter list.
-  This does nothing if the outputter list is empty.  Only removes
-  outputters that were inserted with the matching \c alwaysAtHead.
-  */
-  void pop_front(bool alwaysAtHead = false);
 
   //! Set the minimum priority filter.
   /*!

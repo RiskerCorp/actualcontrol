@@ -4,12 +4,12 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/unix/AppUtilUnix.h"
 
 #include "base/Log.h"
-#include "common/PlatformInfo.h"
 
 #include <Carbon/Carbon.h>
 #include <platform/OSXAutoTypes.h>
@@ -72,13 +72,9 @@ std::vector<std::string> AppUtilUnix::getKeyboardLayoutList()
   return layoutLangCodes;
 }
 
-// TODO: read the layout for x and wayland via xkbcommon
 std::string AppUtilUnix::getCurrentLanguageCode()
 {
   std::string result = "";
-  if (deskflow::platform::isWayland())
-    return result;
-
   AutoTISInputSourceRef source(nullptr, CFRelease);
   CFArrayRef layoutLanguages = nullptr;
   {

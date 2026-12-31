@@ -10,8 +10,6 @@
 #include "server/hotkeys/InputFilter.h"
 #include "server/PrimaryClient.h"
 
-#include <cstdint>
-
 // -----------------------------------------------------------------------------
 // Input Filter Class
 // -----------------------------------------------------------------------------
@@ -49,11 +47,6 @@ void InputFilter::addFilterRule(const Rule &rule)
   if (m_primaryClient != nullptr) {
     m_ruleList.back().enable(m_primaryClient);
   }
-}
-
-InputFilter::Rule &InputFilter::getRule(uint32_t index)
-{
-  return m_ruleList[index];
 }
 
 void InputFilter::setPrimaryClient(PrimaryClient *client)
@@ -115,11 +108,6 @@ std::string InputFilter::format(const std::string_view &linePrefix) const
     s += "\n";
   }
   return s;
-}
-
-uint32_t InputFilter::getNumRules() const
-{
-  return static_cast<uint32_t>(m_ruleList.size());
 }
 
 bool InputFilter::operator==(const InputFilter &x) const

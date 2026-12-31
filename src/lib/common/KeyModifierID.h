@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -14,11 +15,7 @@
 /*!
 Type to hold the id of a key modifier (e.g. a shift key).
 */
-#if __APPLE__
 typedef uint32_t KeyModifierID;
-#else
-using KeyModifierID = uint32_t;
-#endif
 
 //! @name Modifier key identifiers
 //@{

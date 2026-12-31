@@ -13,6 +13,7 @@
 #include "arch/unix/ArchMultithreadPosix.h"
 #include "arch/unix/XArchUnix.h"
 
+#include <cassert>
 #include <errno.h>
 #include <fcntl.h>
 #include <netdb.h>
@@ -95,10 +96,8 @@ ArchSocket ArchNetworkBSD::newSocket(AddressFamily family, SocketType type)
   }
   try {
     setBlockingOnSocket(fd, false);
-#if defined(__APPLE__)
     int on = 1;
     setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
-#endif
   } catch (...) {
     close(fd);
     throw;
@@ -216,10 +215,8 @@ ArchSocket ArchNetworkBSD::acceptSocket(ArchSocket s, ArchNetAddress *addr)
 
   try {
     setBlockingOnSocket(fd, false);
-#if defined(__APPLE__)
     int on = 1;
     setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
-#endif
   } catch (...) {
     close(fd);
     delete newSocket;

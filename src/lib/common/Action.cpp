@@ -4,12 +4,12 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "Action.h"
 
 #include <QSettings>
-#include <QTextStream>
 
 QString Action::text() const
 {
@@ -157,11 +157,6 @@ bool Action::haveComputers() const
   return m_hasComputers;
 }
 
-bool Action::restartServer() const
-{
-  return m_restartServer;
-}
-
 void Action::setKeySequence(const KeySequence &seq)
 {
   m_keySequence = seq;
@@ -200,14 +195,4 @@ void Action::setHaveComputers(bool b)
 void Action::setRestartServer(bool b)
 {
   m_restartServer = b;
-}
-
-QTextStream &operator<<(QTextStream &outStream, const Action &action)
-{
-  if (action.activeOnRelease())
-    outStream << ";";
-
-  outStream << action.text();
-
-  return outStream;
 }

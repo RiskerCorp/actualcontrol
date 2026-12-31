@@ -1,3 +1,4 @@
+<!-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md. -->
 # Building Deskflow
 
 To build Deskflow you will a minimum of: 
@@ -10,7 +11,6 @@ To build Deskflow you will a minimum of:
 By default a build of Deskflow will: 
      - The GUI application `deskflow`
      - The Core application `deskflow-core`
-     - Documentation if [doxygen] was found on your system
      - Tests that will be run as part of the build process
 
 ## Configuration
@@ -19,8 +19,6 @@ Deskflow supports the following CMake options:
 
 |         Option           |            Description                  |   Default Value    | Additional requirements |
 :-------------------------:|:---------------------------------------:|:------------------:|:-----------------------:|
-| BUILD_DEV_DOCS           | Build development documentation         | OFF                | `Doxygen` |
-| BUILD_INSTALLER          | Build installers/packages               | ON                 | |
 | BUILD_TESTS              | Build unit tests and legacy tests       | ON                 | |
 | BUILD_OSX_BUNDLE         | Build an app bundle (macOS only)        | ON                 | |
 | ENABLE_COVERAGE          | Enable test coverage                    | OFF                | `gcov` |
@@ -60,19 +58,6 @@ After configuring you should be able to run make to build all targets.
 
  Running `cmake --install build` will install to the `CMAKE_INSTALL_PREFIX`
 
-## Making Deskflow packages
-
- Deskflow can generate several packages using `cpack`.
- 
- To generate packages build the `package` or `package_source` target.
-
- Example: ` cmake --build build --target package package_source` would generate both package and package source packages.
- 
- Deskflow can generate several package types depending on the system. 
- 
- Archive-based packages can be generated, as well as a dmg file that will be created and signed.
- 
 [Qt]:https://www.qt.io
-[doxygen]:http://www.stack.nl/~dimitri/doxygen/
 [cmake]:https://cmake.org/
 [openssl]:https://www.openssl.org/

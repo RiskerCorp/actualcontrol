@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2025-2026 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -34,12 +35,8 @@ public:
   }
 
 Q_SIGNALS:
-  void logLevelChanged(const QString &logLevel);
-  void configFileChanged(const QString &configFile);
-  void startProcessRequested();
   void stopProcessRequested();
   void reloadConfigRequested();
-  void clearSettingsRequested();
 
 protected:
   /**!

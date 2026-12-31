@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // Config: reading the sections of a configuration file
@@ -119,7 +120,6 @@ void Config::readSectionOptions(ConfigReadContext &s)
   addOption("", kOptionRelativeMouseMoves, Settings::value(Settings::Server::RelativeMouseMoves).toBool());
   addOption("", kOptionTrackpadGestures, Settings::value(Settings::Server::TrackpadGestures).toBool());
   addOption("", kOptionTouchIdInMenuBar, Settings::value(Settings::Server::TouchIdInMenuBar).toBool());
-  addOption("", kOptionWin32KeepForeground, Settings::value(Settings::Server::Win32KeepForeground).toBool());
   addOption("", kOptionClipboardSharing, Settings::value(Settings::Server::EnableClipboard).toBool());
   // Actual Control shares text only through the clipboard (files go by drag and drop),
   // so the limit is fixed at 5 MiB

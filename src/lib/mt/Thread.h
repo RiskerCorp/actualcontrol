@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -49,8 +50,7 @@ public:
   //! Release a thread handle
   /*!
   Release a thread handle.  This does not terminate the thread.  A thread
-  will keep running until the job completes or calls exit() or allows
-  itself to be cancelled.
+  will keep running until the job completes or allows itself to be cancelled.
   */
   ~Thread();
 
@@ -64,21 +64,6 @@ public:
   start a new thread.
   */
   Thread &operator=(const Thread &);
-
-  //! Terminate the calling thread
-  /*!
-  Terminate the calling thread.  This function does not return but
-  the stack is unwound and automatic objects are destroyed, as if
-  exit() threw an exception (which is, in fact, what it does).  The
-  argument is saved as the result returned by getResult().  If you
-  have \c catch(...) blocks then you should add the following before
-  each to avoid catching the exit:
-  \code
-  catch(ThreadExit&) { throw; }
-  \endcode
-  or add the \c RETHROW_THREADEXCEPTION macro to the \c catch(...) block.
-  */
-  [[noreturn]] static void exit(void *);
 
   //! Cancel thread
   /*!
@@ -107,14 +92,6 @@ public:
   rethrows.  The \c RETHROW_THREADEXCEPTION macro may be useful for that.
   */
   void cancel();
-
-  //! Change thread priority
-  /*!
-  Change the priority of the thread.  Normal priority is 0, 1 is
-  the next lower, etc.  -1 is the next higher, etc. but boosting
-  the priority may not be permitted and will be silenty ignored.
-  */
-  void setPriority(int n);
 
   //! Force pollSocket() to return
   /*!
@@ -146,9 +123,9 @@ public:
 
   //! Wait for thread to terminate
   /*!
-  Waits for the thread to terminate (by exit() or cancel() or
-  by returning from the thread job) for up to \c timeout seconds,
-  returning true if the thread terminated and false otherwise.
+  Waits for the thread to terminate (by cancel() or by returning from
+  the thread job) for up to \c timeout seconds, returning true if the
+  thread terminated and false otherwise.
   This returns immediately with false if called by a thread on
   itself and immediately with true if the thread has already
   terminated.  This will wait forever if \c timeout < 0.0.
@@ -156,24 +133,6 @@ public:
   (cancellation point)
   */
   bool wait(double timeout = -1.0) const;
-
-  //! Get the exit result
-  /*!
-  Returns the exit result.  This does an implicit wait().  It returns
-  nullptr immediately if called by a thread on itself or on a thread that
-  was cancelled.
-
-  (cancellation point)
-  */
-  void *getResult() const;
-
-  //! Get the thread id
-  /*!
-  Returns an integer id for this thread.  This id must not be used to
-  check if two Thread objects refer to the same thread.  Use
-  operator==() for that.
-  */
-  IArchMultithread::ThreadID getID() const;
 
   //! Compare thread handles
   /*!

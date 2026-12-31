@@ -242,13 +242,6 @@ void MainWindow::clientConnectingEnded()
   m_statusBar->setServerClients(m_connectedClients);
 }
 
-void MainWindow::daemonIpcClientConnectionFailed()
-{
-  if (deskflow::gui::messages::showDaemonOffline(this)) {
-    m_coreProcess.retryDaemon();
-  }
-}
-
 void MainWindow::toggleCanRunCore(bool enableButtons)
 {
   const bool isStarted = m_coreProcess.isStarted();

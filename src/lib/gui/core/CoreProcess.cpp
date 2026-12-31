@@ -4,19 +4,14 @@
  * SPDX-FileCopyrightText: (C) 2024 - 2025 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "CoreProcess.h"
 
 #include "gui/ipc/CoreIpcClient.h"
-#include "gui/ipc/DaemonIpcClient.h"
 
-#if defined(Q_OS_MACOS)
 #include "OSXHelpers.h"
-#endif
-
-#ifdef Q_OS_LINUX
-#endif
 
 #include <QCoreApplication>
 #include <QFile>
@@ -26,11 +21,6 @@
 namespace deskflow::gui {
 
 const auto kLineSplitRegex = QRegularExpression("\r|\n|\r\n");
-
-QString CoreProcess::processModeToString(const Settings::ProcessMode mode)
-{
-  return QVariant::fromValue(mode).toString().toLower();
-}
 
 QString CoreProcess::processStateToString(const CoreProcess::ProcessState state)
 {
@@ -94,20 +84,12 @@ QString CoreProcess::wrapIpv6(const QString &address)
 // CoreProcess
 //
 
-CoreProcess::CoreProcess(const ServerConfig &serverConfig)
-    : m_serverConfig(serverConfig),
-      m_daemonIpcClient{new ipc::DaemonIpcClient(this)}
+CoreProcess::CoreProcess(const ServerConfig &serverConfig) : m_serverConfig(serverConfig)
 {
   m_appPath = QStringLiteral("%1/%2").arg(QCoreApplication::applicationDirPath(), kCoreBinName);
   if (!QFile::exists(m_appPath)) {
     qCritical("core server binary does not exist");
   }
-
-  connect(m_daemonIpcClient, &ipc::DaemonIpcClient::connected, this, &CoreProcess::daemonIpcClientConnected);
-  connect(
-      m_daemonIpcClient, &ipc::DaemonIpcClient::connectionFailed, this, &CoreProcess::daemonIpcClientConnectionFailed
-  );
-  connect(m_daemonIpcClient, &ipc::DaemonIpcClient::logPathReceived, this, &CoreProcess::setupDaemonLogTail);
 
   connect(&m_retryTimer, &QTimer::timeout, this, [this] {
     if (m_processState == ProcessState::RetryPending) {
@@ -132,21 +114,6 @@ void CoreProcess::onProcessReadyReadStandardError()
   }
 }
 
-void CoreProcess::daemonIpcClientConnected()
-{
-  applyLogLevel();
-  m_daemonIpcClient->requestLogPath();
-}
-
-void CoreProcess::applyLogLevel()
-{
-  const auto processMode = Settings::value(Settings::Core::ProcessMode).value<Settings::ProcessMode>();
-  if (processMode == ProcessMode::Service) {
-    qDebug() << "setting daemon log level:" << Settings::logLevelText();
-    m_daemonIpcClient->sendLogLevel(Settings::logLevelText());
-  }
-}
-
 void CoreProcess::handleLogLines(const QString &text)
 {
   const auto lines = text.split(kLineSplitRegex);
@@ -155,7 +122,6 @@ void CoreProcess::handleLogLines(const QString &text)
       continue;
     }
 
-#if defined(Q_OS_MACOS)
     // HACK: macOS 10.13.4+ spamming error lines in logs making them
     // impossible to read and debug; giving users a red herring.
     if (line.contains("calling TIS/TSM in non-main thread environment")) {
@@ -176,7 +142,6 @@ void CoreProcess::handleLogLines(const QString &text)
         qDebug("osx notification was not shown");
       }
     }
-#endif
 
     Q_EMIT logLine(line);
   }
@@ -220,9 +185,7 @@ void CoreProcess::cleanup()
 {
   qInfo("cleaning up core process");
 
-  const auto isDesktop = Settings::value(Settings::Core::ProcessMode).value<ProcessMode>() == ProcessMode::Desktop;
-  const auto isRunning = m_processState == ProcessState::Started;
-  if (isDesktop && isRunning) {
+  if (m_processState == ProcessState::Started) {
     stop();
   }
 }
@@ -319,48 +282,9 @@ void CoreProcess::onCoreIpcMessageReceived(const QString &command, const QString
   }
 }
 
-bool CoreProcess::checkSecureSocket(const QString &line)
-{
-  static const QString tlsCheckString = "network encryption protocol: ";
-  const auto index = line.indexOf(tlsCheckString, 0, Qt::CaseInsensitive);
-  if (index == -1) {
-    return false;
-  }
-
-  Q_EMIT secureSocket(true);
-  if (const auto ssv = line.mid(index + tlsCheckString.size()); ssv != m_secureSocketVersion) {
-    m_secureSocketVersion = ssv;
-    Q_EMIT securityLevelChanged(ssv);
-  }
-
-  return true;
-}
-
 QString CoreProcess::correctedAddress(const QString &address) const
 {
   return wrapIpv6(address.simplified());
-}
-
-void CoreProcess::clearSettings()
-{
-  const auto processMode = Settings::value(Settings::Core::ProcessMode).value<ProcessMode>();
-  if (processMode == ProcessMode::Desktop) {
-    qDebug("no core settings to clear in desktop mode");
-    return;
-  }
-
-  if (processMode != ProcessMode::Service) {
-    qCritical("not clearing core settings, unexpected process mode");
-    return;
-  }
-
-  qInfo("clearing core settings through daemon");
-  m_daemonIpcClient->sendClearSettings();
-}
-
-void CoreProcess::retryDaemon()
-{
-  m_daemonIpcClient->connectToServer();
 }
 
 } // namespace deskflow::gui

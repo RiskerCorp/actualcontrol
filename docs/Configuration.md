@@ -1,4 +1,5 @@
 <!-- Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md. -->
+<!-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md. -->
 
 # GUI Config
 
@@ -6,34 +7,15 @@
 
 ## Search paths
 
-Deskflow will look for settings in several places depending on your operating system.
-The search order for a setting file depends on your operating system
+Actual Control looks for a settings file in this order:
 
-### Linux
+  1. `~/Library/Actual Control/Actual Control.conf`
+  2. `/Library/Actual Control/Actual Control.conf`
 
-  1. `<XDG_CONFIG_HOME>/Deskflow/Deskflow.conf`
-  2. `~/.config/Deskflow/Deskflow.conf`
-  3. `/etc/Deskflow/Deskflow.conf`
- 
+When `XDG_CONFIG_HOME` is set, only `<XDG_CONFIG_HOME>/Actual Control/Actual Control.conf` is used.
+
 A new settings file will be created in the user path if no settings file is found.
 The path of the settings file will be used as the base for all other config files.
-
-### macOS
- 
-  1. `~/Library/Deskflow/Deskflow.conf`
-  2. `/Library/Deskflow/Deskflow.conf`
- 
-A new settings file will be created in the user path if no settings file is found.
-The path of the settings file will be used as the base for all other config files.
-
-### Windows
-
-  1. `<install-path>/settings/Deskflow.conf`
-  2. Windows Registry `HKCU\Software\Deskflow\Deskflow`
-
-Windows will save to the install dir if settings are loaded from there. If not, it saves any other config files in: `C:\ProgramData\Deskflow\`
-
-When using settings from the install dir, the service mode will not be available.
 
 ## Valid GUI Keys
 
@@ -66,29 +48,16 @@ This section contains general options it will begin with `[core]`
 |Option         | Valid Values|Description|
 |:--------------|:-----------:|:-----------|
 | coreMode      | `0` or `1` or `2` | The mode to start in 0: None, 1: Client, 2: Server [default: 0]|
-| display       |  int              | The XWindow display to use [default: autodetected] |
 | interface     | IP Address        | Preferred IP to use for network communication. By default the server board casts on any available address |
 | lastVersion   | M.m.p.t           | The version last run used for checking for updates |
 | port          | port #            | Port to use when connecting [default: 24800 |
 | preventSleep  | `true` or `false` | Prevent sleep when Deskflow is active [default: false] |
-| processMode   | `1` or `0`        | The mode we use to start the process Service or Desktop |
 | computerName  | string            | Name used to identify the computer [default: machine's hostname] |
-| useHooks      | `true` or `false` | If Windows uses hooks or not [default: true] |
 | language      | 639 language      | The language to display the GUI in [default: en] |
 | enableEnterCommand | `true` or `false` | Should the enter command be triggered when the computer is entered [defaut: false] |
 | enterCommand  | command | A command to run when the computer is entered. |
 | enableExitCommand | `true` or `false` | Should the exit command be triggered when the computer is exited [defaut: false] |
 | exitCommand  | command | A command to run when the computer is exited. |
-
-### Daemon
-
-This section contains options used by the daemon on windows it will begin with `[daemon]`
-
-|Option | Valid Values|Description|
-|:----------|:-----------:|:-----------|
-| elevate   | `true` or `false` | Elevate the daemon app [default: true unless portable mode ] |
-| logFile   | Filepath          | Filepath of the daemon log |
-| logLevel  | valid log Level,  | Log Level  |
 
 ### GUI
 
@@ -103,7 +72,6 @@ This section contains options used by the GUI it will begin with `[gui]`
 | symbolicTrayIcon               | `true` or `false` | When true use the monocolor (symbolic) icon false uses a colorful icon for the tray [default: true] |
 | showGenericClientFailureDialog | `true` or `false` | When `true` client connection errors will not show popup error messages [default: true] |
 | shownFirstConnectedMessage     | `true` or `false` | When `true` GUI has shown the user the message for connecting the first time [default: false] |
-| shownServerFirstStartMessage   | `true` or `false` | When `true` GUI has shown the user the Deskflow server is now running message [default: false] |
 | shownVerionInTitle             | `true` or `false` | When `true` GUI will include the version in the window title [default: false] |
 | startCoreWithGui               | `true` or `false` | When true the Core will be started with the GUI. It is set to the Core's state on exit. |
 
@@ -152,7 +120,6 @@ This section contains options used when in server mode it will begin with `[serv
 | switchDelay        | int               | Deskflow won't switch computers when the mouse reaches edge of a computer unless it stays on the edge for `N` milliseconds. This helps prevent unintentional switching when working near an edge. (default: 250)|
 | switchDoubleTap    | int               | Deskflow won't switch computers when the mouse reaches the edge of a computer unless it's moved away from the edge and then back to the edge within `N` milliseconds. With the option you have to quickly tap the edge twice to switch. This helps prevent unintentional switching when working near the edge.|
 |trackpadGestures    | `true` or `false` | If set to ''true'' (the default), trackpad gestures made on the server are forwarded to the active macOS client: swipes between Spaces and pages, Mission Control, App Exposé, Launchpad, pinch, rotate, the Accessibility Zoom gesture, and smooth trackpad scrolling. If set to ''false'', gestures are not forwarded. |
-|win32KeepForeground | `true` or `false` | If set to ''true'' (the default), Deskflow will grab the foreground focus on a Windows server (thereby putting all other windows in the background) upon switching to a client. If set to ''false'', it will leave the currently foreground window in the foreground. Deskflow grabs the focus to avoid issues with other apps interfering with Deskflow's ability to read the hardware inputs. |
 
  - You can use both the ''switchDelay'' and ''switchDoubleTap'' options at the same time. Deskflow will switch when either requirement is satisfied.
 
@@ -178,8 +145,6 @@ Each computer will have a section where its configuration will be stored, if the
 | switchCornerTopRight   | `true` or `false` | Deskflow won't switch computers when the mouse reaches the edge of the computer if it includes this corner. The size of the corner is given by the `switchCornerSize` option. |
 | switchCornerBottomLeft | `true` or `false` | Deskflow won't switch computers when the mouse reaches the edge of the computer if it includes this corner. The size of the corner is given by the `switchCornerSize` option. |
 | switchCornerBottomRight| `true` or `false` | Deskflow won't switch computers when the mouse reaches the edge of the computer if it includes this corner. The size of the corner is given by the `switchCornerSize` option. |
-| xtestIsXineramaUnaware | `true` or `false` | This option works around a bug in the XTest extension when used in combination with Xinerama. It affects X11 clients only. Not all versions of the XTest extension are aware of the Xinerama extension. As a result, they do not move the mouse correctly when using multiple Xinerama screens. This option is currently ''true'' by default. If you know your XTest extension is Xinerama aware then set this option to ''false''.|
-| weakX11Focus           | `true` or `false` | This X11 Client will not gain focus until an input event has been processed its any of its screens |
 
 ### InternalConfig
 

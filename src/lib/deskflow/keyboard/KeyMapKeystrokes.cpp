@@ -9,7 +9,6 @@
 // KeyMap: the keystrokes that type a key, with its modifiers
 
 #include "base/Log.h"
-#include "common/PlatformInfo.h"
 #include "deskflow/KeyTypes.h"
 #include "deskflow/keyboard/KeyMap.h"
 
@@ -274,12 +273,7 @@ void KeyMap::addKeystrokes(
     break;
 
   case kKeystrokeRepeat:
-    if (deskflow::platform::isWindows()) {
-      keystrokes.push_back(Keystroke(button, false, true, data));
-      keystrokes.push_back(Keystroke(button, true, true, data));
-    } else if (deskflow::platform::isMac()) {
-      keystrokes.push_back(Keystroke(button, true, true, data));
-    }
+    keystrokes.push_back(Keystroke(button, true, true, data));
     break;
 
   case kKeystrokeClick:

@@ -47,18 +47,6 @@ void clearSettings(bool enableRestart)
   // an empty folder: without one the next start takes over Orbit's settings again
   profileDir.mkpath(".");
 
-#ifdef Q_OS_WIN
-  if (Settings::isPortableMode()) {
-    // make a new empty portable settings file
-    if (profileDir.mkpath(Settings::settingsPath())) {
-      QFile file(Settings::settingsFile());
-      std::ignore = file.open(QIODevice::WriteOnly);
-      file.write(" ", 1);
-      file.close();
-    }
-  }
-#endif
-
   if (enableRestart) {
     qDebug("restarting");
     restart();

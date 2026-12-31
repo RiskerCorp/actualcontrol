@@ -160,13 +160,6 @@ public:
   */
   bool addKeyCombinationEntry(KeyID id, int32_t group, const KeyID *keys, uint32_t numKeys);
 
-  //! Enable composition across groups
-  /*!
-  If called then the keyboard map will allow switching between groups
-  during key composition.  Not all systems allow that.
-  */
-  void allowGroupSwitchDuringCompose();
-
   //! Add a half-duplex button
   /*!
   Records that button \p button is a half-duplex key.  This is called
@@ -458,9 +451,6 @@ private:
   KeyIDMap m_keyIDMap;
   int32_t m_numGroups;
   ModifierToKeyTable m_modifierKeys;
-
-  // composition info
-  bool m_composeAcrossGroups;
 
   // half-duplex info
   KeyButtonSet m_halfDuplex; // half-duplex set by deskflow

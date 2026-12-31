@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2025 - 2026 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "Settings.h"
@@ -13,7 +14,6 @@
 #include "UrlConstants.h"
 #include "common/KeyboardModifier.h"
 
-#include <QCoreApplication>
 #include <QFile>
 #include <QFileSystemWatcher>
 #include <QRect>
@@ -77,15 +77,8 @@ Settings::Settings(QObject *parent) : QObject(parent), m_settingsWatcher{new QFi
   importOrbitSettings(QStringLiteral("%1/Orbit").arg(configHome), QStringLiteral("%1/%2").arg(configHome, kAppName));
 
   QString fileToLoad;
-#ifdef Q_OS_WIN
-  const auto portableFile = portableSettingsFile();
-  qDebug().noquote() << "checking for portable settings file at:" << portableFile;
-  if (QFile(portableFile).exists())
-    fileToLoad = portableFile;
-#else
   if (const auto xdgConfigHome = qEnvironmentVariable("XDG_CONFIG_HOME"); !xdgConfigHome.isEmpty())
     fileToLoad = QStringLiteral("%1/%2/%2.conf").arg(xdgConfigHome, kAppName);
-#endif
   else if (QFile(UserSettingFile).exists())
     fileToLoad = UserSettingFile;
   else if (QFile(SystemSettingFile).exists())
@@ -218,8 +211,6 @@ void Settings::upgradeSettings()
       m_settings->setValue(Settings::Computer::HalfDuplexNumLock.arg(name), fixTemp.at(1));
     if (!m_settings->contains(Settings::Computer::HalfDuplexScrollLock.arg(name)))
       m_settings->setValue(Settings::Computer::HalfDuplexScrollLock.arg(name), fixTemp.at(2));
-    if (!m_settings->contains(Settings::Computer::XtestIsXineramaUnaware.arg(name)))
-      m_settings->setValue(Settings::Computer::XtestIsXineramaUnaware.arg(name), fixTemp.at(3));
     if (!m_settings->contains(Settings::Computer::SwitchCornerTopLeft.arg(name)))
       m_settings->setValue(Settings::Computer::SwitchCornerTopLeft.arg(name), cornerTemp.at(0));
     if (!m_settings->contains(Settings::Computer::SwitchCornerTopRight.arg(name)))
@@ -338,9 +329,6 @@ QVariant Settings::defaultValue(const QString &key)
   if (key == Log::Level)
     return QVariant::fromValue(LogLevel::Level::Info).toString();
 
-  if (key == Daemon::Elevate)
-    return !Settings::isPortableMode();
-
   if (key == Server::ExternalConfigFile)
     return QStringLiteral("%1/%2-server.conf").arg(Settings::settingsPath(), kAppId);
 
@@ -350,17 +338,6 @@ QVariant Settings::defaultValue(const QString &key)
   // a new install joins a server; making this computer the server is a choice
   if (key == Core::CoreMode)
     return Settings::CoreMode::Client;
-
-  if (key == Core::ProcessMode) {
-#ifdef Q_OS_WIN
-    if (!Settings::isPortableMode())
-      return Settings::ProcessMode::Service;
-#endif
-    return Settings::ProcessMode::Desktop;
-  }
-
-  if (key == Daemon::LogFile)
-    return QStringLiteral("%1/%2-daemon.log").arg(Settings::settingsPath(), kAppId);
 
   if (key == Client::YScrollScale || key == Client::XScrollScale)
     return 1.0;
@@ -428,12 +405,6 @@ bool Settings::isWritable()
   return instance()->m_settings->isWritable();
 }
 
-bool Settings::isPortableMode()
-{
-  // Enable portable mode only if the portable settings file exists in the expected location.
-  return QFile(portableSettingsFile()).exists();
-}
-
 QString Settings::settingsFile()
 {
   return QFileInfo(instance()->m_settings->fileName()).absoluteFilePath();
@@ -441,11 +412,6 @@ QString Settings::settingsFile()
 
 QString Settings::settingsPath()
 {
-#ifdef Q_OS_WIN
-  if (!isPortableMode())
-    return SystemDir;
-#endif
-
   return QFileInfo(instance()->m_settings->fileName()).absolutePath();
 }
 
@@ -471,7 +437,7 @@ QString Settings::logLevelText()
 
 void Settings::setValue(const QString &key, const QVariant &value)
 {
-  const bool useState = Settings::m_stateKeys.contains(key) && !instance()->isPortableMode();
+  const bool useState = Settings::m_stateKeys.contains(key);
   auto settings = useState ? instance()->m_stateSettings : instance()->m_settings;
 
   if (settings->value(key) == value)
@@ -492,23 +458,9 @@ void Settings::setValue(const QString &key, const QVariant &value)
 
 QVariant Settings::value(const QString &key)
 {
-  const bool useState = Settings::m_stateKeys.contains(key) && !instance()->isPortableMode();
+  const bool useState = Settings::m_stateKeys.contains(key);
   auto settings = useState ? instance()->m_stateSettings : instance()->m_settings;
   return settings->value(key, defaultValue(key));
-}
-
-void Settings::restoreDefaultSettings()
-{
-  for (const auto &key : m_validKeys) {
-    instance()->setValue(key, defaultValue(key));
-  }
-}
-
-QString Settings::portableSettingsFile()
-{
-  static const auto filename =
-      QStringLiteral("%1/settings/%2.conf").arg(QCoreApplication::applicationDirPath(), kAppName);
-  return QFileInfo(filename).absoluteFilePath();
 }
 
 void Settings::removeUnknownComputers(const QStringList &knownComputers)
@@ -523,8 +475,7 @@ void Settings::removeUnknownComputers(const QStringList &knownComputers)
 
 QVariant Settings::computerDefaults(const QString &key)
 {
-  if (key.contains(QStringLiteral("halfDuplex")) || key.contains("xtestIsXineramaUnaware") || key.contains("X11") ||
-      key.contains("Left") || key.contains("Right"))
+  if (key.contains(QStringLiteral("halfDuplex")) || key.contains("Left") || key.contains("Right"))
     return false;
   if (key.endsWith("switchCornerSize"))
     return 0;

@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -29,8 +30,7 @@ public:
   {
     CapsLock,
     NumLock,
-    ScrollLock,
-    XTest
+    ScrollLock
   };
 
 protected:

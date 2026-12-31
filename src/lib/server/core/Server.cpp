@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "server/core/Server.h"
@@ -239,11 +240,6 @@ std::string Server::protocolString() const
   if (m_protocol == NetworkProtocol::Unknown)
     throw InvalidProtocolException();
   return networkProtocolToName(m_protocol).toStdString();
-}
-
-uint32_t Server::getNumClients() const
-{
-  return (int32_t)m_clients.size();
 }
 
 std::string Server::getName(const BaseClientProxy *client) const

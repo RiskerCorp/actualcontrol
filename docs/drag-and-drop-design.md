@@ -1,6 +1,7 @@
 <!-- SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux -->
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md. -->
+<!-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md. -->
 
 # Drag-and-drop file transfer for Deskflow (Universal Control style)
 
@@ -24,8 +25,6 @@ Windows/Linux later, behind the same protocol.
 - `kMsgDDragInfo` (`DDRG`) and `kMsgDFileTransfer` (`DFTR`) are still defined
   in `ProtocolTypes.h/.cpp`, marked deprecated. `ClientProxy1_5` parses them
   into empty stubs. `sendDragInfo` is a no-op everywhere.
-- `OSXPasteboardPeeker.m` can read file paths from the drag pasteboard.
-- `OSXCocoaApp.m` (`runCocoaApp`) is dead code: nothing calls it.
 - `Computer::isLockedToComputer()` returns true whenever any mouse button is
   held, so today the cursor **cannot** cross an edge mid-drag at all.
 - Clipboard transfer is the closest model: `StreamChunker` splits data into
@@ -103,7 +102,7 @@ connection on the same port, authenticated by a one-time token sent in
 
 **macOS platform (`src/lib/platform`)**
 - Drag detection: `NSPasteboard(name: .drag)` `changeCount` snapshot on
-  mouse-down (extend `OSXPasteboardPeeker`).
+  mouse-down.
 - Cancelling the source drag: post an Esc key event (or a mouse-up at a
   no-drop location) before hiding the cursor. Needs a spike.
 - Starting the drag on the receiver: the core has no AppKit loop, so the
@@ -142,7 +141,7 @@ connection on the same port, authenticated by a one-time token sent in
 
 ## Spike results (2026-10-26, macOS 27.0)
 
-Code: `tools/filedrag/spikes/` (see `tools/filedrag/README.md`). Both spikes inject events exactly like
+The code of the spikes is in the git history (`tools/filedrag/spikes/`). Both inject events exactly like
 `OSXComputer::postMouseEvent` / `fakeMouseButton` (event numbers, click state).
 
 **A. Receiver — file-promise drag from injected events: works.**

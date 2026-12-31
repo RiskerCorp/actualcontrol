@@ -30,7 +30,6 @@ public:
   //! Put Actual Control's icon in the menu bar (macOS); clicking it opens the panel
   void installStatusItem();
   void setState(const QJsonObject &state);
-  void toggle();
   void show();
   void hide();
 

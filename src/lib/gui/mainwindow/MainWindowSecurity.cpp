@@ -6,6 +6,7 @@
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // MainWindow: certificates, fingerprints and which computers to trust
@@ -48,7 +49,7 @@ void MainWindow::handleUnrecognisedClient(const QString &clientName)
     return;
   }
 
-  if (m_newClientPromptShowing || m_serverConfigDialogVisible)
+  if (m_newClientPromptShowing)
     return;
 
   if (Settings::value(Settings::Server::ExternalConfig).toBool())
@@ -147,9 +148,7 @@ bool MainWindow::askToTrustPeer(bool isClient, const QString &peerName)
     box.setEscapeButton(box.addButton(tr("Refuse"), QMessageBox::RejectRole));
   }
 
-#ifdef Q_OS_MACOS
   forceAppActive();
-#endif
   box.raise();
   box.activateWindow();
   box.exec();

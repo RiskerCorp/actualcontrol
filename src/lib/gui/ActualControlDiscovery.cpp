@@ -288,15 +288,6 @@ void Browser::start()
   m_browse = std::make_unique<Handle>(ref);
 }
 
-void Browser::stop()
-{
-  m_browse.reset();
-  if (!m_entries.empty()) {
-    m_entries.clear();
-    Q_EMIT serversChanged();
-  }
-}
-
 QList<Server> Browser::servers() const
 {
   QList<Server> list;

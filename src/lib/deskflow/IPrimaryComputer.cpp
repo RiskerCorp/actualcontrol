@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/IPrimaryComputer.h"
@@ -19,19 +20,6 @@ IPrimaryComputer::ButtonInfo *IPrimaryComputer::ButtonInfo::alloc(ButtonID id, K
   info->m_button = id;
   info->m_mask = mask;
   return info;
-}
-
-IPrimaryComputer::ButtonInfo *IPrimaryComputer::ButtonInfo::alloc(const ButtonInfo &x)
-{
-  auto *info = (ButtonInfo *)malloc(sizeof(ButtonInfo));
-  info->m_button = x.m_button;
-  info->m_mask = x.m_mask;
-  return info;
-}
-
-bool IPrimaryComputer::ButtonInfo::equal(const ButtonInfo *a, const ButtonInfo *b)
-{
-  return (a->m_button == b->m_button && a->m_mask == b->m_mask);
 }
 
 //
@@ -66,16 +54,5 @@ IPrimaryComputer::HotKeyInfo *IPrimaryComputer::HotKeyInfo::alloc(uint32_t id)
 {
   auto *info = (HotKeyInfo *)malloc(sizeof(HotKeyInfo));
   info->m_id = id;
-  return info;
-}
-
-//
-// IPrimaryComputer::EiConnectInfo
-//
-
-IPrimaryComputer::EiConnectInfo *IPrimaryComputer::EiConnectInfo::alloc(int fd)
-{
-  auto *info = (EiConnectInfo *)malloc(sizeof(EiConnectInfo));
-  info->m_fd = fd;
   return info;
 }

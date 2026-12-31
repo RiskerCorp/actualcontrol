@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: (C) 2024 Symless Ltd
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 # a target cannot have a space in its name; the app gets its real name below
 set(target ${CMAKE_PROJECT_NAME})
@@ -53,7 +54,7 @@ if(BUILD_OSX_BUNDLE)
   set_source_files_properties(${platform_extra} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 endif()
 
-add_executable(${target} WIN32 MACOSX_BUNDLE
+add_executable(${target} MACOSX_BUNDLE
   ${platform_extra}
   ../res/actualcontrol.qrc
   deskflow-gui.cpp
@@ -76,17 +77,15 @@ install(
   BUNDLE DESTINATION .
 )
 
-if(APPLE)
-  if (BUILD_OSX_BUNDLE)
-    set_target_properties(${target} PROPERTIES
-      INSTALL_RPATH "@loader_path/../Libraries;@loader_path/../Frameworks"
-      MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/deskflow.plist"
-      XCODE_ATTRIBUTE_ENABLE_HARDENED_RUNTIME YES
-    )
-    if (APPLE_CODESIGN_DEV)
-      configure_mac_codesign(${target})
-    endif()
-  else()
-    set_target_properties(${target} PROPERTIES MACOSX_BUNDLE FALSE)
+if (BUILD_OSX_BUNDLE)
+  set_target_properties(${target} PROPERTIES
+    INSTALL_RPATH "@loader_path/../Libraries;@loader_path/../Frameworks"
+    MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/deskflow.plist"
+    XCODE_ATTRIBUTE_ENABLE_HARDENED_RUNTIME YES
+  )
+  if (APPLE_CODESIGN_DEV)
+    configure_mac_codesign(${target})
   endif()
+else()
+  set_target_properties(${target} PROPERTIES MACOSX_BUNDLE FALSE)
 endif()

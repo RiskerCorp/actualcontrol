@@ -56,9 +56,6 @@ public:
     KeystrokeCondition(IEventQueue *events, KeyID key, KeyModifierMask mask);
     ~KeystrokeCondition() override = default;
 
-    KeyID getKey() const;
-    KeyModifierMask getMask() const;
-
     // Condition overrides
     Condition *clone() const override;
     std::string format() const override;
@@ -80,9 +77,6 @@ public:
     MouseButtonCondition(IEventQueue *events, const IPlatformComputer::ButtonInfo &);
     MouseButtonCondition(IEventQueue *events, ButtonID, KeyModifierMask mask);
     ~MouseButtonCondition() override = default;
-
-    ButtonID getButton() const;
-    KeyModifierMask getMask() const;
 
     // Condition overrides
     Condition *clone() const override;
@@ -141,8 +135,6 @@ public:
 
     explicit LockCursorToComputerAction(IEventQueue *events, Mode = kToggle);
 
-    Mode getMode() const;
-
     // Action overrides
     Action *clone() const override;
     std::string format() const override;
@@ -163,8 +155,6 @@ public:
 
     explicit RestartServer(Mode = restart);
 
-    Mode getMode() const;
-
     // Action overrides
     Action *clone() const override;
     std::string format() const override;
@@ -179,8 +169,6 @@ public:
   {
   public:
     SwitchToComputerAction(IEventQueue *events, const std::string &computer);
-
-    std::string getComputer() const;
 
     // Action overrides
     Action *clone() const override;
@@ -197,8 +185,6 @@ public:
   {
   public:
     SwitchInDirectionAction(IEventQueue *events, Direction);
-
-    Direction getDirection() const;
 
     // Action overrides
     Action *clone() const override;
@@ -239,9 +225,6 @@ public:
     explicit KeyboardBroadcastAction(IEventQueue *events, Mode = kToggle);
     explicit KeyboardBroadcastAction(IEventQueue *events, Mode, const std::set<std::string> &screens);
 
-    Mode getMode() const;
-    std::set<std::string> getComputers() const;
-
     // Action overrides
     Action *clone() const override;
     std::string format() const override;
@@ -264,10 +247,6 @@ public:
 
     KeystrokeAction &operator=(KeystrokeAction const &) = delete;
     KeystrokeAction &operator=(KeystrokeAction &&) = delete;
-
-    void adoptInfo(IPlatformComputer::KeyInfo *);
-    const IPlatformComputer::KeyInfo *getInfo() const;
-    bool isOnPress() const;
 
     // Action overrides
     Action *clone() const override;
@@ -295,9 +274,6 @@ public:
     MouseButtonAction &operator=(MouseButtonAction const &) = delete;
     MouseButtonAction &operator=(MouseButtonAction &&) = delete;
 
-    const IPlatformComputer::ButtonInfo &getInfo() const;
-    bool isOnPress() const;
-
     // Action overrides
     Action *clone() const override;
     std::string format() const override;
@@ -322,17 +298,8 @@ public:
 
     Rule &operator=(const Rule &);
 
-    // replace the condition
-    void setCondition(Condition *adopted);
-
     // add an action to the rule
     void adoptAction(Action *, bool onActivation);
-
-    // remove an action from the rule
-    void removeAction(bool onActivation, uint32_t index);
-
-    // replace an action in the rule
-    void replaceAction(Action *adopted, bool onActivation, uint32_t index);
 
     // enable/disable
     void enable(PrimaryClient *);
@@ -343,15 +310,6 @@ public:
 
     // convert rule to a string
     std::string format() const;
-
-    // get the rule's condition
-    const Condition *getCondition() const;
-
-    // get number of actions
-    uint32_t getNumActions(bool onActivation) const;
-
-    // get action by index
-    const Action &getAction(bool onActivation, uint32_t index) const;
 
   private:
     void clear();
@@ -379,18 +337,12 @@ public:
   // add rule, adopting the condition and the actions
   void addFilterRule(const Rule &rule);
 
-  // get rule by index
-  Rule &getRule(uint32_t index);
-
   // enable event filtering using the given primary client.  disable
   // if client is nullptr.
   void setPrimaryClient(PrimaryClient *client);
 
   // convert rules to a string
   std::string format(const std::string_view &linePrefix) const;
-
-  // get number of rules
-  uint32_t getNumRules() const;
 
   //! Compare filters
   bool operator==(const InputFilter &) const;

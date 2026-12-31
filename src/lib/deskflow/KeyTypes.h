@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -16,11 +17,7 @@ U+E000 through U+EFFF for the various control keys (e.g. arrow
 keys, function keys, modifier keys, etc).
 */
 // Typedef has to be used on mac os as this is used in objective-C
-#if __APPLE__
 typedef uint32_t KeyID;
-#else
-using KeyID = uint32_t;
-#endif
 
 //! Key Code
 /*!
@@ -29,21 +26,13 @@ physical key on the keyboard.  KeyButton 0 is reserved to be an
 invalid key;  platforms that use 0 as a physical key identifier
 will have to remap that value to some arbitrary unused id.
 */
-#if __APPLE__
 typedef uint16_t KeyButton;
-#else
-using KeyButton = uint16_t;
-#endif
 
 //! Modifier key mask
 /*!
 Type to hold a bitmask of key modifiers (e.g. shift keys).
 */
-#if __APPLE__
 typedef uint32_t KeyModifierMask;
-#else
-using KeyModifierMask = uint32_t;
-#endif
 
 //! @name Modifier key masks
 //@{

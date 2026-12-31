@@ -13,6 +13,7 @@
 #include "arch/Arch.h"
 
 #include <arpa/inet.h>
+#include <cassert>
 #include <cstring>
 #include <netdb.h>
 #include <netinet/in.h>

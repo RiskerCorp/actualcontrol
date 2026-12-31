@@ -297,15 +297,15 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <source>XTest for Xinerama</source>
-        <translation type="unfinished">Xinerama での XTest</translation>
+        <translation type="obsolete">Xinerama での XTest</translation>
     </message>
     <message>
         <source>X11 computers Only, When enabled the client will not give focus to its focused window as soon as the client is switched to. This can help prevent unwanted focus stealing with some X11 setups.</source>
-        <translation type="unfinished">X11環境でのみ有効です。この設定を有効にすると、クライアントに切り替えた際、そのクライアント内のウィンドウに即座にフォーカスが移らなくなります。これにより、一部のX11環境で発生しがちな、意図しないフォーカスの横取り（フォーカス・スティーリング）を防ぐことができます。</translation>
+        <translation type="obsolete">X11環境でのみ有効です。この設定を有効にすると、クライアントに切り替えた際、そのクライアント内のウィンドウに即座にフォーカスが移らなくなります。これにより、一部のX11環境で発生しがちな、意図しないフォーカスの横取り（フォーカス・スティーリング）を防ぐことができます。</translation>
     </message>
     <message>
         <source>Weaken X11 Focus</source>
-        <translation type="unfinished">X11のフォーカスを弱める</translation>
+        <translation type="obsolete">X11のフォーカスを弱める</translation>
     </message>
     <message>
         <source>Aliases</source>
@@ -725,7 +725,7 @@ A bound IP is now invalid, you may need to restart the server.</source>
     </message>
     <message>
         <source>&amp;Minimize to tray</source>
-        <translation>トレイに最小化(&amp;M)</translation>
+        <translation type="vanished">トレイに最小化(&amp;M)</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
@@ -734,7 +734,7 @@ A bound IP is now invalid, you may need to restart the server.</source>
     <message>
         <source>&amp;Open %1</source>
         <extracomment>%1 will be the replaced with the appname</extracomment>
-        <translation>%1 を開く(&amp;O)</translation>
+        <translation type="vanished">%1 を開く(&amp;O)</translation>
     </message>
     <message>
         <source>&amp;Preferences</source>
@@ -766,7 +766,7 @@ A bound IP is now invalid, you may need to restart the server.</source>
     <message>
         <source>Ctrl+Q</source>
         <extracomment>Quit shortcut</extracomment>
-        <translation>Ctrl+Q</translation>
+        <translation type="vanished">Ctrl+Q</translation>
     </message>
     <message>
         <source>The name you have chosen is invalid.
@@ -881,7 +881,7 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>&lt;p&gt;On Linux systems using GNOME 3, the notification area might be disabled. You may need to &lt;a href=&quot;%1&quot;&gt;enable an extension&lt;/a&gt; to see the %2 tray icon.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;GNOME 3 を使用している Linux システムでは、通知領域が無効化されていることがあります。その場合は %2 トレイアイコンを表示するために&lt;a href=&quot;%1&quot;&gt;拡張機能の有効化&lt;/a&gt;が必要かもしれません。&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;GNOME 3 を使用している Linux システムでは、通知領域が無効化されていることがあります。その場合は %2 トレイアイコンを表示するために&lt;a href=&quot;%1&quot;&gt;拡張機能の有効化&lt;/a&gt;が必要かもしれません。&lt;/p&gt;</translation>
     </message>
     <message>
         <source>%1 Server</source>
@@ -917,23 +917,19 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>%1 - New Client</source>
-        <translation>%1 - 新しいクライアント</translation>
-    </message>
-    <message>
-        <source>A new client called &apos;%1&apos; has been accepted. You&apos;ll need to add it to your server&apos;s computer layout.</source>
-        <translation type="unfinished"></translation>
+        <translation type="vanished">%1 - 新しいクライアント</translation>
     </message>
     <message>
         <source>Ignore</source>
-        <translation>無視</translation>
+        <translation type="vanished">無視</translation>
     </message>
     <message>
         <source>Add client</source>
-        <translation>クライアントを追加</translation>
+        <translation type="vanished">クライアントを追加</translation>
     </message>
     <message>
         <source>A new client called &apos;%1&apos; wants to connect</source>
-        <translation>新しいクライアント &apos;%1&apos; が接続を求めています</translation>
+        <translation type="vanished">新しいクライアント &apos;%1&apos; が接続を求めています</translation>
     </message>
     <message>
         <source>No thanks</source>
@@ -949,19 +945,19 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>Background service offline</source>
-        <translation>バックグラウンドサービス停止中</translation>
+        <translation type="vanished">バックグラウンドサービス停止中</translation>
     </message>
     <message>
         <source>Retry</source>
-        <translation>再試行</translation>
+        <translation type="vanished">再試行</translation>
     </message>
     <message>
         <source>Disable</source>
-        <translation>無効化</translation>
+        <translation type="vanished">無効化</translation>
     </message>
     <message>
         <source>&lt;p&gt;There was a problem finding the %1 background service (daemon).&lt;/p&gt;&lt;p&gt;The background service makes %1 work with UAC prompts and the login screen.&lt;/p&gt;&lt;p&gt;If don&apos;t want to use the background service and intentionally stopped it, you can prevent it&apos;s use by disabling this feature.&lt;/p&gt;&lt;p&gt;If you did not stop the background service intentionally, there may be a problem with it. Please retry or try restarting the %1 service from the Windows services program.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;%1 バックグラウンドサービス(デーモン)が検出できませんでした。&lt;/p&gt;&lt;p&gt;バックグラウンドサービスは %1 がUACプロンプトとログイン画面で動作するために必要です。&lt;/p&gt;&lt;p&gt;もしバックグラウンドサービスが不要で意図的に停止したのであれば、この機能を無効化することで利用を止めることができます。&lt;/p&gt;&lt;p&gt;もし意図的に止めたのでなければ、何か問題があるかもしれません。再試行するか、%1 サービスをWindowsのサービス設定から再起動してみてください。&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;%1 バックグラウンドサービス(デーモン)が検出できませんでした。&lt;/p&gt;&lt;p&gt;バックグラウンドサービスは %1 がUACプロンプトとログイン画面で動作するために必要です。&lt;/p&gt;&lt;p&gt;もしバックグラウンドサービスが不要で意図的に停止したのであれば、この機能を無効化することで利用を止めることができます。&lt;/p&gt;&lt;p&gt;もし意図的に止めたのでなければ、何か問題があるかもしれません。再試行するか、%1 サービスをWindowsのサービス設定から再起動してみてください。&lt;/p&gt;</translation>
     </message>
     <message>
         <source>failed to read key from certificate file: %1</source>
@@ -1110,7 +1106,7 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>Don&apos;t take &amp;foreground window (Windows only)</source>
-        <translation>前面ウィンドウのフォーカスを奪わないようにする(&amp;F) (Windows のみ)</translation>
+        <translation type="vanished">前面ウィンドウのフォーカスを奪わないようにする(&amp;F) (Windows のみ)</translation>
     </message>
     <message>
         <source>Enable clipboard sharing</source>
@@ -1302,11 +1298,11 @@ Enabling this setting will disable the server config GUI.</source>
     </message>
     <message>
         <source>Use background service (daemon)</source>
-        <translation>バックグラウンドサービス(デーモン)を有効にする</translation>
+        <translation type="vanished">バックグラウンドサービス(デーモン)を有効にする</translation>
     </message>
     <message>
         <source>Always run as system (work at login screen and UAC)</source>
-        <translation>常にsystem権限で実行する(ログイン画面とUACで必要)</translation>
+        <translation type="vanished">常にsystem権限で実行する(ログイン画面とUACで必要)</translation>
     </message>
     <message>
         <source>Language</source>

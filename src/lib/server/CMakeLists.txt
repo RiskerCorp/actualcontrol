@@ -3,6 +3,7 @@
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 add_library(server STATIC
   BaseClientProxy.cpp
@@ -41,7 +42,6 @@ add_library(server STATIC
   config/ConfigRead.cpp
   config/ConfigReadContext.cpp
   config/ConfigReadRules.cpp
-  config/ConfigWrite.cpp
   core/Server.cpp
   core/Server.h
   core/ServerClients.cpp
@@ -64,6 +64,4 @@ add_library(server STATIC
 
 target_link_libraries(server PUBLIC common)
 
-if(UNIX)
-  target_link_libraries(server PUBLIC app)
-endif()
+target_link_libraries(server PUBLIC app)

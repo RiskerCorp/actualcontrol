@@ -25,9 +25,7 @@
 #include <iterator>
 #include <utility>
 
-#ifdef Q_OS_MACOS
 #include <SystemConfiguration/SystemConfiguration.h>
-#endif
 
 namespace actualcontrol::remote {
 
@@ -106,7 +104,6 @@ quint16 controlPort(quint16 serverPort)
 
 QString localHostName()
 {
-#ifdef Q_OS_MACOS
   // the Bonjour name (System Settings > Sharing), not the BSD host name,
   // which other Macs may not resolve
   if (const auto name = SCDynamicStoreCopyLocalHostName(nullptr)) {
@@ -115,7 +112,6 @@ QString localHostName()
     if (!text.isEmpty())
       return text + QStringLiteral(".local");
   }
-#endif
   return QHostInfo::localHostName();
 }
 

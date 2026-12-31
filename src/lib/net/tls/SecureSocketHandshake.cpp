@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2015 - 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // SecureSocket: certificates, trust and the TLS handshake
@@ -324,12 +325,7 @@ ISocketMultiplexerJob *SecureSocket::serviceConnect(ISocketMultiplexerJob *const
   setReadable(false);
   setWritable(false);
 
-  int status = 0;
-#if defined(Q_OS_WIN)
-  status = secureConnect(static_cast<int>(getSocket()->m_socket));
-#else
-  status = secureConnect(getSocket()->m_fd);
-#endif
+  const int status = secureConnect(getSocket()->m_fd);
 
   // If status < 0, error happened
   if (status < 0) {
@@ -364,12 +360,7 @@ ISocketMultiplexerJob *SecureSocket::serviceAccept(ISocketMultiplexerJob *const,
   setReadable(false);
   setWritable(false);
 
-  int status = 0;
-#if defined(Q_OS_WIN)
-  status = secureAccept(static_cast<int>(getSocket()->m_socket));
-#else
-  status = secureAccept(getSocket()->m_fd);
-#endif
+  const int status = secureAccept(getSocket()->m_fd);
   // If status < 0, error happened
   if (status < 0) {
     m_handshake = nullptr;

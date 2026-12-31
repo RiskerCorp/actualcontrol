@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2016 - 2025 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -21,16 +22,8 @@ class Settings : public QObject
 {
   Q_OBJECT
 public:
-#if defined(Q_OS_WIN)
-  inline const static auto UserDir = QStringLiteral("%1/AppData/Roaming/%2").arg(QDir::homePath(), kAppName);
-  inline const static auto SystemDir = QStringLiteral("%1ProgramData/%2").arg(QDir::rootPath(), kAppName);
-#elif defined(Q_OS_MACOS)
   inline const static auto UserDir = QStringLiteral("%1/Library/%2").arg(QDir::homePath(), kAppName);
   inline const static auto SystemDir = QStringLiteral("/Library/%1").arg(kAppName);
-#else
-  inline const static auto UserDir = QStringLiteral("%1/.config/%2").arg(QDir::homePath(), kAppName);
-  inline const static auto SystemDir = QStringLiteral("/etc/%1").arg(kAppName);
-#endif
 
   inline const static auto UserSettingFile = QStringLiteral("%1/%2.conf").arg(UserDir, kAppName);
   inline const static auto SystemSettingFile = QStringLiteral("%1/%2.conf").arg(SystemDir, kAppName);
@@ -42,8 +35,6 @@ public:
     inline static const auto XScrollScale = QStringLiteral("client/xScrollScale");
     inline static const auto LanguageSync = QStringLiteral("client/languageSync");
     inline static const auto RemoteHost = QStringLiteral("client/remoteHost");
-    inline static const auto XdpClipboardRetried = QStringLiteral("client/xdpClipboardRetried");
-    inline static const auto XdpRestoreToken = QStringLiteral("client/xdpRestoreToken");
   };
   struct Core
   {
@@ -52,22 +43,12 @@ public:
     inline static const auto LastVersion = QStringLiteral("core/lastVersion");
     inline static const auto Port = QStringLiteral("core/port");
     inline static const auto PreventSleep = QStringLiteral("core/preventSleep");
-    inline static const auto ProcessMode = QStringLiteral("core/processMode");
     inline static const auto ComputerName = QStringLiteral("core/computerName");
-    inline static const auto Display = QStringLiteral("core/display");
-    inline static const auto UseHooks = QStringLiteral("core/useHooks");
     inline static const auto Language = QStringLiteral("core/language");
     inline static const auto EnableEnterCommand = QStringLiteral("core/enableEnterCommand");
     inline static const auto ComputerEnterCommand = QStringLiteral("core/enterCommand");
     inline static const auto EnableExitCommand = QStringLiteral("core/enableExitCommand");
     inline static const auto ComputerExitCommand = QStringLiteral("core/exitCommand");
-  };
-  struct Daemon
-  {
-    inline static const auto ConfigFile = QStringLiteral("daemon/configFile");
-    inline static const auto Elevate = QStringLiteral("daemon/elevate");
-    inline static const auto LogFile = QStringLiteral("daemon/logFile");
-    inline static const auto LogLevel = QStringLiteral("daemon/logLevel");
   };
   struct Gui
   {
@@ -80,7 +61,6 @@ public:
     inline static const auto AnimatedMenuBarIcon = QStringLiteral("gui/animatedMenuBarIcon");
     inline static const auto WindowGeometry = QStringLiteral("gui/windowGeometry");
     inline static const auto ShownFirstConnectedMessage = QStringLiteral("gui/shownFirstConnectedMessage");
-    inline static const auto ShownServerFirstStartMessage = QStringLiteral("gui/shownServerFirstStartMessage");
     inline static const auto ShowVersionInTitle = QStringLiteral("gui/showVersionInTitle");
     inline static const auto IgnoreMissingKeyboardLayouts = QStringLiteral("gui/ignoreMissingKeyboardLayouts");
   };
@@ -119,9 +99,6 @@ public:
     inline static const auto SwitchDoubleTap = QStringLiteral("server/switchDoubleTap");
     inline static const auto TrackpadGestures = QStringLiteral("server/trackpadGestures");
     inline static const auto TouchIdInMenuBar = QStringLiteral("server/touchIdInMenuBar");
-    inline static const auto Win32KeepForeground = QStringLiteral("server/win32KeepForeground");
-    inline static const auto XdpClipboardRetried = QStringLiteral("server/xdpClipboardRetried");
-    inline static const auto XdpRestoreToken = QStringLiteral("server/xdpRestoreToken");
   };
 
   struct Computer
@@ -142,8 +119,6 @@ public:
     inline static const auto SwitchCornerTopRight = QStringLiteral("computer_%1/switchCornerTopRight");
     inline static const auto SwitchCornerBottomLeft = QStringLiteral("computer_%1/switchCornerBottomLeft");
     inline static const auto SwitchCornerBottomRight = QStringLiteral("computer_%1/switchCornerBottomRight");
-    inline static const auto WeakX11Focus = QStringLiteral("computer_%1/weakX11Focus");
-    inline static const auto XtestIsXineramaUnaware = QStringLiteral("computer_%1/xtestIsXineramaUnaware");
   };
 
   // Track Removed keys to make upgrading config easier
@@ -174,13 +149,6 @@ public:
   // and longer more cryptic output in the settings file
   // The using of standard enum will just write ints
   // and we can read / write them as if they were ints
-  enum ProcessMode
-  {
-    Service,
-    Desktop
-  };
-  Q_ENUM(ProcessMode)
-
   enum CoreMode
   {
     None,
@@ -195,11 +163,9 @@ public:
   static void clearState();
   static void setValue(const QString &key = QString(), const QVariant &value = QVariant());
   static QVariant value(const QString &key = QString());
-  static void restoreDefaultSettings();
   static QVariant defaultValue(const QString &key);
   static bool isServerConfigFileReadable();
   static bool isWritable();
-  static bool isPortableMode();
   static QString settingsFile();
   static QString settingsPath();
   static QString serverConfigFile();
@@ -212,7 +178,6 @@ public:
   static void save(bool emitSaving = true);
   static QStringList validKeys();
   static QStringList validGroups();
-  static QString portableSettingsFile();
   static void removeUnknownComputers(const QStringList &knownComputers);
   static QVariant computerDefaults(const QString &key);
   static QStringList knownComputers();
@@ -265,7 +230,7 @@ private:
   inline static const QStringList m_validGroup = {
       QStringLiteral("client")
     , QStringLiteral("core")
-    , QStringLiteral("daemon")
+    , QStringLiteral("daemon") // no longer used: its old keys are cleaned up
     , QStringLiteral("gui")
     , QStringLiteral("log")
     , QStringLiteral("security")
@@ -284,19 +249,12 @@ private:
     , Core::LastVersion
     , Core::Port
     , Core::PreventSleep
-    , Core::ProcessMode
     , Core::EnableEnterCommand
     , Core::EnableExitCommand
     , Core::ComputerEnterCommand
     , Core::ComputerExitCommand
     , Core::ComputerName
-    , Core::Display
-    , Core::UseHooks
     , Core::Language
-    , Daemon::ConfigFile
-    , Daemon::Elevate
-    , Daemon::LogFile
-    , Daemon::LogLevel
     , Log::File
     , Log::Level
     , Log::ToFile
@@ -309,7 +267,6 @@ private:
     , Gui::SymbolicTrayIcon
     , Gui::AnimatedMenuBarIcon
     , Gui::ShownFirstConnectedMessage
-    , Gui::ShownServerFirstStartMessage
     , Gui::ShowVersionInTitle
     , Gui::IgnoreMissingKeyboardLayouts
     , Security::Certificate
@@ -335,7 +292,6 @@ private:
     , Server::SwitchDoubleTap
     , Server::TrackpadGestures
     , Server::TouchIdInMenuBar
-    , Server::Win32KeepForeground
   };
 
   // When checking the default values this list contains the ones that default to false.
@@ -344,7 +300,6 @@ private:
     , Gui::AnimatedMenuBarIcon
     , Gui::AutoStartCore
     , Gui::ShownFirstConnectedMessage
-    , Gui::ShownServerFirstStartMessage
     , Gui::ShowVersionInTitle
     , Gui::IgnoreMissingKeyboardLayouts
     , Core::PreventSleep
@@ -352,7 +307,6 @@ private:
     , Core::EnableExitCommand
     , Client::DynamicConnectionRetry
     , Client::LanguageSync
-    , Client::XdpClipboardRetried
     , Log::ToFile
     , Log::GuiDebug
     , Server::DefaultLockToComputerState
@@ -363,13 +317,11 @@ private:
     , Server::ExternalConfig
     , Server::RelativeMouseMoves
     , Server::TouchIdInMenuBar
-    , Server::XdpClipboardRetried
   };
 
   // When checking the default values this list contains the ones that default to true.
   inline static const QStringList m_defaultTrueValues = {
-      Core::UseHooks
-    , Gui::CloseToTray
+      Gui::CloseToTray
     , Gui::CloseReminder
     , Gui::LogExpanded
     , Gui::SymbolicTrayIcon
@@ -378,17 +330,12 @@ private:
     , Server::EnableClipboard
     , Server::EnableFileDragDrop
     , Server::TrackpadGestures
-    , Server::Win32KeepForeground
   };
 
   // Settings saved in our State file
   inline static const QStringList m_stateKeys = {
       Gui::WindowGeometry
-    , Client::XdpClipboardRetried
-    , Client::XdpRestoreToken
-    , Server::XdpClipboardRetried
-    , Server::XdpRestoreToken
-   };
+  };
 
   // Contains settings keys to be upgraded.
   inline static const QMap<QString, QString> m_upgradedMap = {
@@ -405,7 +352,6 @@ private:
     , {InternalConfig::DisableLockToScreen, Server::DisableLockToComputer}
     , {InternalConfig::DefaultLockToScreenState, Server::DefaultLockToComputerState}
     , {InternalConfig::SwitchDoubleTapDelay, Server::SwitchDoubleTap}
-    , {InternalConfig::Win32KeepForeground, Server::Win32KeepForeground}
     , {InternalConfig::RelativeMouseMoves, Server::RelativeMouseMoves}
     , {InternalConfig::Protocol, Server::Protocol}
     , {InternalConfig::ClipboardSharingSize, Server::ClipboardSize}

@@ -205,9 +205,6 @@ private:
   static CGEventRef
   handleCGInputEventSecondary(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void *refcon);
 
-  // convert CFString to char*
-  static char *CFStringRefToUTF8String(CFStringRef aString);
-
 private:
   struct HotKeyItem
   {
@@ -237,7 +234,6 @@ private:
   {
   public:
     void set(uint32_t button, EMouseButtonState state);
-    bool any();
     void reset();
     void overwrite(uint32_t buttons);
 

@@ -2,10 +2,10 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "FingerprintPreview.h"
-#include "common/PlatformInfo.h"
 
 #include <QDebug>
 #include <QFont>
@@ -39,9 +39,7 @@ FingerprintPreview::FingerprintPreview(
     return;
   }
 
-  int artPadding = 48;
-  if (deskflow::platform::isMac())
-    artPadding = 32;
+  constexpr int artPadding = 32;
   setFixedSize(m_lblArt->width() + artPadding, height());
 }
 

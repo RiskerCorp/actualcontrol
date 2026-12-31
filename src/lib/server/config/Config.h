@@ -64,8 +64,6 @@ public:
     CellEdge(const std::string &name, Direction side, const Interval &);
     ~CellEdge() = default;
 
-    Interval getInterval() const;
-    void setName(const std::string_view &newName);
     std::string getName() const;
     Direction getSide() const;
     bool overlaps(const CellEdge &) const;
@@ -93,31 +91,13 @@ public:
   };
 
 private:
-  class Name
-  {
-  public:
-    Name(Config *, const std::string &name);
-
-    bool operator==(const std::string &name) const;
-
-  private:
-    Config *m_config;
-    std::string m_name;
-  };
-
   class Cell
   {
   private:
     using EdgeLinks = std::map<CellEdge, CellEdge>;
 
   public:
-    using const_iterator = EdgeLinks::const_iterator;
-
     bool add(const CellEdge &src, const CellEdge &dst);
-    void remove(Direction side);
-    void remove(Direction side, float position);
-    void remove(const Name &destinationName);
-    void rename(const Name &oldName, const std::string &newName);
 
     bool hasEdge(const CellEdge &) const;
     bool overlaps(const CellEdge &) const;
@@ -125,9 +105,6 @@ private:
     bool getLink(Direction side, float position, const CellEdge *&src, const CellEdge *&dst) const;
 
     bool operator==(const Cell &) const;
-
-    const_iterator begin() const;
-    const_iterator end() const;
 
   private:
     EdgeLinks m_neighbors;
@@ -139,9 +116,7 @@ private:
   using NameMap = std::map<std::string, std::string, deskflow::string::CaselessCmp>;
 
 public:
-  using link_const_iterator = Cell::const_iterator;
   using internal_const_iterator = CellMap::const_iterator;
-  using all_const_iterator = NameMap::const_iterator;
   class const_iterator : public std::iterator_traits<Config>
   {
   public:
@@ -236,21 +211,6 @@ public:
       float dstStart, float dstEnd
   );
 
-  //! Disconnect computers
-  /*!
-  Removes all connections created by connect() on side \c srcSide.
-  Returns false if \c srcName is unknown.
-  */
-  bool disconnect(const std::string &srcName, Direction srcSide);
-
-  //! Disconnect computers
-  /*!
-  Removes the connections created by connect() on side \c srcSide
-  covering position \c position.  Returns false if \c srcName is
-  unknown.
-  */
-  bool disconnect(const std::string &srcName, Direction srcSide, float position);
-
   //! Set server address
   /*!
   Set the deskflow listen addresses.  There is no default address so
@@ -287,11 +247,6 @@ public:
   const_iterator begin() const;
   //! Get ending (canonical) computer name iterator
   const_iterator end() const;
-
-  //! Get beginning computer name iterator
-  all_const_iterator beginAll() const;
-  //! Get ending computer name iterator
-  all_const_iterator endAll() const;
 
   //! Test for computer name
   /*!
@@ -336,11 +291,6 @@ public:
   */
   bool hasNeighbor(const std::string &, Direction, float start, float end) const;
 
-  //! Get beginning neighbor iterator
-  link_const_iterator beginNeighbor(const std::string &) const;
-  //! Get ending neighbor iterator
-  link_const_iterator endNeighbor(const std::string &) const;
-
   //! Get the server address
   const NetworkAddress &getDeskflowAddress() const;
 
@@ -375,23 +325,12 @@ public:
   */
   friend std::istream &operator>>(std::istream &, Config &);
 
-  //! Write configuration
-  /*!
-  Writes a configuration to a stream.
-  */
-  friend std::ostream &operator<<(std::ostream &, const Config &);
-
   //! Get direction name
   /*!
   Returns the name of a direction (for debugging).
   */
   static const char *dirName(Direction);
 
-  //! Get interval as string
-  /*!
-  Returns an interval as a parseable string.
-  */
-  static std::string formatInterval(const Interval &);
   //@}
 
 private:
@@ -435,8 +374,6 @@ public:
   bool readLine(std::string &);
   uint32_t getLineNumber() const;
 
-  bool operator!() const;
-
   Config::Interval parseInterval(const ArgList &args) const;
   void parseNameWithArgs(
       const std::string &type, const std::string &line, const std::string &delim, std::string::size_type &index,
@@ -446,7 +383,6 @@ public:
   IPlatformComputer::KeyInfo *
   parseKeystroke(const std::string &keystroke, const std::set<std::string> &computers) const;
   IPlatformComputer::ButtonInfo parseMouse(const std::string &mouse) const;
-  KeyModifierMask parseModifier(const std::string &modifiers) const;
   std::istream &getStream() const
   {
     return m_stream;

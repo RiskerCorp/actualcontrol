@@ -4,13 +4,13 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "AboutDialog.h"
 #include "ui_AboutDialog.h"
 
 #include "common/Constants.h"
-#include "common/Settings.h"
 #include "common/VersionInfo.h"
 
 #include <QClipboard>
@@ -49,15 +49,8 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), ui{std::make_unique
 
 void AboutDialog::copyVersionText() const
 {
-  QString infoString = QStringLiteral("%1: %2 (%3)\nQt: %4\nSystem: %5")
-                           .arg(kAppName, kVersion, kVersionGitSha, qVersion(), QSysInfo::prettyProductName());
-  if (Settings::isPortableMode()) {
-    infoString.append(QStringLiteral("\nPortable Mode"));
-  }
-#ifdef Q_OS_LINUX
-  infoString.append(QStringLiteral("\nSession: %1 (%2)")
-                        .arg(qEnvironmentVariable("XDG_CURRENT_DESKTOP"), qEnvironmentVariable("XDG_SESSION_TYPE")));
-#endif
+  const auto infoString = QStringLiteral("%1: %2 (%3)\nQt: %4\nSystem: %5")
+                              .arg(kAppName, kVersion, kVersionGitSha, qVersion(), QSysInfo::prettyProductName());
   QGuiApplication::clipboard()->setText(infoString);
 }
 

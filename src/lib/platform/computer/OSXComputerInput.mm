@@ -17,7 +17,6 @@
 #include "deskflow/TrackpadEvent.h"
 #include "platform/OSXFileDrag.h"
 #include "platform/OSXMediaKeySupport.h"
-#include "platform/OSXPasteboardPeeker.h"
 #include "platform/keyboard/OSXKeyState.h"
 
 ////////////////////////////////////////////////////////////
@@ -479,11 +478,6 @@ void OSXComputer::MouseButtonState::set(uint32_t button, EMouseButtonState state
 {
   bool newState = (state == kMouseButtonDown);
   m_buttons.set(button, newState);
-}
-
-bool OSXComputer::MouseButtonState::any()
-{
-  return m_buttons.any();
 }
 
 void OSXComputer::MouseButtonState::reset()

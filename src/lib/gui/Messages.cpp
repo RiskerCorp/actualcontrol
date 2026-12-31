@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2024 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "Messages.h"
@@ -13,9 +14,7 @@
 #include "common/UrlConstants.h"
 #include "common/VersionInfo.h"
 
-#include <QCheckBox>
 #include <QMessageBox>
-#include <QPushButton>
 #include <memory>
 
 namespace deskflow::gui::messages {
@@ -117,16 +116,6 @@ void showCloseReminder(QWidget *parent)
   )
                      .arg(kAppName);
 
-#if defined(Q_OS_LINUX)
-  message.append(
-      QObject::tr(
-          "<p>On Linux systems using GNOME 3, the notification area might be disabled. "
-          R"(You may need to <a href="%1">enable an extension</a> to see the %2 tray icon.</p>)"
-      )
-          .arg(kUrlGnomeTrayFix, kAppName)
-  );
-#endif
-
   QMessageBox::information(parent, kAppName, message);
 }
 
@@ -146,10 +135,7 @@ void showFirstConnectedMessage(QWidget *parent)
     message.append(QObject::tr("<p>Try controlling this computer remotely.</p>"));
   }
 
-  using ProcessMode = Settings::ProcessMode;
-
-  if (Settings::value(Settings::Core::ProcessMode).value<ProcessMode>() == ProcessMode::Desktop &&
-      !Settings::value(Settings::Gui::CloseToTray).toBool()) {
+  if (!Settings::value(Settings::Gui::CloseToTray).toBool()) {
     message.append(
         QObject::tr(
             "<p>As you do not have the setting enabled to keep %1 running in "
@@ -170,62 +156,6 @@ void showFirstConnectedMessage(QWidget *parent)
 
   const auto title = QObject::tr("%1 Connected").arg(kAppName);
   QMessageBox::information(parent, title, message);
-}
-
-bool showNewClientPrompt(QWidget *parent, const QString &clientName)
-{
-  if (Settings::value(Settings::Security::TlsEnabled).toBool() &&
-      Settings::value(Settings::Security::CheckPeers).toBool()) {
-    // When peer auth is enabled you will be prompted to allow the connection before seeing this dialog.
-    // This is why we do not show a dialog with an option to ignore the new client
-    QMessageBox::information(
-        parent, QObject::tr("%1 - New Client").arg(kAppName),
-        QObject::tr(
-            "A new client called '%1' has been accepted. You'll need to add it to your server's computer layout."
-        )
-            .arg(clientName)
-    );
-    return true;
-  }
-  QMessageBox message(parent);
-  message.addButton(QObject::tr("Ignore"), QMessageBox::RejectRole);
-  message.addButton(QObject::tr("Add client"), QMessageBox::AcceptRole);
-  message.setText(QObject::tr("A new client called '%1' wants to connect").arg(clientName));
-  message.exec();
-  return message.buttonRole(message.clickedButton()) == QMessageBox::AcceptRole;
-}
-
-bool showDaemonOffline(QWidget *parent)
-{
-  QMessageBox message(parent);
-  message.setIcon(QMessageBox::Warning);
-  message.setWindowTitle(QObject::tr("Background service offline"));
-
-  message.addButton(QObject::tr("Retry"), QMessageBox::AcceptRole);
-  const auto ignore = message.addButton(QObject::tr("Ignore"), QMessageBox::RejectRole);
-  const auto disable = message.addButton(QObject::tr("Disable"), QMessageBox::NoRole);
-
-  message.setText(
-      QObject::tr(
-          "<p>There was a problem finding the %1 background service (daemon).</p>"
-          "<p>The background service makes %1 work with UAC prompts and the login screen.</p>"
-          "<p>If don't want to use the background service and intentionally stopped it, "
-          "you can prevent it's use by disabling this feature.</p>"
-          "<p>If you did not stop the background service intentionally, there may be a problem with it. "
-          "Please retry or try restarting the %1 service from the Windows services program.</p>"
-      )
-          .arg(kAppName)
-  );
-  message.exec();
-
-  if (message.clickedButton() == ignore) {
-    return false;
-  } else if (message.clickedButton() == disable) {
-    Settings::setValue(Settings::Core::ProcessMode, Settings::ProcessMode::Desktop);
-    return false;
-  }
-
-  return true;
 }
 
 } // namespace deskflow::gui::messages

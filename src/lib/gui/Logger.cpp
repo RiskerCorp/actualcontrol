@@ -2,6 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2024 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "Logger.h"
@@ -11,10 +12,6 @@
 #include <QDir>
 #include <QMessageBox>
 #include <QTime>
-
-#if defined(Q_OS_WIN)
-#include <Windows.h>
-#endif
 
 namespace deskflow::gui {
 
@@ -34,18 +31,10 @@ QString printLine(FILE *out, const QString &type, const QString &message, const 
   }
 
   // We must return a non-terminated log line, but before returning,
-  // stdout/stderr and Windows debug output all expect a terminated line.
+  // stdout/stderr expect a terminated line.
   const auto terminatedLogLine = QStringLiteral("%1\n").arg(logLine);
 
-#if defined(Q_OS_WIN)
-  // Debug output is viewable using either VS Code, Visual Studio, DebugView, or
-  // DbgView++ (only one can be used at once). It's important to send output to
-  // the debug output API, because it's difficult to view stdout and stderr from
-  // a Windows GUI app.
-  OutputDebugStringA(terminatedLogLine.toLocal8Bit().constData());
-#else
   QTextStream(out) << terminatedLogLine;
-#endif
 
   return logLine;
 }

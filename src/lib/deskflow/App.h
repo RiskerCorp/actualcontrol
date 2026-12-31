@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2026 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -105,17 +106,6 @@ public:
   {
     return m_exitCode;
   }
-
-protected:
-  void runEventsLoop(const void *);
-
-  struct LoopErrorCode
-  {
-    int m_errorCode;
-    explicit LoopErrorCode(int errorCode) : m_errorCode(errorCode)
-    {
-    }
-  };
 
 private:
   void (*m_bye)(int);

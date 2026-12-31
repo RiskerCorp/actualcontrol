@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -92,7 +93,6 @@ public:
 
   void loadSettings(QSettingsProxy &settings);
   void saveSettings(QSettingsProxy &settings) const;
-  [[nodiscard]] QString screensSection() const;
 
   [[nodiscard]] bool swapped() const
   {
@@ -163,7 +163,7 @@ private:
   QList<int> m_Modifiers = {0, 1, 2, 3, 4, 5, 6};
   QList<bool> m_SwitchCorners = {false, false, false, false};
   int m_SwitchCornerSize = 0;
-  QList<bool> m_Fixes{false, false, false, false};
+  QList<bool> m_Fixes{false, false, false};
   bool m_Swapped = false;
   bool m_isServer = false;
 };

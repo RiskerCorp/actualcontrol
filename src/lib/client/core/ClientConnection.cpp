@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // Client: connecting to the server, and losing it
@@ -132,11 +133,6 @@ bool Client::isConnected() const
 bool Client::isConnecting() const
 {
   return (m_timer != nullptr);
-}
-
-NetworkAddress Client::getServerAddress() const
-{
-  return m_serverAddress;
 }
 
 void Client::sendConnectionFailedEvent(const char *msg)

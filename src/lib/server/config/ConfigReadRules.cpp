@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // Config: reading hotkeys, their conditions and actions
@@ -108,19 +109,6 @@ void Config::parseAction(
       action = new InputFilter::MouseButtonAction(m_events, mouseInfo, false);
     }
   }
-
-  /* XXX -- not supported
-          else if (name == "modifier") {
-                  if (args.size() != 1) {
-                          throw ServerConfigReadException(s, "syntax for action:
-     modifier(modifiers)");
-                  }
-
-                  KeyModifierMask mask = s.parseModifier(args[0]);
-
-                  action = new InputFilter::ModifierAction(mask, ~mask);
-          }
-  */
 
   else if (name == "switchToScreen") {
     if (args.size() != 1) {

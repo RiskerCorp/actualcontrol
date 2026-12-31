@@ -2,22 +2,12 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2024 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "QSettingsProxy.h"
 
-#include "common/Settings.h"
-
-/**
- * @brief The base dir for the system settings file.
- *
- * Important: Qt will append the org name as a dir, and the app name as the
- * settings filename, i.e.: `{base-dir}/Deskflow/Deskflow.ini`
- */
-QString getSystemSettingsBaseDir()
-{
-  return Settings::SystemDir;
-}
+#include "common/Constants.h"
 
 //
 // QSettingsProxy

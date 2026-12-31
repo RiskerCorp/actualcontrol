@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -41,17 +42,6 @@ protected:
  * @brief IOEndOfStreamException - Thrown when attempting to read beyond the end of a stream.
  */
 class IOEndOfStreamException : public IOException
-{
-  using IOException::IOException;
-
-protected:
-  QString getWhat() const throw() override;
-};
-
-/**
- * @brief IOWouldBlockException - Thrown if an operation on a stream would block.
- */
-class IOWouldBlockException : public IOException
 {
   using IOException::IOException;
 

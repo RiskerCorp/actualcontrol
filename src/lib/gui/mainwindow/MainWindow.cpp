@@ -16,7 +16,6 @@
 
 #include "dialogs/SettingsDialog.h"
 
-#include "common/PlatformInfo.h"
 #include "common/Settings.h"
 #include "common/VersionInfo.h"
 #include "gui/ActualControlDiscovery.h"
@@ -25,7 +24,6 @@
 #include "gui/Messages.h"
 #include "gui/TlsUtility.h"
 #include "gui/core/CoreProcess.h"
-#include "gui/ipc/DaemonIpcClient.h"
 #include "gui/widgets/LogDock.h"
 #include "gui/widgets/ModeCard.h"
 #include "widgets/StatusBar.h"
@@ -46,9 +44,7 @@ using namespace deskflow::gui;
 MainWindow::MainWindow()
     : ui{std::make_unique<Ui::MainWindow>()},
       m_coreProcess(m_serverConfig),
-      m_trayIcon{new QSystemTrayIcon(this)},
       m_guiDupeChecker{new QLocalServer(this)},
-      m_daemonIpcClient{new ipc::DaemonIpcClient(this)},
       m_logDock{new LogDock(this)},
       m_statusBar{new StatusBar(this)},
       m_menuFile{new QMenu(this)},
@@ -56,10 +52,7 @@ MainWindow::MainWindow()
       m_menuView{new QMenu(this)},
       m_menuHelp{new QMenu(this)},
       m_actionAbout{new QAction(this)},
-      m_actionMinimize{new QAction(this)},
       m_actionQuit{new QAction(this)},
-      m_actionTrayQuit{new QAction(this)},
-      m_actionRestore{new QAction(this)},
       m_actionSettings{new QAction(this)},
       m_actionStartCore{new QAction(this)},
       m_actionRestartCore{new QAction(this)},
@@ -77,19 +70,9 @@ MainWindow::MainWindow()
   m_actionAbout->setMenuRole(QAction::AboutRole);
   m_actionAbout->setIcon(QIcon::fromTheme(QIcon::ThemeIcon::HelpAbout));
 
-  m_actionMinimize->setIcon(QIcon::fromTheme(QStringLiteral("window-minimize-pip")));
-  m_actionRestore->setIcon(QIcon::fromTheme(QStringLiteral("window-restore-pip")));
-
-  if (!deskflow::platform::isWindows()) {
-    m_actionQuit->setShortcut(QKeySequence::Quit);
-    m_actionTrayQuit->setShortcut(QKeySequence::Quit);
-  }
-
+  m_actionQuit->setShortcut(QKeySequence::Quit);
   m_actionQuit->setIcon(QIcon::fromTheme("application-exit"));
   m_actionQuit->setMenuRole(QAction::QuitRole);
-
-  m_actionTrayQuit->setIcon(QIcon::fromTheme("application-exit"));
-  m_actionTrayQuit->setMenuRole(QAction::NoRole);
 
   m_actionSettings->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
   m_actionSettings->setMenuRole(QAction::PreferencesRole);
@@ -118,7 +101,6 @@ MainWindow::MainWindow()
   setupControls();
   updateText();
   connectSlots();
-  setupTrayIcon();
   updateComputerName();
   setHelpFilePath();
 
@@ -144,7 +126,6 @@ MainWindow::MainWindow()
   m_statusBar->setSecurityIcon(TlsUtility::isEnabled());
   restoreWindow();
 
-#ifdef Q_OS_MACOS
   // Native quits must bypass close-to-tray, just like the panel's Quit.
   // macOSNativeHide() hides the app without changing Qt's isVisible(), so
   // visibility cannot distinguish a quit request from closing a window.
@@ -152,7 +133,6 @@ MainWindow::MainWindow()
     m_quitting = true;
     return true;
   });
-#endif
 }
 MainWindow::~MainWindow()
 {
@@ -212,15 +192,13 @@ void MainWindow::setupControls()
 
   m_panel = new ActualControlPanel(this);
   connect(m_panel, &ActualControlPanel::actionRequested, this, &MainWindow::handlePanelAction);
-#ifdef Q_OS_MACOS
-  // the panel's own menu bar icon (Core Animation) replaces the Qt tray icon
+  // the panel draws its own menu bar icon (Core Animation)
   m_panel->installStatusItem();
   // the server unlocks a locked client after Touch ID in that icon
   connect(&m_coreProcess, &CoreProcess::touchIdRequested, m_panel, &ActualControlPanel::beginTouchId);
   connect(&m_coreProcess, &CoreProcess::touchIdCancelled, m_panel, &ActualControlPanel::cancelTouchId);
   connect(m_panel, &ActualControlPanel::touchIdFinished, &m_coreProcess, &CoreProcess::sendTouchIdResult);
   connect(m_panel, &ActualControlPanel::touchIdNotShown, &m_coreProcess, &CoreProcess::sendTouchIdNotShown);
-#endif
   connect(m_statusBar, &StatusBar::statusChanged, this, &MainWindow::updatePanel);
 
   // the client picks a server found on the network; the address field stays
@@ -263,13 +241,9 @@ void MainWindow::setupControls()
   ui->lineEditName->setVisible(false);
   ui->lineEditName->installEventFilter(this);
 
-  if (deskflow::platform::isMac()) {
-    ui->rbModeServer->setAttribute(Qt::WA_MacShowFocusRect, false);
-    ui->rbModeClient->setAttribute(Qt::WA_MacShowFocusRect, false);
-    ui->btnSaveServerConfig->setFixedWidth(ui->btnSaveServerConfig->height());
-  } else {
-    ui->btnSaveServerConfig->setIconSize(QSize(22, 22));
-  }
+  ui->rbModeServer->setAttribute(Qt::WA_MacShowFocusRect, false);
+  ui->rbModeClient->setAttribute(Qt::WA_MacShowFocusRect, false);
+  ui->btnSaveServerConfig->setFixedWidth(ui->btnSaveServerConfig->height());
   setStatusBar(m_statusBar);
 }
 
@@ -293,25 +267,16 @@ void MainWindow::connectSlots()
   );
   connect(&m_coreProcess, &CoreProcess::connectionStateChanged, this, &MainWindow::coreConnectionStateChanged);
   connect(&m_coreProcess, &CoreProcess::secureSocket, this, &MainWindow::secureSocket);
-  connect(
-      &m_coreProcess, &CoreProcess::daemonIpcClientConnectionFailed, this, &MainWindow::daemonIpcClientConnectionFailed
-  );
   connect(&m_coreProcess, &CoreProcess::securityLevelChanged, m_statusBar, &StatusBar::setSecurityLevel);
 
   connect(m_actionAbout, &QAction::triggered, this, &MainWindow::openAboutDialog);
-  connect(m_actionMinimize, &QAction::triggered, this, &MainWindow::hide);
 
   connect(m_actionQuit, &QAction::triggered, this, &MainWindow::quit);
-  connect(m_actionTrayQuit, &QAction::triggered, this, &MainWindow::quit);
-  connect(m_actionRestore, &QAction::triggered, this, &MainWindow::showAndActivate);
   connect(m_actionSettings, &QAction::triggered, this, &MainWindow::openSettings);
   connect(m_actionStartCore, &QAction::triggered, this, &MainWindow::startCore);
   connect(m_actionRestartCore, &QAction::triggered, this, &MainWindow::resetCore);
   connect(m_actionStopCore, &QAction::triggered, this, &MainWindow::stopCore);
   connect(m_actionShowHelp, &QAction::triggered, this, &MainWindow::showHelpViewer);
-
-  // clicking the menu bar icon opens the panel
-  connect(m_trayIcon, &QSystemTrayIcon::activated, this, &MainWindow::trayIconActivated);
 
   connect(&m_coreProcess, &CoreProcess::connectedClientsChanged, this, &MainWindow::serverClientsChanged);
   connect(&m_coreProcess, &CoreProcess::unrecognisedClient, this, &MainWindow::handleUnrecognisedClient);
@@ -355,44 +320,8 @@ void MainWindow::connectSlots()
   connect(m_networkMonitor, &NetworkMonitor::ipAddressesChanged, this, &MainWindow::updateIpLabel);
 }
 
-void MainWindow::toggleLogVisible(bool visible)
-{
-  // When the main window is hidden e.g. close to tray / minimized), this also triggers the log visibility toggle,
-  // but we don't want to hide the log in this case since we would need to un-hide it when the window is shown again.
-  if (!isVisible() || isMinimized()) {
-    qDebug() << "not toggling log, window not visible";
-    return;
-  }
-
-  setFixedSize(16777215, 16777215);
-  Settings::setValue(Settings::Gui::LogExpanded, visible);
-  if (visible) {
-    if (m_logDock->isFloating()) {
-      adjustSize();
-      setFixedSize(size());
-    } else {
-      QTimer::singleShot(15, this, [&] { resize(m_expandedSize); });
-    }
-  } else {
-    if (!m_logDock->isFloating()) {
-      m_expandedSize = geometry().size();
-    }
-    m_logDock->hide();
-    if (!m_logDock->isFloating()) {
-      adjustSize();
-    }
-    setFixedSize(size());
-  }
-  Settings::setValue(Settings::Gui::WindowGeometry, geometry());
-}
-
 void MainWindow::settingsChanged(const QString &key)
 {
-  if (key == Settings::Log::Level) {
-    m_coreProcess.applyLogLevel();
-    return;
-  }
-
   if (key == Settings::Core::ComputerName)
     updateComputerName();
 
@@ -424,11 +353,9 @@ void MainWindow::clearSettings()
 
   disconnect(&m_coreProcess, nullptr, this, nullptr);
   disconnect(m_guiDupeChecker, nullptr, this, nullptr);
-  disconnect(m_trayIcon, nullptr, this, nullptr);
   disconnect(m_logDock->toggleViewAction(), nullptr, this, nullptr);
 
   m_coreProcess.stop();
-  m_coreProcess.clearSettings();
 
   m_saveOnExit = false;
   diagnostic::clearSettings(true);
@@ -509,7 +436,6 @@ void MainWindow::applyConfig()
     ui->lineHostname->setText(host);
 
   updateFingerprintButton();
-  setTrayIcon();
 
   if (const auto ip = Settings::value(Settings::Core::Interface).toString(); !ip.isEmpty()) {
     m_serverStartIPs = {ip};
@@ -543,11 +469,7 @@ void MainWindow::updateText()
   m_menuView->setTitle(tr("&View"));
   m_menuHelp->setTitle(tr("&Help"));
 
-  m_actionMinimize->setText(tr("&Minimize to tray"));
   m_actionQuit->setText(tr("&Quit"));
-  m_actionTrayQuit->setText(tr("&Quit"));
-  //: %1 will be the replaced with the appname
-  m_actionRestore->setText(tr("&Open %1").arg(kAppName));
   m_actionSettings->setText(tr("&Preferences"));
   m_actionStartCore->setText(tr("&Start"));
   m_actionRestartCore->setText(tr("Rest&art"));
@@ -563,10 +485,4 @@ void MainWindow::updateText()
 
   //: stop core shortcut
   m_actionStopCore->setShortcut(QKeySequence(tr("Ctrl+T")));
-
-  if (deskflow::platform::isWindows()) {
-    //: Quit shortcut
-    m_actionQuit->setShortcut(QKeySequence(tr("Ctrl+Q")));
-    m_actionTrayQuit->setShortcut(QKeySequence(tr("Ctrl+Q")));
-  }
 }

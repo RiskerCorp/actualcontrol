@@ -2,22 +2,21 @@
 # SPDX-FileCopyrightText: (C) 2024 Symless Ltd
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 set(target gui)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-if(APPLE)
-  set (platform_sources
-    OSXHelpers.h
-    OSXHelpers.mm
-    ActualControlPanel.h
-    ActualControlPanel.mm
-    OSXScreenUnlockPassword.h
-    OSXScreenUnlockPassword.mm
-  )
-  add_subdirectory(panel)
-endif()
+set (platform_sources
+  OSXHelpers.h
+  OSXHelpers.mm
+  ActualControlPanel.h
+  ActualControlPanel.mm
+  OSXScreenUnlockPassword.h
+  OSXScreenUnlockPassword.mm
+)
+add_subdirectory(panel)
 
 add_library(${target} STATIC
   ${platform_sources}
@@ -25,8 +24,6 @@ add_library(${target} STATIC
   ComputerSetupModel.h
   Diagnostic.cpp
   Diagnostic.h
-  FileTail.cpp
-  FileTail.h
   Logger.cpp
   Logger.h
   mainwindow/MainWindow.cpp
@@ -89,8 +86,6 @@ add_library(${target} STATIC
   dialogs/SettingsDialog.ui
   ipc/IpcClient.cpp
   ipc/IpcClient.h
-  ipc/DaemonIpcClient.cpp
-  ipc/DaemonIpcClient.h
   ipc/CoreIpcClient.cpp
   ipc/CoreIpcClient.h
   validators/AliasValidator.cpp
@@ -154,12 +149,10 @@ target_link_libraries(${target}
     Qt6::Network
 )
 
-if(APPLE)
-  target_link_libraries(${target} PRIVATE actualcontrol_panel)
-  add_dependencies(${target} actualcontrol_panel_header)
-  set_source_files_properties(ActualControlPanel.mm OSXScreenUnlockPassword.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-  find_library(OPEN_DIRECTORY_LIBRARY OpenDirectory)
-  find_library(SECURITY_LIBRARY Security)
-  find_library(SYSTEM_CONFIGURATION_LIBRARY SystemConfiguration)
-  target_link_libraries(${target} PRIVATE ${OPEN_DIRECTORY_LIBRARY} ${SECURITY_LIBRARY} ${SYSTEM_CONFIGURATION_LIBRARY})
-endif()
+target_link_libraries(${target} PRIVATE actualcontrol_panel)
+add_dependencies(${target} actualcontrol_panel_header)
+set_source_files_properties(ActualControlPanel.mm OSXScreenUnlockPassword.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+find_library(OPEN_DIRECTORY_LIBRARY OpenDirectory)
+find_library(SECURITY_LIBRARY Security)
+find_library(SYSTEM_CONFIGURATION_LIBRARY SystemConfiguration)
+target_link_libraries(${target} PRIVATE ${OPEN_DIRECTORY_LIBRARY} ${SECURITY_LIBRARY} ${SYSTEM_CONFIGURATION_LIBRARY})

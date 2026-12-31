@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2026 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/App.h"
@@ -14,7 +15,6 @@
 #include "common/ExitCodes.h"
 #include "common/Settings.h"
 #include "deskflow/DeskflowException.h"
-#include "mt/ThreadException.h"
 
 #include <stdexcept>
 
@@ -47,15 +47,14 @@ void App::run(QThread &coreThread)
 {
   LOG_INFO("starting core");
 
-  // Important: Move the daemon app to the daemon thread before creating any more Qt objects
-  // owned by the daemon app, as they will be created on the daemon thread.
+  // Important: Move the app to the core thread before creating any more Qt objects
+  // owned by the app, as they will be created on that thread.
   moveToThread(&coreThread);
 
   connect(&coreThread, &QThread::started, this, [this, &coreThread]() {
     LOG_DEBUG("core thread started");
 
-#if MAC_OS_X_VERSION_10_7
-    // dock hide only supported on lion :(
+    // no icon in the Dock
     ProcessSerialNumber psn = {0, kCurrentProcess};
 
 #pragma GCC diagnostic push
@@ -64,7 +63,6 @@ void App::run(QThread &coreThread)
 #pragma GCC diagnostic pop
 
     TransformProcessType(&psn, kProcessTransformToBackgroundApplication);
-#endif
 
     // install application in to arch
     appUtil().adoptApp(this);
@@ -159,12 +157,4 @@ void App::quit() const
 {
   LOG_INFO("quitting");
   getEvents()->addEvent(Event(EventTypes::Quit));
-}
-
-void App::runEventsLoop(const void *)
-{
-  int exitCode = m_events->loop();
-  if (exitCode != s_exitSuccess) {
-    throw ThreadExitException(new LoopErrorCode(exitCode));
-  }
 }

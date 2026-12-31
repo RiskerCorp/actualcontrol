@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -65,58 +66,6 @@ protected:
 private:
   int m_major;
   int m_minor;
-};
-
-//! Client already connected exception
-/*!
-Thrown when a client attempting to connect is using the same name as
-a client that is already connected.
-*/
-class DuplicateClientException : public DeskflowException
-{
-public:
-  explicit DuplicateClientException(const std::string &name);
-  ~DuplicateClientException() throw() override = default;
-
-  //! @name accessors
-  //@{
-
-  //! Get client's name
-  virtual const std::string &getName() const noexcept;
-
-  //@}
-
-protected:
-  QString getWhat() const throw() override;
-
-private:
-  std::string m_name;
-};
-
-//! Client not in map exception
-/*!
-Thrown when a client attempting to connect is using a name that is
-unknown to the server.
-*/
-class UnknownClientException : public DeskflowException
-{
-public:
-  explicit UnknownClientException(const std::string &name);
-  ~UnknownClientException() throw() override = default;
-
-  //! @name accessors
-  //@{
-
-  //! Get the client's name
-  virtual const std::string &getName() const noexcept;
-
-  //@}
-
-protected:
-  QString getWhat() const throw() override;
-
-private:
-  std::string m_name;
 };
 
 //! Generic exit eception

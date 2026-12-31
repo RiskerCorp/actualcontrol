@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -165,38 +166,4 @@ class ArchNetworkNameUnavailableException : public ArchNetworkNameException
 class ArchNetworkNameUnsupportedException : public ArchNetworkNameException
 {
   using ArchNetworkNameException::ArchNetworkNameException;
-};
-
-//! Generic daemon exception
-/*!
-Exceptions derived from this class are used by the daemon
-library to indicate various errors.
-*/
-class ArchDaemonException : public std::runtime_error
-{
-  using std::runtime_error::runtime_error;
-};
-
-//! Could not daemonize
-class ArchDaemonFailedException : public ArchDaemonException
-{
-  using ArchDaemonException::ArchDaemonException;
-};
-
-//! Could not install daemon
-class ArchDaemonInstallException : public ArchDaemonException
-{
-  using ArchDaemonException::ArchDaemonException;
-};
-
-//! Could not uninstall daemon
-class ArchDaemonUninstallFailedException : public ArchDaemonException
-{
-  using ArchDaemonException::ArchDaemonException;
-};
-
-//! Attempted to uninstall a daemon that was not installed
-class ArchDaemonUninstallNotInstalledException : public ArchDaemonFailedException
-{
-  using ArchDaemonFailedException::ArchDaemonFailedException;
 };

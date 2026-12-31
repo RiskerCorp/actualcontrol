@@ -4,13 +4,13 @@
  * SPDX-FileCopyrightText: (C) 2024 - 2025 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
 
 #include "common/Enums.h"
 #include "common/Settings.h"
-#include "gui/FileTail.h"
 #include "gui/config/ServerConfig.h"
 
 #include <QMutex>
@@ -22,13 +22,11 @@ namespace deskflow::gui {
 
 namespace ipc {
 class CoreIpcClient;
-class DaemonIpcClient;
 } // namespace ipc
 
 class CoreProcess : public QObject
 {
   using ConnectionState = deskflow::core::ConnectionState;
-  using ProcessMode = Settings::ProcessMode;
   using ProcessState = deskflow::core::ProcessState;
   Q_OBJECT
 
@@ -41,8 +39,8 @@ public:
 
   explicit CoreProcess(const ServerConfig &serverConfig);
 
-  void start(std::optional<ProcessMode> processMode = std::nullopt);
-  void stop(std::optional<ProcessMode> processMode = std::nullopt);
+  void start();
+  void stop();
   void restart();
   /**
    * Applies changed options (and the server's arrangement) to the running
@@ -55,9 +53,6 @@ public:
   //! Answer touchIdRequested(): the menu bar icon is not shown
   void sendTouchIdNotShown(const QString &nonce);
   void cleanup();
-  void applyLogLevel();
-  void clearSettings();
-  void retryDaemon();
 
   // getters
   Settings::CoreMode mode() const
@@ -97,7 +92,6 @@ Q_SIGNALS:
   void connectionStateChanged(deskflow::core::ConnectionState state);
   void processStateChanged(deskflow::core::ProcessState state);
   void secureSocket(bool enabled);
-  void daemonIpcClientConnectionFailed();
   void connectedClientsChanged(const QStringList &clients);
   void securityLevelChanged(QString securityLevel);
   void unrecognisedClient(const QString &clientName);
@@ -116,23 +110,17 @@ private Q_SLOTS:
   void onProcessReadyReadStandardOutput();
   void onProcessReadyReadStandardError();
   void onCoreIpcMessageReceived(const QString &command, const QString &args);
-  void daemonIpcClientConnected();
 
 private:
   void startForegroundProcess(const QStringList &args);
-  void startProcessFromDaemon();
   void stopForegroundProcess();
-  void stopProcessFromDaemon();
   QPair<bool, QString> persistServerConfig() const;
   void setConnectionState(ConnectionState state);
   void setProcessState(ProcessState state);
-  bool checkSecureSocket(const QString &line);
   void handleLogLines(const QString &text);
   QString correctedAddress(const QString &address) const;
-  void setupDaemonLogTail(const QString &logPath);
   void checkExistingProcess();
   static QString makeQuotedArgs(const QString &app, const QStringList &args);
-  static QString processModeToString(const Settings::ProcessMode mode);
   static QString processStateToString(const CoreProcess::ProcessState state);
   static QString wrapIpv6(const QString &address);
 
@@ -143,11 +131,8 @@ private:
   Settings::CoreMode m_mode = Settings::CoreMode::None;
   QMutex m_processMutex;
   QString m_secureSocketVersion;
-  std::optional<ProcessMode> m_lastProcessMode = std::nullopt;
   QTimer m_retryTimer;
   deskflow::gui::ipc::CoreIpcClient *m_coreIpcClient = nullptr;
-  deskflow::gui::ipc::DaemonIpcClient *m_daemonIpcClient = nullptr;
-  FileTail *m_daemonFileTail = nullptr;
   QProcess *m_process = nullptr;
   QString m_appPath;
 };

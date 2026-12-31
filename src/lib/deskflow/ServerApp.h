@@ -54,7 +54,6 @@ public:
   //
 
   void parseArgs() override;
-  const char *daemonName() const override;
   void loadConfig() override;
   bool loadConfig(const QString &filename) override;
   deskflow::Computer *createComputer() override;
@@ -79,7 +78,6 @@ public:
   void closeServerComputer(deskflow::Computer *computer);
   void cleanupServer();
   bool initServer();
-  void retryHandler();
   deskflow::Computer *openServerComputer();
   PrimaryClient *openPrimaryClient(const std::string &name, deskflow::Computer *computer);
   void handleSuspend();

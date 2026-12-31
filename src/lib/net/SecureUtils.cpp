@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2021 Barrier Contributors
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "SecureUtils.h"
@@ -124,11 +125,7 @@ void generatePemSelfSignedCert(const QString &path, int keyLength, const QString
   const QFile file(path);
   const std::filesystem::path fsPath = file.filesystemFileName();
 
-#if defined(Q_OS_WIN)
-  auto fp = _wfopen(fsPath.native().c_str(), L"w");
-#else
   auto fp = std::fopen(fsPath.native().c_str(), "w");
-#endif
 
   if (!fp) {
     throw std::runtime_error("could not open certificate output path");

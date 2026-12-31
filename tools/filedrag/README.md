@@ -1,6 +1,7 @@
 <!-- SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux -->
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md. -->
+<!-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md. -->
 
 # File drag and drop: developer tools
 
@@ -57,9 +58,3 @@ Accessibility permission.
 | `frontwatch` | log frontmost-app changes (focus must stay with the drop target) |
 | `allwins`, `winid` | list windows / find a Finder window id (for `screencapture -l`) |
 | `moveto`, `btnstate`, `closewin`, `axcheck` | move the cursor, print button state, close a Finder window, check permissions |
-
-## Spikes (`spikes/`)
-
-The two throwaway experiments that validated the approach before the feature
-was built: `receiver` (file-promise drag from injected events) and `source`
-(detect a Finder file drag and cancel it). Results are in the design doc.

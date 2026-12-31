@@ -82,7 +82,6 @@ public:
   bool wait(ArchThread, double timeout) override;
   bool isSameThread(ArchThread, ArchThread) override;
   bool isExitedThread(ArchThread) override;
-  void *getResultOfThread(ArchThread) override;
   ThreadID getIDOfThread(ArchThread) override;
   void setSignalHandler(ThreadSignal, SignalFunc, void *) override;
   void raiseSignal(ThreadSignal) override;

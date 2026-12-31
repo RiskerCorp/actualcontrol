@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -28,14 +29,6 @@ public:
   */
   static bool isUTF8(const std::string &);
 
-  //! Convert from UTF-8 to UCS-2 encoding
-  /*!
-  Convert from UTF-8 to UCS-2.  If errors is not nullptr then *errors
-  is set to true iff any character could not be encoded in UCS-2.
-  Decoding errors do not set *errors.
-  */
-  static std::string UTF8ToUCS2(const std::string &, bool *errors = nullptr);
-
   //! Convert from UTF-8 to UTF-16 encoding
   /*!
   Convert from UTF-8 to UTF-16.  If errors is not nullptr then *errors
@@ -43,13 +36,6 @@ public:
   Decoding errors do not set *errors.
   */
   static std::string UTF8ToUTF16(const std::string &, bool *errors = nullptr);
-
-  //! Convert from UCS-2 to UTF-8
-  /*!
-  Convert from UCS-2 to UTF-8.  If errors is not nullptr then *errors is
-  set to true iff any character could not be decoded.
-  */
-  static std::string UCS2ToUTF8(const std::string_view &, bool *errors = nullptr);
 
   //! Convert from UTF-16 to UTF-8
   /*!
@@ -62,7 +48,6 @@ public:
 
 private:
   // internal conversion to UTF8
-  static std::string doUCS2ToUTF8(const uint8_t *src, uint32_t n, bool *errors);
   static std::string doUTF16ToUTF8(const uint8_t *src, uint32_t n, bool *errors);
 
   // convert characters to/from UTF8

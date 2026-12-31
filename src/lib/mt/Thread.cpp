@@ -3,15 +3,16 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "mt/Thread.h"
 
 #include "arch/Arch.h"
+#include "arch/ArchException.h"
 #include "base/IJob.h"
 #include "base/Log.h"
 #include "mt/MTException.h"
-#include "mt/ThreadException.h"
 #include <exception>
 
 //
@@ -55,19 +56,9 @@ Thread &Thread::operator=(const Thread &thread)
   return *this;
 }
 
-[[noreturn]] void Thread::exit(void *result)
-{
-  throw ThreadExitException(result);
-}
-
 void Thread::cancel()
 {
   ARCH->cancelThread(m_thread);
-}
-
-void Thread::setPriority(int n)
-{
-  ARCH->setPriorityOfThread(m_thread, n);
 }
 
 void Thread::unblockPollSocket()
@@ -90,19 +81,6 @@ bool Thread::wait(double timeout) const
   return ARCH->wait(m_thread, timeout);
 }
 
-void *Thread::getResult() const
-{
-  if (wait())
-    return ARCH->getResultOfThread(m_thread);
-  else
-    return nullptr;
-}
-
-IArchMultithread::ThreadID Thread::getID() const
-{
-  return ARCH->getIDOfThread(m_thread);
-}
-
 bool Thread::operator==(const Thread &thread) const
 {
   return ARCH->isSameThread(m_thread, thread.m_thread);
@@ -122,7 +100,6 @@ void *Thread::threadFunc(void *vjob)
   auto *job = static_cast<IJob *>(vjob);
 
   // run job
-  void *result = nullptr;
   try {
     // go
     LOG_VERBOSE("thread 0x%08x entry", id);
@@ -133,10 +110,6 @@ void *Thread::threadFunc(void *vjob)
     LOG_VERBOSE("caught cancel on thread 0x%08x", id);
     delete job;
     throw;
-  } catch (ThreadExitException &e) {
-    // client called exit()
-    result = e.m_result;
-    LOG_VERBOSE("caught exit on thread 0x%08x, result %p", id, result);
   } catch (BaseException &e) {
     LOG_ERR("exception on thread 0x%08x: %s", id, e.what());
     delete job;
@@ -154,6 +127,5 @@ void *Thread::threadFunc(void *vjob)
   // done with job
   delete job;
 
-  // return exit result
-  return result;
+  return nullptr;
 }

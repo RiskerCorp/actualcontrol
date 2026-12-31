@@ -35,9 +35,7 @@
 #include <algorithm>
 #include <utility>
 
-#ifdef Q_OS_MACOS
 #include "platform/OSXScreenUnlock.h"
-#endif
 
 using namespace deskflow::gui;
 
@@ -149,16 +147,6 @@ void MainWindow::updateModeControlLabels()
     ui->btnToggleCore->setText(startText);
     ui->btnToggleCore->setIcon(startIcon);
   }
-}
-
-void MainWindow::serverConnectionConfigureClient(const QString &clientName)
-{
-  m_serverConfigDialogVisible = true;
-  ServerConfigDialog dialog(this, m_serverConfig);
-  if (dialog.addClient(clientName) && dialog.exec() == QDialog::Accepted) {
-    m_coreProcess.restart();
-  }
-  m_serverConfigDialogVisible = false;
 }
 
 void MainWindow::showConfigureServer(const QString &message)
@@ -483,13 +471,11 @@ void MainWindow::continueConnectRequest(actualcontrol::remote::Request *request)
   });
 
   if (ask == Ask::Code) {
-#ifdef Q_OS_MACOS
     // nothing of ours shows over the lock screen
     if (deskflow::screenunlock::osx::isScreenLocked()) {
       request->reply(false, tr("Unlock it first: it has to show a code"));
       return;
     }
-#endif
     if (const auto code = request->askCode(); !code.isEmpty()) {
       m_codeRequest = request;
       m_panel->showCode(code, name);

@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/ServerApp.h"
@@ -13,11 +14,9 @@
 #include "base/IEventQueue.h"
 #include "base/Log.h"
 #include "common/ExitCodes.h"
-#include "common/PlatformInfo.h"
 #include "common/Settings.h"
 #include "deskflow/App.h"
 #include "deskflow/Computer.h"
-#include "deskflow/DisplayException.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "net/SocketException.h"
@@ -231,52 +230,6 @@ void ServerApp::cleanupServer()
   assert(m_serverState == Uninitialized);
 }
 
-void ServerApp::retryHandler()
-{
-  // discard old timer
-  assert(m_timer != nullptr);
-  stopRetryTimer();
-
-  // try initializing/starting the server again
-  switch (m_serverState) {
-    using enum ServerState;
-  case Uninitialized:
-  case Initialized:
-  case Started:
-    assert(0 && "bad internal server state");
-    break;
-
-  case Initializing:
-    LOG_VERBOSE("retry server initialization");
-    m_serverState = Uninitialized;
-    if (!initServer()) {
-      getEvents()->addEvent(Event(EventTypes::Quit));
-    }
-    break;
-
-  case InitializingToStart:
-    LOG_VERBOSE("retry server initialization");
-    m_serverState = Uninitialized;
-    if (!initServer()) {
-      getEvents()->addEvent(Event(EventTypes::Quit));
-    } else if (m_serverState == Initialized) {
-      LOG_VERBOSE("starting server");
-      if (!startServer()) {
-        getEvents()->addEvent(Event(EventTypes::Quit));
-      }
-    }
-    break;
-
-  case Starting:
-    LOG_VERBOSE("retry starting server");
-    m_serverState = Initialized;
-    if (!startServer()) {
-      getEvents()->addEvent(Event(EventTypes::Quit));
-    }
-    break;
-  }
-}
-
 bool ServerApp::initServer()
 {
   using enum ServerState;
@@ -295,23 +248,12 @@ bool ServerApp::initServer()
     m_primaryClient = primaryClient;
     m_serverState = Initialized;
     return true;
-  } catch (X11DisplayUnavailableException &e) {
-    LOG_WARN("primary computer unavailable: %s", e.what());
-    closePrimaryClient(primaryClient);
-    closeServerComputer(serverComputer);
-  } catch (DisplayOpenFailureException &e) {
-    LOG_CRIT("failed to start server: %s", e.what());
-    closePrimaryClient(primaryClient);
-    closeServerComputer(serverComputer);
-    return false;
   } catch (BaseException &e) {
     LOG_CRIT("failed to start server: %s", e.what());
     closePrimaryClient(primaryClient);
     closeServerComputer(serverComputer);
     return false;
   }
-
-  return false;
 }
 
 deskflow::Computer *ServerApp::openServerComputer()
@@ -457,8 +399,6 @@ NetworkAddress ServerApp::getAddress(const NetworkAddress &address) const
 
 int ServerApp::mainLoop()
 {
-  // create socket multiplexer.  this must happen after daemonization
-  // on unix because threads evaporate across a fork().
   setSocketMultiplexer(std::make_unique<SocketMultiplexer>());
 
   // if configuration has no computers then add this system
@@ -551,13 +491,6 @@ int ServerApp::start()
 {
   initApp();
   return mainLoop();
-}
-
-const char *ServerApp::daemonName() const
-{
-  if (deskflow::platform::isWindows())
-    return "Deskflow Server";
-  return "deskflow-server";
 }
 
 void ServerApp::startNode()

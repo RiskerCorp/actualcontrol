@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2024 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -20,14 +21,8 @@ void messageHandler(QtMsgType type, const QMessageLogContext &context, const QSt
 
 void raiseCriticalDialog();
 
-
 void showFirstConnectedMessage(QWidget *parent);
 
 void showCloseReminder(QWidget *parent);
-
-bool showNewClientPrompt(QWidget *parent, const QString &clientName);
-
-
-bool showDaemonOffline(QWidget *parent);
 
 } // namespace deskflow::gui::messages

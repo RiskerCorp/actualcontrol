@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -29,7 +30,6 @@ class ServerConfigDialog : public QDialog
 public:
   ServerConfigDialog(QWidget *parent, ServerConfig &config);
   ~ServerConfigDialog() override;
-  bool addClient(const QString &clientName);
   void message(const QString &message)
   {
     m_message = message;
@@ -37,8 +37,6 @@ public:
 
 protected:
   void onComputerRemoved();
-  void addClient();
-  bool addComputer(const QString &clientName, bool doSilent);
 
   void addHotkey();
   void editHotkey();
@@ -58,7 +56,6 @@ protected:
 
   void toggleDefaultLockToComputerState(bool state);
   void toggleLockToComputer(bool disabled);
-  void toggleWin32Foreground(bool enabled);
 
   void toggleClipboard(bool enabled);
   void setClipboardLimit(int limit);
@@ -125,7 +122,6 @@ private:
   bool m_enableSwitchDelay;
   bool m_enableSwitchDoubleTap;
   bool m_originalServerConfigIsExternal;
-  bool m_win32keepForeground;
   bool m_disableLockToComputer;
   bool m_defaultLockToComputerState;
   QString m_originalServerConfigUsesExternalFile;

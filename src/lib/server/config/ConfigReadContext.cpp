@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // ConfigReadContext: the lines, words and intervals of a configuration file
@@ -69,11 +70,6 @@ bool ConfigReadContext::readLine(std::string &line)
 uint32_t ConfigReadContext::getLineNumber() const
 {
   return m_line;
-}
-
-bool ConfigReadContext::operator!() const
-{
-  return !m_stream;
 }
 
 Config::Interval ConfigReadContext::parseInterval(const ArgList &args) const
@@ -255,22 +251,6 @@ IPlatformComputer::ButtonInfo ConfigReadContext::parseMouse(const std::string &m
   }
 
   return IPlatformComputer::ButtonInfo{button, mask};
-}
-
-KeyModifierMask ConfigReadContext::parseModifier(const std::string &modifiers) const
-{
-  std::string s = modifiers;
-
-  KeyModifierMask mask;
-  if (!deskflow::KeyMap::parseModifiers(s, mask)) {
-    throw ServerConfigReadException(*this, "unable to parse modifiers");
-  }
-
-  if (mask == 0) {
-    throw ServerConfigReadException(*this, "no modifiers specified");
-  }
-
-  return mask;
 }
 
 std::string ConfigReadContext::concatArgs(const ArgList &args)

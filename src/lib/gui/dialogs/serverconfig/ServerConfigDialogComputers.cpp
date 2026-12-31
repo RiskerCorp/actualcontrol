@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // ServerConfigDialog: the computers and where they are
@@ -140,33 +141,8 @@ void ServerConfigDialog::removeSelectedComputer()
   onComputerRemoved();
 }
 
-bool ServerConfigDialog::addClient(const QString &clientName)
-{
-  return addComputer(clientName, true);
-}
-
-void ServerConfigDialog::addClient()
-{
-  addComputer("", false);
-}
-
 void ServerConfigDialog::onComputerRemoved()
 {
   ui->lblNewComputer->setEnabled(true);
   setButtonBoxEnabledButtons();
-}
-
-bool ServerConfigDialog::addComputer(const QString &clientName, bool doSilent)
-{
-  bool isAccepted = false;
-  Computer newComputer(clientName);
-
-  if (ComputerSettingsDialog dlg(this, &newComputer, &model().m_computers);
-      doSilent || dlg.exec() == QDialog::Accepted) {
-    model().addComputer(newComputer);
-    isAccepted = true;
-  }
-
-  ui->lblNewComputer->setEnabled(!model().isFull());
-  return isAccepted;
 }

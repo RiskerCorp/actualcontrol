@@ -297,15 +297,15 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <source>XTest for Xinerama</source>
-        <translation type="unfinished">XTest для Xinerama</translation>
+        <translation type="obsolete">XTest для Xinerama</translation>
     </message>
     <message>
         <source>X11 computers Only, When enabled the client will not give focus to its focused window as soon as the client is switched to. This can help prevent unwanted focus stealing with some X11 setups.</source>
-        <translation type="unfinished">Только для систем X11: если эта функция включена, клиент не будет автоматически передавать фокус своему активному окну сразу после переключения на этот клиент. Это помогает предотвратить нежелательный перехват фокуса в некоторых конфигурациях X11.</translation>
+        <translation type="obsolete">Только для систем X11: если эта функция включена, клиент не будет автоматически передавать фокус своему активному окну сразу после переключения на этот клиент. Это помогает предотвратить нежелательный перехват фокуса в некоторых конфигурациях X11.</translation>
     </message>
     <message>
         <source>Weaken X11 Focus</source>
-        <translation type="unfinished">Ослабить фокус X11</translation>
+        <translation type="obsolete">Ослабить фокус X11</translation>
     </message>
     <message>
         <source>Aliases</source>
@@ -725,7 +725,7 @@ A bound IP is now invalid, you may need to restart the server.</source>
     </message>
     <message>
         <source>&amp;Minimize to tray</source>
-        <translation>&amp;Свернуть в трей</translation>
+        <translation type="vanished">&amp;Свернуть в трей</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
@@ -734,7 +734,7 @@ A bound IP is now invalid, you may need to restart the server.</source>
     <message>
         <source>&amp;Open %1</source>
         <extracomment>%1 will be the replaced with the appname</extracomment>
-        <translation>&amp;Открыть %1</translation>
+        <translation type="vanished">&amp;Открыть %1</translation>
     </message>
     <message>
         <source>&amp;Preferences</source>
@@ -766,7 +766,7 @@ A bound IP is now invalid, you may need to restart the server.</source>
     <message>
         <source>Ctrl+Q</source>
         <extracomment>Quit shortcut</extracomment>
-        <translation>Ctrl+Q</translation>
+        <translation type="vanished">Ctrl+Q</translation>
     </message>
     <message>
         <source>The name you have chosen is invalid.
@@ -879,7 +879,7 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>&lt;p&gt;On Linux systems using GNOME 3, the notification area might be disabled. You may need to &lt;a href=&quot;%1&quot;&gt;enable an extension&lt;/a&gt; to see the %2 tray icon.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;В системах Linux с GNOME 3 область уведомлений может быть отключена. Возможно, потребуется &lt;a href=&quot;%1&quot;&gt;включить расширение&lt;/a&gt;, чтобы видеть иконку %2.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;В системах Linux с GNOME 3 область уведомлений может быть отключена. Возможно, потребуется &lt;a href=&quot;%1&quot;&gt;включить расширение&lt;/a&gt;, чтобы видеть иконку %2.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>%1 Server</source>
@@ -915,23 +915,19 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>%1 - New Client</source>
-        <translation>%1 - Новый клиент</translation>
-    </message>
-    <message>
-        <source>A new client called &apos;%1&apos; has been accepted. You&apos;ll need to add it to your server&apos;s computer layout.</source>
-        <translation type="unfinished"></translation>
+        <translation type="vanished">%1 - Новый клиент</translation>
     </message>
     <message>
         <source>Ignore</source>
-        <translation>Игнорировать</translation>
+        <translation type="vanished">Игнорировать</translation>
     </message>
     <message>
         <source>Add client</source>
-        <translation>Добавить клиента</translation>
+        <translation type="vanished">Добавить клиента</translation>
     </message>
     <message>
         <source>A new client called &apos;%1&apos; wants to connect</source>
-        <translation>Новый клиент &apos;%1&apos; хочет подключиться</translation>
+        <translation type="vanished">Новый клиент &apos;%1&apos; хочет подключиться</translation>
     </message>
     <message>
         <source>No thanks</source>
@@ -947,19 +943,19 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>Background service offline</source>
-        <translation>Фоновая служба отключена</translation>
+        <translation type="vanished">Фоновая служба отключена</translation>
     </message>
     <message>
         <source>Retry</source>
-        <translation>Повторить</translation>
+        <translation type="vanished">Повторить</translation>
     </message>
     <message>
         <source>Disable</source>
-        <translation>Отключить</translation>
+        <translation type="vanished">Отключить</translation>
     </message>
     <message>
         <source>&lt;p&gt;There was a problem finding the %1 background service (daemon).&lt;/p&gt;&lt;p&gt;The background service makes %1 work with UAC prompts and the login screen.&lt;/p&gt;&lt;p&gt;If don&apos;t want to use the background service and intentionally stopped it, you can prevent it&apos;s use by disabling this feature.&lt;/p&gt;&lt;p&gt;If you did not stop the background service intentionally, there may be a problem with it. Please retry or try restarting the %1 service from the Windows services program.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;Возникла проблема с поиском фоновой службы (демона) %1.&lt;/p&gt;&lt;p&gt;Эта служба позволяет %1 работать с запросами UAC и на экране входа.&lt;/p&gt;&lt;p&gt;Если вы не хотите использовать службу, вы можете отключить эту функцию.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;Возникла проблема с поиском фоновой службы (демона) %1.&lt;/p&gt;&lt;p&gt;Эта служба позволяет %1 работать с запросами UAC и на экране входа.&lt;/p&gt;&lt;p&gt;Если вы не хотите использовать службу, вы можете отключить эту функцию.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>failed to read key from certificate file: %1</source>
@@ -1108,7 +1104,7 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>Don&apos;t take &amp;foreground window (Windows only)</source>
-        <translation>Не захватывать &amp;переднее окно (только для Windows)</translation>
+        <translation type="vanished">Не захватывать &amp;переднее окно (только для Windows)</translation>
     </message>
     <message>
         <source>Enable clipboard sharing</source>
@@ -1298,11 +1294,11 @@ Enabling this setting will disable the server config GUI.</source>
     </message>
     <message>
         <source>Use background service (daemon)</source>
-        <translation>Использовать фоновую службу (демон)</translation>
+        <translation type="vanished">Использовать фоновую службу (демон)</translation>
     </message>
     <message>
         <source>Always run as system (work at login screen and UAC)</source>
-        <translation>Всегда запускать от имени системы (работает на экране входа и UAC)</translation>
+        <translation type="vanished">Всегда запускать от имени системы (работает на экране входа и UAC)</translation>
     </message>
     <message>
         <source>Language</source>

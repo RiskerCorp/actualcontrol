@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -34,7 +35,6 @@ public:
   //
 
   void parseArgs() override;
-  const char *daemonName() const override;
   void loadConfig() override
   {
     // do nothing

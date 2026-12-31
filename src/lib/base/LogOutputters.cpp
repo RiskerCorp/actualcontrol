@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "base/LogOutputters.h"
@@ -16,25 +17,6 @@
 #include <QTextStream>
 
 constexpr auto s_logFileSizeLimit = 1024 * 1024; //!< Max Log size before rotating (1Mb)
-
-//
-// StopLogOutputter
-//
-
-void StopLogOutputter::open(const QString &)
-{
-  // do nothing
-}
-
-void StopLogOutputter::close()
-{
-  // do nothing
-}
-
-bool StopLogOutputter::write(LogLevel::Level, const QString &)
-{
-  return false;
-}
 
 //
 // ConsoleLogOutputter
@@ -59,57 +41,6 @@ bool ConsoleLogOutputter::write(LogLevel::Level level, const QString &msg)
     std::cout << qPrintable(msg) << std::endl;
   std::cout.flush();
   return true;
-}
-
-void ConsoleLogOutputter::flush() const
-{
-  // do nothing
-}
-
-//
-// SystemLogOutputter
-//
-
-void SystemLogOutputter::open(const QString &title)
-{
-  ARCH->openLog(title);
-}
-
-void SystemLogOutputter::close()
-{
-  ARCH->closeLog();
-}
-
-bool SystemLogOutputter::write(LogLevel::Level level, const QString &msg)
-{
-  ARCH->writeLog(level, msg);
-  return true;
-}
-
-//
-// SystemLogger
-//
-
-SystemLogger::SystemLogger(const QString &title, bool blockConsole)
-{
-  // redirect log messages
-  if (blockConsole) {
-    m_stop = new StopLogOutputter; // NOSONAR - Adopted by `Log`
-    CLOG->insert(m_stop);
-  }
-  m_syslog = new SystemLogOutputter; // NOSONAR - Adopted by `Log`
-  m_syslog->open(title);
-  CLOG->insert(m_syslog);
-}
-
-SystemLogger::~SystemLogger()
-{
-  CLOG->remove(m_syslog);
-  delete m_syslog;
-  if (m_stop != nullptr) {
-    CLOG->remove(m_stop);
-    delete m_stop;
-  }
 }
 
 //

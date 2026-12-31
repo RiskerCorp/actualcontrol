@@ -6,9 +6,10 @@
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
-// MainWindow: menus, the menu bar icon, help, and showing and hiding the window
+// MainWindow: menus, help, and showing and hiding the window
 
 #include "MainWindow.h"
 #include "ui_MainWindow.h"
@@ -18,7 +19,6 @@
 #include "dialogs/AboutDialog.h"
 #include "dialogs/HelpDialog.h"
 
-#include "common/PlatformInfo.h"
 #include "common/Settings.h"
 #include "common/UrlConstants.h"
 #include "common/VersionInfo.h"
@@ -41,7 +41,6 @@ void MainWindow::restoreWindow()
     move(windowGeometry.topLeft());
   }
   windowGeometry = geometry();
-  m_expandedSize = geometry().size();
 
   if (!totalGeometry.contains(windowGeometry)) {
     QRect screenGeometry = QGuiApplication::primaryScreen()->geometry();
@@ -49,16 +48,6 @@ void MainWindow::restoreWindow()
   }
 
   setFixedSize(size());
-}
-
-void MainWindow::trayIconActivated(QSystemTrayIcon::ActivationReason reason)
-{
-  // a plain click is a Trigger; clicks that do not come from the mouse
-  // (accessibility, scripting) are Unknown
-  if (reason == QSystemTrayIcon::Context || reason == QSystemTrayIcon::MiddleClick)
-    return;
-  qDebug() << "menu bar icon clicked, toggling the panel";
-  m_panel->toggle();
 }
 
 void MainWindow::openAboutDialog()
@@ -86,50 +75,6 @@ void MainWindow::createMenuBar()
   menuBar->addMenu(m_menuHelp);
 
   setMenuBar(menuBar);
-}
-
-void MainWindow::setupTrayIcon()
-{
-  // no menu: clicking the menu bar icon opens the panel (trayIconActivated).
-  // On macOS the panel has its own menu bar icon (ActualControlPanel::installStatusItem).
-  if (deskflow::platform::isMac())
-    return;
-  setTrayIcon();
-  m_trayIcon->show();
-}
-
-void MainWindow::setTrayIcon()
-{
-  static const auto fallbackPath = QStringLiteral(":/icons/%1-%2/apps/64/%3");
-
-  QString themeIcon = kRevFqdnName;
-  // macOS: the panel draws its own menu bar icon
-  if (deskflow::platform::isMac())
-    return;
-  if (!Settings::value(Settings::Gui::SymbolicTrayIcon).toBool()) {
-    if (deskflow::platform::isMac())
-      m_trayIcon->setIcon(QIcon::fromTheme(themeIcon));
-    else
-      m_trayIcon->setIcon(QIcon(fallbackPath.arg(kAppId, QStringLiteral("dark"), themeIcon)));
-    return;
-  }
-
-  themeIcon.append(QStringLiteral("-symbolic"));
-
-  if (deskflow::platform::isWindows()) {
-    QSettings settings(
-        QStringLiteral("HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize"),
-        QSettings::NativeFormat
-    );
-    const QString theme = settings.value(QStringLiteral("SystemUsesLightTheme"), 1).toBool() ? QStringLiteral("light")
-                                                                                             : QStringLiteral("dark");
-    m_trayIcon->setIcon(QIcon(fallbackPath.arg(kAppId, theme, themeIcon)));
-    return;
-  }
-
-  auto icon = QIcon::fromTheme(themeIcon, QIcon(fallbackPath.arg(kAppId, iconMode(), themeIcon)));
-  icon.setIsMask(true);
-  m_trayIcon->setIcon(icon);
 }
 
 bool MainWindow::maybeHideToTray()
@@ -181,13 +126,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
 
 void MainWindow::hide()
 {
-#ifdef Q_OS_MACOS
   macOSNativeHide();
-#else
-  QMainWindow::hide();
-#endif
-  m_actionRestore->setVisible(true);
-  m_actionMinimize->setVisible(false);
 }
 
 void MainWindow::changeEvent(QEvent *e)
@@ -197,7 +136,6 @@ void MainWindow::changeEvent(QEvent *e)
     updateIconTheme();
     updateConfigureButtons();
     setWindowIcon(QIcon::fromTheme(kRevFqdnName));
-    setTrayIcon();
   } else if (e->type() == QEvent::LanguageChange) {
     ui->retranslateUi(this);
     updateConfigureButtons();
@@ -232,14 +170,10 @@ void MainWindow::showAndActivate()
     return;
   }
   const auto wasVisible = isVisible();
-#ifdef Q_OS_MACOS
   forceAppActive();
-#endif
   showNormal();
   raise();
   activateWindow();
-  m_actionRestore->setVisible(false);
-  m_actionMinimize->setVisible(true);
   if (!wasVisible)
     restoreWindow();
 }
@@ -247,17 +181,8 @@ void MainWindow::showAndActivate()
 void MainWindow::setHelpFilePath()
 {
   const QString appPath = QCoreApplication::applicationDirPath();
-  auto buildPath = QString("%1/../docs/HelpMain.md").arg(appPath);
-  auto installPath = QString("%1/../share/doc/%2/HelpMain.md").arg(appPath, kAppId);
-  if (deskflow::platform::isMac()) {
-    installPath = QString("%1/../Resources/docs/HelpMain.md").arg(appPath);
-    buildPath = QString("%1/../../../../docs/HelpMain.md").arg(appPath);
-  } else if (deskflow::platform::isWindows()) {
-    installPath = QString("%1/docs/HelpMain.md").arg(appPath);
-  }
-
-  buildPath = QDir::cleanPath(buildPath);
-  installPath = QDir::cleanPath(installPath);
+  const auto installPath = QDir::cleanPath(QString("%1/../Resources/docs/Configuration.md").arg(appPath));
+  const auto buildPath = QDir::cleanPath(QString("%1/../../../../docs/Configuration.md").arg(appPath));
 
   if (QFile::exists(installPath))
     m_helpPath = QUrl::fromLocalFile(installPath);

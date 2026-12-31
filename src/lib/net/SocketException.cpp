@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "net/SocketException.h"
@@ -24,16 +25,6 @@ SocketAddressException::SocketAddressException(SocketError error, const std::str
 SocketAddressException::SocketError SocketAddressException::getError() const noexcept
 {
   return m_error;
-}
-
-std::string SocketAddressException::getHostname() const noexcept
-{
-  return m_hostname;
-}
-
-int SocketAddressException::getPort() const noexcept
-{
-  return m_port;
 }
 
 QString SocketAddressException::getWhat() const throw()

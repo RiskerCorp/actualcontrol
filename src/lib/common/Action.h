@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -97,7 +98,6 @@ public:
   bool haveComputers() const;
   void setHaveComputers(bool b);
 
-  bool restartServer() const;
   void setRestartServer(bool b);
 
   bool operator==(const Action &a) const = default;
@@ -138,5 +138,3 @@ private:
 };
 
 using ActionList = QList<Action>;
-
-QTextStream &operator<<(QTextStream &outStream, const Action &action);

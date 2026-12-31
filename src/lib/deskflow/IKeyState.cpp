@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/IKeyState.h"
@@ -82,14 +83,6 @@ bool IKeyState::KeyInfo::contains(const char *computers, const std::string_view 
   return (strstr(computers, match.c_str()) != nullptr);
 }
 
-bool IKeyState::KeyInfo::equal(const KeyInfo *a, const KeyInfo *b)
-{
-  return (
-      a->m_key == b->m_key && a->m_mask == b->m_mask && a->m_button == b->m_button && a->m_count == b->m_count &&
-      a->m_computers == b->m_computers
-  );
-}
-
 std::string IKeyState::KeyInfo::join(const std::set<std::string> &destinations)
 {
   // collect destinations into a string.  names are surrounded by ':'
@@ -109,23 +102,4 @@ std::string IKeyState::KeyInfo::join(const std::set<std::string> &destinations)
     }
   }
   return computers;
-}
-
-void IKeyState::KeyInfo::split(const char *computers, std::set<std::string> &dst)
-{
-  dst.clear();
-  if (isDefault(computers)) {
-    return;
-  }
-  if (computers[0] == '*') {
-    dst.emplace("*");
-    return;
-  }
-
-  const char *i = computers + 1;
-  while (*i != '\0') {
-    const char *j = strchr(i, ':');
-    dst.emplace(i, j - i);
-    i = j + 1;
-  }
 }

@@ -297,15 +297,15 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <source>XTest for Xinerama</source>
-        <translation type="unfinished">Xinerama용 XTest</translation>
+        <translation type="obsolete">Xinerama용 XTest</translation>
     </message>
     <message>
         <source>X11 computers Only, When enabled the client will not give focus to its focused window as soon as the client is switched to. This can help prevent unwanted focus stealing with some X11 setups.</source>
-        <translation type="unfinished">X11 환경에서만 적용됩니다. 이 기능을 활성화하면 클라이언트가 활성화(전환)되는 즉시 해당 창으로 포커스가 이동하지 않습니다. 이를 통해 일부 X11 설정에서 발생할 수 있는 원치 않는 포커스 탈취(focus stealing) 문제를 방지할 수 있습니다.</translation>
+        <translation type="obsolete">X11 환경에서만 적용됩니다. 이 기능을 활성화하면 클라이언트가 활성화(전환)되는 즉시 해당 창으로 포커스가 이동하지 않습니다. 이를 통해 일부 X11 설정에서 발생할 수 있는 원치 않는 포커스 탈취(focus stealing) 문제를 방지할 수 있습니다.</translation>
     </message>
     <message>
         <source>Weaken X11 Focus</source>
-        <translation type="unfinished">X11 포커스 약화</translation>
+        <translation type="obsolete">X11 포커스 약화</translation>
     </message>
     <message>
         <source>Aliases</source>
@@ -725,7 +725,7 @@ A bound IP is now invalid, you may need to restart the server.</source>
     </message>
     <message>
         <source>&amp;Minimize to tray</source>
-        <translation>트레이로 최소화(&amp;M)</translation>
+        <translation type="vanished">트레이로 최소화(&amp;M)</translation>
     </message>
     <message>
         <source>&amp;Quit</source>
@@ -734,7 +734,7 @@ A bound IP is now invalid, you may need to restart the server.</source>
     <message>
         <source>&amp;Open %1</source>
         <extracomment>%1 will be the replaced with the appname</extracomment>
-        <translation>%1 열기(&amp;O)</translation>
+        <translation type="vanished">%1 열기(&amp;O)</translation>
     </message>
     <message>
         <source>&amp;Preferences</source>
@@ -766,7 +766,7 @@ A bound IP is now invalid, you may need to restart the server.</source>
     <message>
         <source>Ctrl+Q</source>
         <extracomment>Quit shortcut</extracomment>
-        <translation>Ctrl+Q</translation>
+        <translation type="vanished">Ctrl+Q</translation>
     </message>
     <message>
         <source>The name you have chosen is invalid.
@@ -879,7 +879,7 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>&lt;p&gt;On Linux systems using GNOME 3, the notification area might be disabled. You may need to &lt;a href=&quot;%1&quot;&gt;enable an extension&lt;/a&gt; to see the %2 tray icon.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;GNOME 3을 사용하는 Linux 시스템에서는 알림 영역이 비활성화되어 있을 수 있습니다. %2 트레이 아이콘을 보려면 &lt;a href=&quot;%1&quot;&gt;확장 기능을 활성화&lt;/a&gt;해야 합니다.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;GNOME 3을 사용하는 Linux 시스템에서는 알림 영역이 비활성화되어 있을 수 있습니다. %2 트레이 아이콘을 보려면 &lt;a href=&quot;%1&quot;&gt;확장 기능을 활성화&lt;/a&gt;해야 합니다.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>%1 Server</source>
@@ -915,23 +915,19 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>%1 - New Client</source>
-        <translation>%1 - 새 클라이언트</translation>
-    </message>
-    <message>
-        <source>A new client called &apos;%1&apos; has been accepted. You&apos;ll need to add it to your server&apos;s computer layout.</source>
-        <translation type="unfinished"></translation>
+        <translation type="vanished">%1 - 새 클라이언트</translation>
     </message>
     <message>
         <source>Ignore</source>
-        <translation>무시</translation>
+        <translation type="vanished">무시</translation>
     </message>
     <message>
         <source>Add client</source>
-        <translation>클라이언트 추가</translation>
+        <translation type="vanished">클라이언트 추가</translation>
     </message>
     <message>
         <source>A new client called &apos;%1&apos; wants to connect</source>
-        <translation>새 클라이언트 &apos;%1&apos;이(가) 연결을 요청합니다</translation>
+        <translation type="vanished">새 클라이언트 &apos;%1&apos;이(가) 연결을 요청합니다</translation>
     </message>
     <message>
         <source>No thanks</source>
@@ -947,19 +943,19 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>Background service offline</source>
-        <translation>백그라운드 서비스 오프라인</translation>
+        <translation type="vanished">백그라운드 서비스 오프라인</translation>
     </message>
     <message>
         <source>Retry</source>
-        <translation>재시도</translation>
+        <translation type="vanished">재시도</translation>
     </message>
     <message>
         <source>Disable</source>
-        <translation>비활성화</translation>
+        <translation type="vanished">비활성화</translation>
     </message>
     <message>
         <source>&lt;p&gt;There was a problem finding the %1 background service (daemon).&lt;/p&gt;&lt;p&gt;The background service makes %1 work with UAC prompts and the login screen.&lt;/p&gt;&lt;p&gt;If don&apos;t want to use the background service and intentionally stopped it, you can prevent it&apos;s use by disabling this feature.&lt;/p&gt;&lt;p&gt;If you did not stop the background service intentionally, there may be a problem with it. Please retry or try restarting the %1 service from the Windows services program.&lt;/p&gt;</source>
-        <translation>&lt;p&gt;%1 백그라운드 서비스(daemon)를 찾는 중 문제가 발생했습니다.&lt;/p&gt;&lt;p&gt;백그라운드 서비스는 %1이(가) UAC 프롬프트 및 로그인 화면에서 동작됩니다.&lt;/p&gt;&lt;p&gt;백그라운드 서비스를 사용하지 않으려고 의도적으로 중지한 경우, 이 기능을 비활성화하여 사용을 막을 수 있습니다.&lt;/p&gt;&lt;p&gt;의도적으로 중지한 것이 아니라면 서비스에 문제가 있을 수 있습니다. 재시도하거나 Windows 서비스 관리 프로그램에서 %1 서비스를 재시작해 보세요.&lt;/p&gt;</translation>
+        <translation type="vanished">&lt;p&gt;%1 백그라운드 서비스(daemon)를 찾는 중 문제가 발생했습니다.&lt;/p&gt;&lt;p&gt;백그라운드 서비스는 %1이(가) UAC 프롬프트 및 로그인 화면에서 동작됩니다.&lt;/p&gt;&lt;p&gt;백그라운드 서비스를 사용하지 않으려고 의도적으로 중지한 경우, 이 기능을 비활성화하여 사용을 막을 수 있습니다.&lt;/p&gt;&lt;p&gt;의도적으로 중지한 것이 아니라면 서비스에 문제가 있을 수 있습니다. 재시도하거나 Windows 서비스 관리 프로그램에서 %1 서비스를 재시작해 보세요.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>failed to read key from certificate file: %1</source>
@@ -1108,7 +1104,7 @@ Additionally, check you are able to %1 the server config file: %2</source>
     </message>
     <message>
         <source>Don&apos;t take &amp;foreground window (Windows only)</source>
-        <translation>전면 창 포커스 유지(&amp;F) (Windows 전용)</translation>
+        <translation type="vanished">전면 창 포커스 유지(&amp;F) (Windows 전용)</translation>
     </message>
     <message>
         <source>Enable clipboard sharing</source>
@@ -1300,11 +1296,11 @@ Enabling this setting will disable the server config GUI.</source>
     </message>
     <message>
         <source>Use background service (daemon)</source>
-        <translation>백그라운드 서비스(daemon) 사용</translation>
+        <translation type="vanished">백그라운드 서비스(daemon) 사용</translation>
     </message>
     <message>
         <source>Always run as system (work at login screen and UAC)</source>
-        <translation>항상 시스템 권한으로 실행(로그인 화면 및 UAC에서 동작)</translation>
+        <translation type="vanished">항상 시스템 권한으로 실행(로그인 화면 및 UAC에서 동작)</translation>
     </message>
     <message>
         <source>Language</source>

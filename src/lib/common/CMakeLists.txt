@@ -3,9 +3,6 @@
 # Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 set(CORE_BINARY "${CMAKE_PROJECT_NAME}-core")
-if(WIN32)
-  string(APPEND CORE_BINARY ".exe")
-endif()
 
 configure_file(Constants.h.in Constants.h @ONLY)
 configure_file(VersionInfo.h.in VersionInfo.h @ONLY)
@@ -28,7 +25,6 @@ add_library(common STATIC
   NetworkProtocol.h
   OrbitSettings.cpp
   OrbitSettings.h
-  PlatformInfo.h
   Settings.h
   Settings.cpp
   QSettingsProxy.cpp

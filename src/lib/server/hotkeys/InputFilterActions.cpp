@@ -26,11 +26,6 @@ InputFilter::LockCursorToComputerAction::LockCursorToComputerAction(IEventQueue 
   // do nothing
 }
 
-InputFilter::LockCursorToComputerAction::Mode InputFilter::LockCursorToComputerAction::getMode() const
-{
-  return m_mode;
-}
-
 InputFilter::Action *InputFilter::LockCursorToComputerAction::clone() const
 {
   return new LockCursorToComputerAction(*this);
@@ -62,11 +57,6 @@ InputFilter::RestartServer::RestartServer(Mode mode) : m_mode(mode)
   // do nothing
 }
 
-InputFilter::RestartServer::Mode InputFilter::RestartServer::getMode() const
-{
-  return m_mode;
-}
-
 InputFilter::Action *InputFilter::RestartServer::clone() const
 {
   return new RestartServer(*this);
@@ -90,11 +80,6 @@ InputFilter::SwitchToComputerAction::SwitchToComputerAction(IEventQueue *events,
       m_events(events)
 {
   // do nothing
-}
-
-std::string InputFilter::SwitchToComputerAction::getComputer() const
-{
-  return m_computer;
 }
 
 InputFilter::Action *InputFilter::SwitchToComputerAction::clone() const
@@ -129,11 +114,6 @@ InputFilter::SwitchInDirectionAction::SwitchInDirectionAction(IEventQueue *event
       m_events(events)
 {
   // do nothing
-}
-
-Direction InputFilter::SwitchInDirectionAction::getDirection() const
-{
-  return m_direction;
 }
 
 InputFilter::Action *InputFilter::SwitchInDirectionAction::clone() const
@@ -195,18 +175,6 @@ InputFilter::KeyboardBroadcastAction::KeyboardBroadcastAction(
   // do nothing
 }
 
-InputFilter::KeyboardBroadcastAction::Mode InputFilter::KeyboardBroadcastAction::getMode() const
-{
-  return m_mode;
-}
-
-std::set<std::string> InputFilter::KeyboardBroadcastAction::getComputers() const
-{
-  std::set<std::string> computers;
-  IKeyState::KeyInfo::split(m_computers.c_str(), computers);
-  return computers;
-}
-
 InputFilter::Action *InputFilter::KeyboardBroadcastAction::clone() const
 {
   return new KeyboardBroadcastAction(*this);
@@ -251,22 +219,6 @@ InputFilter::KeystrokeAction::KeystrokeAction(IEventQueue *events, IPlatformComp
 InputFilter::KeystrokeAction::~KeystrokeAction()
 {
   free(m_keyInfo);
-}
-
-void InputFilter::KeystrokeAction::adoptInfo(IPlatformComputer::KeyInfo *info)
-{
-  free(m_keyInfo);
-  m_keyInfo = info;
-}
-
-const IPlatformComputer::KeyInfo *InputFilter::KeystrokeAction::getInfo() const
-{
-  return m_keyInfo;
-}
-
-bool InputFilter::KeystrokeAction::isOnPress() const
-{
-  return m_press;
 }
 
 InputFilter::Action *InputFilter::KeystrokeAction::clone() const
@@ -320,16 +272,6 @@ InputFilter::MouseButtonAction::MouseButtonAction(
       m_events(events)
 {
   // do nothing
-}
-
-const IPlatformComputer::ButtonInfo &InputFilter::MouseButtonAction::getInfo() const
-{
-  return m_buttonInfo;
-}
-
-bool InputFilter::MouseButtonAction::isOnPress() const
-{
-  return m_press;
 }
 
 InputFilter::Action *InputFilter::MouseButtonAction::clone() const

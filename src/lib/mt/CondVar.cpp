@@ -3,11 +3,14 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "mt/CondVar.h"
 #include "arch/Arch.h"
 #include "base/Stopwatch.h"
+
+#include <cassert>
 
 //
 // CondVarBase

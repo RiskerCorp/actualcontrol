@@ -14,7 +14,6 @@
 #include <QMainWindow>
 #include <QProcess>
 #include <QRegularExpression>
-#include <QSystemTrayIcon>
 #include <QUrl>
 
 #include "common/Constants.h"
@@ -28,9 +27,7 @@
 #include <QPointer>
 #include <QTimer>
 
-#ifdef Q_OS_MACOS
 #include "gui/OSXHelpers.h"
-#endif
 
 class QAction;
 class QMenu;
@@ -55,10 +52,6 @@ class StatusBar;
 
 namespace Ui {
 class MainWindow;
-}
-
-namespace deskflow::gui::ipc {
-class DaemonIpcClient;
 }
 
 class MainWindow : public QMainWindow
@@ -103,16 +96,12 @@ private:
    * @brief updateText Update all text not in the UI
    */
   void updateText();
-  void toggleLogVisible(bool visible);
 
   void settingsChanged(const QString &key = QString());
   void serverConfigSaving();
   void coreProcessError(CoreProcess::Error error);
   void coreConnectionStateChanged(ConnectionState state);
   void coreProcessStateChanged(ProcessState state);
-
-  void trayIconActivated(QSystemTrayIcon::ActivationReason reason);
-  void serverConnectionConfigureClient(const QString &clientName);
 
   void clearSettings();
   void openAboutDialog();
@@ -165,9 +154,7 @@ private:
   std::unique_ptr<Ui::MainWindow> ui;
 
   void createMenuBar();
-  void setupTrayIcon();
   void applyConfig();
-  void setTrayIcon();
   void handleUnrecognisedClient(const QString &clientName);
   void handleConnectionRefused(deskflow::core::ConnectionRefusal reason);
   void handlePeerFingerprint(const QString &fingerprint);
@@ -194,7 +181,6 @@ private:
   void showAndActivate();
   void showHostNameEditor();
   void setHostName();
-  void daemonIpcClientConnectionFailed();
   void toggleCanRunCore(bool enableButtons);
   void remoteHostChanged(const QString &newRemoteHost);
   void updateIpLabel(const QStringList &addresses);
@@ -230,13 +216,9 @@ private:
   deskflow::gui::CoreProcess m_coreProcess;
   QSet<QString> m_ignoredClients;
   bool m_newClientPromptShowing = false;
-  bool m_serverConfigDialogVisible = false;
-  QSize m_expandedSize = QSize();
   QStringList m_checkedClients;
   QStringList m_checkedServers;
-  QSystemTrayIcon *m_trayIcon = nullptr;
   QLocalServer *m_guiDupeChecker = nullptr;
-  deskflow::gui::ipc::DaemonIpcClient *m_daemonIpcClient = nullptr;
 
   LogDock *m_logDock;
   ModeCard *m_serverCard = nullptr;
@@ -292,10 +274,7 @@ private:
 
   // Window Actions
   QAction *m_actionAbout = nullptr;
-  QAction *m_actionMinimize = nullptr;
   QAction *m_actionQuit = nullptr;
-  QAction *m_actionTrayQuit = nullptr;
-  QAction *m_actionRestore = nullptr;
   QAction *m_actionSettings = nullptr;
   QAction *m_actionStartCore = nullptr;
   QAction *m_actionRestartCore = nullptr;

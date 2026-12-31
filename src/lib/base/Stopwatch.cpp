@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "base/Stopwatch.h"
@@ -33,17 +34,6 @@ double Stopwatch::reset()
   }
 }
 
-void Stopwatch::stop()
-{
-  if (m_stopped) {
-    return;
-  }
-
-  // save the elapsed time
-  m_mark = Arch::time() - m_mark;
-  m_stopped = true;
-}
-
 void Stopwatch::start()
 {
   m_triggered = false;
@@ -54,12 +44,6 @@ void Stopwatch::start()
   // set the mark such that it reports the time elapsed at stop()
   m_mark = Arch::time() - m_mark;
   m_stopped = false;
-}
-
-void Stopwatch::setTrigger()
-{
-  stop();
-  m_triggered = true;
 }
 
 double Stopwatch::getTime()
@@ -73,11 +57,6 @@ double Stopwatch::getTime()
   } else {
     return Arch::time() - m_mark;
   }
-}
-
-bool Stopwatch::isStopped() const
-{
-  return m_stopped;
 }
 
 double Stopwatch::getTime() const
