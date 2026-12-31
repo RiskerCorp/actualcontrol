@@ -53,7 +53,7 @@ jobs:
 
       - name: Install Qt and dmgbuild
         run: |
-          brew install --quiet qtbase qtsvg qttools
+          brew install --quiet qtbase qtsvg qttools qttranslations
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes -r tools/release/requirements.txt
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
