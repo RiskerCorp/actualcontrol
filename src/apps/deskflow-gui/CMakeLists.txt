@@ -3,23 +3,20 @@
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
 
-if(APPLE)
-  set(target Orbit)
-else()
-  set(target orbit)
-endif()
+# a target cannot have a space in its name; the app gets its real name below
+set(target ${CMAKE_PROJECT_NAME})
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 if(BUILD_OSX_BUNDLE)
   #setup our bundle plist file
-  set(BUNDLE_EXECUTABLE_NAME "${target}")
-  set(BUNDLE_BUNDLE_NAME "${target}")
-  set(BUNDLE_DISPLAY_NAME "${target}")
+  set(BUNDLE_EXECUTABLE_NAME "${CMAKE_PROJECT_PROPER_NAME}")
+  set(BUNDLE_BUNDLE_NAME "${CMAKE_PROJECT_PROPER_NAME}")
+  set(BUNDLE_DISPLAY_NAME "${CMAKE_PROJECT_PROPER_NAME}")
   set(BUNDLE_GUI_IDENTIFIER "${CMAKE_PROJECT_REV_FQDN}")
-  set(BUNDLE_ICON_FILE ${target}.icns)
+  set(BUNDLE_ICON_FILE ActualControl.icns)
   set(BUNDLE_INFO_STRING "${CMAKE_PROJECT_DESCRIPTION}")
-  set(BUNDLE_COPYRIGHT "${CMAKE_PROJECT_COPYRIGHT}")
+  set(BUNDLE_COPYRIGHT "${CMAKE_PROJECT_COPYRIGHT}. Based on Orbit, (C) 2026 Lucas Magotteaux, and Deskflow.")
 
   configure_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/../res/deskflow.plist.in
@@ -27,17 +24,19 @@ if(BUILD_OSX_BUNDLE)
     @ONLY
   )
 
-  # Orbit.icns: the app icon; Deskflow*: its logo, in the panel's About
-  set(platform_extra ../res/Orbit.icns ../res/DeskflowMark@2x.png ../res/DeskflowWordmark@2x.png
+  # ActualControl.icns: the app icon; Deskflow*: its logo, in the panel's About
+  set(platform_extra ../res/ActualControl.icns ../res/DeskflowMark@2x.png ../res/DeskflowWordmark@2x.png
     ../res/BuyMeACoffee.png)
   set_source_files_properties(${platform_extra} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 endif()
 
 add_executable(${target} WIN32 MACOSX_BUNDLE
   ${platform_extra}
-  ../res/orbit.qrc
+  ../res/actualcontrol.qrc
   deskflow-gui.cpp
 )
+
+set_target_properties(${target} PROPERTIES OUTPUT_NAME "${CMAKE_PROJECT_PROPER_NAME}")
 
 target_link_libraries(
   ${target}

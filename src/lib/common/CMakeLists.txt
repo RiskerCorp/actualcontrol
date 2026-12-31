@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: (C) 2024 - 2025 Chris Rizzitello <sithlord48@gmail.com>
 # SPDX-License-Identifier: MIT
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 set(CORE_BINARY "${CMAKE_PROJECT_NAME}-core")
 if(WIN32)
@@ -25,6 +26,8 @@ add_library(common STATIC
   KeySequence.cpp
   LogLevel.h
   NetworkProtocol.h
+  OrbitSettings.cpp
+  OrbitSettings.h
   PlatformInfo.h
   Settings.h
   Settings.cpp

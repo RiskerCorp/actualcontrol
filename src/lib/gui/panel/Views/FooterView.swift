@@ -24,13 +24,13 @@ struct FooterView: View {
             Button("Quit", role: .destructive, action: confirmQuit)
                 .buttonStyle(.borderedProminent)
                 .tint(.red)
-                .help("Quit Orbit")
+                .help("Quit Actual Control")
         }
-        .alert("Quit Orbit?", isPresented: $isConfirmingQuit) {
+        .alert("Quit Actual Control?", isPresented: $isConfirmingQuit) {
             Button("Quit", role: .destructive, action: model.quit)
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Keyboard, mouse and file sharing stop until you open Orbit again.")
+            Text("Keyboard, mouse and file sharing stop until you open Actual Control again.")
         }
     }
 

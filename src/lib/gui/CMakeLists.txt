@@ -11,8 +11,8 @@ if(APPLE)
   set (platform_sources
     OSXHelpers.h
     OSXHelpers.mm
-    OrbitPanel.h
-    OrbitPanel.mm
+    ActualControlPanel.h
+    ActualControlPanel.mm
     OSXScreenUnlockPassword.h
     OSXScreenUnlockPassword.mm
   )
@@ -38,10 +38,10 @@ add_library(${target} STATIC
   mainwindow/MainWindowNetwork.cpp
   mainwindow/MainWindowPanel.cpp
   mainwindow/MainWindowSecurity.cpp
-  OrbitDiscovery.cpp
-  OrbitDiscovery.h
-  OrbitRemoteControl.cpp
-  OrbitRemoteControl.h
+  ActualControlDiscovery.cpp
+  ActualControlDiscovery.h
+  ActualControlRemoteControl.cpp
+  ActualControlRemoteControl.h
   Messages.cpp
   Messages.h
   StyleUtils.h
@@ -126,12 +126,12 @@ add_library(${target} STATIC
   widgets/LogWidget.h
   widgets/LogWidget.cpp
   widgets/ModeCard.cpp
-  widgets/OrbitIcons.cpp
-  widgets/OrbitIcons.h
-  widgets/OrbitLogo.cpp
-  widgets/OrbitLogo.h
-  widgets/OrbitStatusIcon.cpp
-  widgets/OrbitStatusIcon.h
+  widgets/ActualControlIcons.cpp
+  widgets/ActualControlIcons.h
+  widgets/ActualControlLogo.cpp
+  widgets/ActualControlLogo.h
+  widgets/ActualControlStatusIcon.cpp
+  widgets/ActualControlStatusIcon.h
   widgets/ModeCard.h
   widgets/NewComputerWidget.cpp
   widgets/NewComputerWidget.h
@@ -155,9 +155,9 @@ target_link_libraries(${target}
 )
 
 if(APPLE)
-  target_link_libraries(${target} PRIVATE orbit_panel)
-  add_dependencies(${target} orbit_panel_header)
-  set_source_files_properties(OrbitPanel.mm OSXScreenUnlockPassword.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+  target_link_libraries(${target} PRIVATE actualcontrol_panel)
+  add_dependencies(${target} actualcontrol_panel_header)
+  set_source_files_properties(ActualControlPanel.mm OSXScreenUnlockPassword.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
   find_library(OPEN_DIRECTORY_LIBRARY OpenDirectory)
   find_library(SECURITY_LIBRARY Security)
   find_library(SYSTEM_CONFIGURATION_LIBRARY SystemConfiguration)

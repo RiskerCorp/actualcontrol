@@ -1,5 +1,6 @@
 -- SPDX-FileCopyrightText: 2020 Chris Rizzitello <sithlord48@gmail.com>
 -- SPDX-License-Identifier: MIT
+-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 on run argv
   set image_name to item 1 of argv
@@ -39,7 +40,7 @@ on run argv
         set toolbar visible to false
         set pathbar visible to false
         set the bounds to { 200, 120, 800, 520 }
-        set position of item "Deskflow.app" to { 144, 190 }
+        set position of item "Actual Control.app" to { 144, 190 }
         set position of item "Applications" to { 455, 190 }
       end tell
     close

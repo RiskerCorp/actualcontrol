@@ -46,7 +46,7 @@ bool verifyLoginPassword(NSString *password, QString &error)
   return true;
 }
 
-// Orbit sets the password, orbit-core reads it behind the lock screen: both
+// Actual Control sets the password, actualcontrol-core reads it behind the lock screen: both
 // are trusted, so neither is asked. The access follows their signature, so
 // it survives updates signed by the same developer.
 SecAccessRef newAccess()
@@ -64,7 +64,7 @@ SecAccessRef newAccess()
     [trusted addObject:CFBridgingRelease(coreApp)];
   }
   SecAccessRef access = nullptr;
-  SecAccessCreate(CFSTR("Orbit screen unlock"), (__bridge CFArrayRef)trusted, &access);
+  SecAccessCreate(CFSTR("Actual Control screen unlock"), (__bridge CFArrayRef)trusted, &access);
   return access;
 #pragma clang diagnostic pop
 }
@@ -92,8 +92,8 @@ bool storePassword(const QString &password, QString &error)
   removePassword();
   SecAccessRef access = newAccess();
   NSMutableDictionary *item = passwordQuery();
-  item[(__bridge id)kSecAttrLabel] = @"Orbit screen unlock";
-  item[(__bridge id)kSecAttrDescription] = @"typed into the lock screen after Touch ID on the Orbit server";
+  item[(__bridge id)kSecAttrLabel] = @"Actual Control screen unlock";
+  item[(__bridge id)kSecAttrDescription] = @"typed into the lock screen after Touch ID on the Actual Control server";
   item[(__bridge id)kSecValueData] = [text dataUsingEncoding:NSUTF8StringEncoding];
   if (access != nullptr) {
     item[(__bridge id)kSecAttrAccess] = CFBridgingRelease(access);

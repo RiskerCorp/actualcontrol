@@ -78,6 +78,12 @@ void SecureUtilsTests::certificateCarriesComputerName()
   QVERIFY(cert != nullptr);
   QCOMPARE(sslCertComputerName(cert), QString());
   X509_free(cert);
+  const auto orbit = dir.filePath(QStringLiteral("orbit.pem"));
+  generatePemSelfSignedCert(orbit, 2048, QStringLiteral("Orbit"));
+  cert = read(orbit);
+  QVERIFY(cert != nullptr);
+  QCOMPARE(sslCertComputerName(cert), QString());
+  X509_free(cert);
   QCOMPARE(sslCertComputerName(nullptr), QString());
 }
 

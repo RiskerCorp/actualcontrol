@@ -4,7 +4,7 @@
 
 import AppKit
 
-/// The system's part of the menu bar, read through accessibility (Orbit has
+/// The system's part of the menu bar, read through accessibility (Actual Control has
 /// it): MenuBarAgent (macOS 27) holds Apple's menu extras, and the « that
 /// shows the items folded for lack of room, the only button among them
 struct SystemMenuBar {

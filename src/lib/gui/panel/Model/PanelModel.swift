@@ -6,7 +6,7 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// The panel's state and the actions it sends back to Orbit
+/// The panel's state and the actions it sends back to Actual Control
 @MainActor
 @Observable
 final class PanelModel {
@@ -22,7 +22,7 @@ final class PanelModel {
     /// above it
     var maxHeight: CGFloat = 10_000
 
-    /// Replaces the state with the JSON Orbit sent
+    /// Replaces the state with the JSON Actual Control sent
     func apply(json: String) {
         guard let decoded = try? JSONDecoder().decode(PanelState.self, from: Data(json.utf8)) else { return }
         if decoded != state {
@@ -36,7 +36,7 @@ final class PanelModel {
         send(.selectMode(mode))
     }
 
-    /// A switch bound to a server or client option; Orbit applies and saves it
+    /// A switch bound to a server or client option; Actual Control applies and saves it
     func option(_ key: String, _ path: WritableKeyPath<PanelState, Bool>) -> Binding<Bool> {
         Binding(
             get: { self.state[keyPath: path] },
@@ -52,7 +52,7 @@ final class PanelModel {
         send(.pickServer(address: address))
     }
 
-    /// Asks the Orbit server found at `address` to become a client of this
+    /// Asks the Actual Control server found at `address` to become a client of this
     /// Mac, which becomes the server
     func setAsClient(_ address: String) {
         guard state.setAsClient?.isWaiting != true else { return }

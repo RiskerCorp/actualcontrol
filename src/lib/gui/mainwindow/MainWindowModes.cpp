@@ -18,9 +18,9 @@
 
 #include "common/Settings.h"
 #include "common/VersionInfo.h"
-#include "gui/OrbitDiscovery.h"
-#include "gui/OrbitRemoteControl.h"
-#include "gui/widgets/OrbitIcons.h"
+#include "gui/ActualControlDiscovery.h"
+#include "gui/ActualControlRemoteControl.h"
+#include "gui/widgets/ActualControlIcons.h"
 #include "net/FingerprintDatabase.h"
 #include "widgets/StatusBar.h"
 
@@ -177,7 +177,7 @@ void MainWindow::showConfigureClient()
 void MainWindow::updateConfigureButtons()
 {
   // icon-only gear buttons (the text comes back on retranslate)
-  const auto icon = orbit::icons::gear(palette().color(QPalette::ButtonText));
+  const auto icon = actualcontrol::icons::gear(palette().color(QPalette::ButtonText));
   for (auto *button : {ui->btnConfigureServer, ui->btnConfigureClient}) {
     button->setIcon(icon);
     button->setIconSize(QSize(18, 18));
@@ -203,10 +203,10 @@ void MainWindow::updateAdvertising()
   if (!m_advertiser->isActive() || m_advertiser->isClient() != asClient) {
     const auto name = Settings::value(Settings::Core::ComputerName).toString();
     const auto port = static_cast<quint16>(Settings::value(Settings::Core::Port).toInt());
-    // other Orbits can ask this server to become their client
+    // other computers can ask this server to become their client
     if (!m_remoteListener->isListening() && generateCertificate())
       m_remoteListener->start(
-          orbit::remote::controlPort(port), Settings::value(Settings::Security::Certificate).toString()
+          actualcontrol::remote::controlPort(port), Settings::value(Settings::Security::Certificate).toString()
       );
     m_advertiser->start(name, port, m_remoteListener->port(), asClient);
   }
@@ -335,7 +335,7 @@ void MainWindow::setAsClient(const QString &address)
   m_setAsClientAddress = address;
   m_setAsClientError.clear();
   if (found == servers.cend() || found->controlPort == 0) {
-    setAsClientFinished(false, tr("This Mac's Orbit can't be set as client: update it first"));
+    setAsClientFinished(false, tr("This Mac's Actual Control can't be set as client: update it first"));
     return;
   }
   if (!generateCertificate()) {
@@ -347,7 +347,7 @@ void MainWindow::setAsClient(const QString &address)
 
   // the other Mac connects here by name, so a new address doesn't matter
   const auto port = static_cast<quint16>(Settings::value(Settings::Core::Port).toInt());
-  auto server = orbit::remote::localHostName();
+  auto server = actualcontrol::remote::localHostName();
   if (constexpr quint16 kDefaultPort = 24800; port != kDefaultPort)
     server += QStringLiteral(":%1").arg(port);
   const auto host = found->addresses.isEmpty() ? found->host : found->addresses.first();
@@ -401,9 +401,9 @@ void MainWindow::setAsClientFinished(bool ok, const QString &error)
   updatePanel();
 }
 
-void MainWindow::handleBecomeClientRequest(orbit::remote::Request *request)
+void MainWindow::handleBecomeClientRequest(actualcontrol::remote::Request *request)
 {
-  QPointer<orbit::remote::Request> guard(request);
+  QPointer<actualcontrol::remote::Request> guard(request);
   const auto ownName = Settings::value(Settings::Core::ComputerName).toString();
   const auto name = request->name().isEmpty() ? request->server() : request->name();
   const auto fingerprint = request->fingerprint();

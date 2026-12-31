@@ -4,7 +4,7 @@
 
 import SwiftUI
 
-/// Client mode: the Orbit servers found on the network; clicking one
+/// Client mode: the Actual Control servers found on the network; clicking one
 /// connects to it, "Set as client" makes it a client of this Mac instead
 struct ServerPicker: View {
     let model: PanelModel
@@ -14,7 +14,7 @@ struct ServerPicker: View {
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Looking for Orbit servers on the network…")
+                Text("Looking for Actual Control servers on the network…")
                     .foregroundStyle(.secondary)
             }
             .padding(.vertical, 10)
@@ -41,7 +41,7 @@ struct ServerPicker: View {
 }
 
 /// Server mode: the clients connected to this Mac, with a check mark, then
-/// the other Orbit computers found on the network: clients to connect, and
+/// the other Actual Control computers found on the network: clients to connect, and
 /// servers to set as client
 struct ServerComputerList: View {
     let model: PanelModel
@@ -52,7 +52,7 @@ struct ServerComputerList: View {
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Looking for Orbit computers on the network…")
+                Text("Looking for Actual Control computers on the network…")
                     .foregroundStyle(.secondary)
             }
             .padding(.vertical, 10)
@@ -79,7 +79,7 @@ struct ServerComputerList: View {
     }
 }
 
-/// Server mode: another Orbit computer found on the network. One button
+/// Server mode: another Actual Control computer found on the network. One button
 /// asks it to use the keyboard and mouse of this Mac: "Connect" for a
 /// client, "Set as client" for a server
 private struct OtherServerRow: View {
@@ -215,7 +215,7 @@ private struct ComputerLabel: View {
     }
 }
 
-/// Asks the server's Orbit to become a client of this Mac; a spinner while
+/// Asks the server's Actual Control to become a client of this Mac; a spinner while
 /// it answers
 private struct SetAsClientButton: View {
     let serverName: String

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
 
-/// Everything the panel shows, sent by Orbit as JSON whenever it changes
+/// Everything the panel shows, sent by Actual Control as JSON whenever it changes
 struct PanelState: Codable, Equatable, Sendable {
     var mode = CoreMode.none
     var phase = ConnectionPhase.idle

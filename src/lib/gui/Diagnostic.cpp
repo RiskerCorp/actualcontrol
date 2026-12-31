@@ -2,6 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2024 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "Diagnostic.h"
@@ -43,6 +44,8 @@ void clearSettings(bool enableRestart)
   auto profileDir = QDir(Settings::settingsPath());
   qDebug("removing profile dir: %s", qPrintable(profileDir.absolutePath()));
   profileDir.removeRecursively();
+  // an empty folder: without one the next start takes over Orbit's settings again
+  profileDir.mkpath(".");
 
 #ifdef Q_OS_WIN
   if (Settings::isPortableMode()) {

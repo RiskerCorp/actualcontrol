@@ -2,7 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2026 A. Ichou
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Orbit file added: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control file added: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #include <cstdio>
@@ -19,14 +19,14 @@ namespace {
 /*!
 Part of every test (see create_test). Settings reads these variables the first
 time it is used, which is after this. Without them a test loads the settings
-of the Orbit installed here and writes them back.
+of the Actual Control installed here and writes them back.
 */
 class TestSettings
 {
 public:
   TestSettings()
   {
-    auto pattern = (std::filesystem::temp_directory_path() / "orbit-test-XXXXXX").string();
+    auto pattern = (std::filesystem::temp_directory_path() / "actualcontrol-test-XXXXXX").string();
     if (mkdtemp(pattern.data()) == nullptr) {
       std::perror("no folder for the test settings");
       std::abort();

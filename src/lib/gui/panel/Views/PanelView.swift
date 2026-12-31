@@ -83,11 +83,11 @@ struct PanelView: View {
             if isShowingAbout {
                 Label("Back to the Settings", systemImage: "chevron.left")
             } else {
-                Label("About Orbit", systemImage: "questionmark")
+                Label("About Actual Control", systemImage: "questionmark")
             }
         }
         .buttonStyle(.roundSymbol)
-        .help(isShowingAbout ? "Back to the settings" : "About Orbit")
+        .help(isShowingAbout ? "Back to the settings" : "About Actual Control")
     }
 
     /// The server and client choice, and the options of the chosen mode

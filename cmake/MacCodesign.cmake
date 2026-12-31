@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: (C) 2025-2026 Deskflow Contributors
 # SPDX-License-Identifier: MIT
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 # Warning: Do not use for CI/production, as the `entitlements-dev.plist` file adds special
 # entitlements that are only appropriate for local development.
@@ -41,7 +42,7 @@ function(_finalize_mac_codesign)
             --options runtime
             --entitlements "${CMAKE_SOURCE_DIR}/src/apps/res/entitlements-dev.plist"
             --sign "${APPLE_CODESIGN_DEV}"
-            "$<TARGET_BUNDLE_DIR:${CMAKE_PROJECT_PROPER_NAME}>"
+            "$<TARGET_BUNDLE_DIR:${CMAKE_PROJECT_NAME}>"
     COMMAND ${CMAKE_COMMAND} -E touch ${stamp_file}
     DEPENDS ${depends}
     COMMENT "Codesigning ${CMAKE_PROJECT_PROPER_NAME}"

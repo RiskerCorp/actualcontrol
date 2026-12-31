@@ -14,8 +14,8 @@
 #include "ui_MainWindow.h"
 
 #include "common/Settings.h"
-#include "gui/OrbitDiscovery.h"
-#include "gui/OrbitPanel.h"
+#include "gui/ActualControlDiscovery.h"
+#include "gui/ActualControlPanel.h"
 #include "widgets/StatusBar.h"
 
 #include <QJsonArray>
@@ -43,7 +43,7 @@ void MainWindow::updatePanel()
 void MainWindow::sendPanelState()
 {
   m_panelUpdatePending = false;
-  using IconState = OrbitStatusIcon::State;
+  using IconState = ActualControlStatusIcon::State;
 
   QJsonObject state;
   const auto mode = m_coreProcess.mode();

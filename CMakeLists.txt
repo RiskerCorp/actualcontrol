@@ -34,7 +34,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Orbit's version when building without git metadata.
+# Actual Control's version when building without git metadata.
 set(DESKFLOW_VERSION_MAJOR 1)
 set(DESKFLOW_VERSION_MINOR 3)
 set(DESKFLOW_VERSION_PATCH 2)
@@ -78,19 +78,19 @@ endif()
 
 #Define our project
 project(
-  orbit
+  actualcontrol
   VERSION "${DESKFLOW_VERSION_MAJOR}.${DESKFLOW_VERSION_MINOR}.${DESKFLOW_VERSION_PATCH}.${DESKFLOW_VERSION_TWEAK}"
   DESCRIPTION "Keyboard, mouse, trackpad and file sharing between Macs"
-  HOMEPAGE_URL "https://github.com/mmmago/orbit"
+  HOMEPAGE_URL "https://github.com/RiskerCorp/actualcontrol"
   LANGUAGES C CXX
 )
 
 # Define Additional "PROJECT" vars for packaging and metadata
-set(CMAKE_PROJECT_PROPER_NAME "Orbit")
-set(CMAKE_PROJECT_VENDOR "Lucas Magotteaux")
+set(CMAKE_PROJECT_PROPER_NAME "Actual Control")
+set(CMAKE_PROJECT_VENDOR "A. Ichou")
 set(CMAKE_PROJECT_COPYRIGHT "(C) 2026 ${CMAKE_PROJECT_VENDOR}")
-set(CMAKE_PROJECT_CONTACT "${CMAKE_PROJECT_VENDOR} <76073612+mmmago@users.noreply.github.com>")
-set(CMAKE_PROJECT_REV_FQDN "io.github.mmmago.orbit")
+set(CMAKE_PROJECT_CONTACT "${CMAKE_PROJECT_HOMEPAGE_URL}/issues")
+set(CMAKE_PROJECT_REV_FQDN "io.github.riskercorp.actualcontrol")
 
 #Unset the vars used in the project call
 unset(DESKFLOW_VERSION_MAJOR)
@@ -108,8 +108,8 @@ if(APPLE)
   set(CMAKE_Swift_LINKER_PREFERENCE_PROPAGATES FALSE)
 endif()
 
-# Orbit is macOS only. The Windows and Linux code inherited from Deskflow has
-# been removed.
+# Actual Control is macOS only. The Windows and Linux code inherited from
+# Deskflow has been removed.
 if(NOT APPLE)
   message(FATAL_ERROR "${CMAKE_PROJECT_PROPER_NAME} only builds on macOS. For other platforms, use Deskflow: https://github.com/deskflow/deskflow")
 endif()

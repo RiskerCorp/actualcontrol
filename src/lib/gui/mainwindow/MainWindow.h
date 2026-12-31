@@ -38,16 +38,16 @@ class DeskflowApplication;
 class LogDock;
 class ModeCard;
 class QComboBox;
-class OrbitPanel;
-namespace orbit::discovery {
+class ActualControlPanel;
+namespace actualcontrol::discovery {
 class Advertiser;
 class Browser;
-} // namespace orbit::discovery
-namespace orbit::remote {
+} // namespace actualcontrol::discovery
+namespace actualcontrol::remote {
 class Listener;
 class Request;
 class Sender;
-} // namespace orbit::remote
+} // namespace actualcontrol::remote
 class StatusBar;
 
 namespace Ui {
@@ -125,15 +125,15 @@ private:
   void sendPanelState();
   void handlePanelAction(const QString &name, const QJsonObject &arguments);
   void connectToServer(const QString &address);
-  //! Asks the Orbit server at @p address (found with Bonjour) to become a
+  //! Asks the Actual Control server at @p address (found with Bonjour) to become a
   //! client of this Mac, which becomes the server
   void setAsClient(const QString &address);
   void setAsClientFinished(bool ok, const QString &error);
   //! Server: shows that a computer is connecting, for at least @p ms
   void showClientConnecting(int ms);
   void clientConnectingEnded();
-  //! Another Orbit asks this Mac to become its client
-  void handleBecomeClientRequest(orbit::remote::Request *request);
+  //! Another Actual Control asks this Mac to become its client
+  void handleBecomeClientRequest(actualcontrol::remote::Request *request);
   void becomeClientOf(const QString &server);
   void stopCore();
   bool saveServerConfig();
@@ -159,7 +159,7 @@ private:
   bool askToTrustPeer(bool isClient, const QString &peerName);
   void handleMissingKeyboardLayouts(const QString &layouts);
   void closeEvent(QCloseEvent *event) override;
-  //! Quits Orbit, whatever "close to tray" says
+  //! Quits Actual Control, whatever "close to tray" says
   void quit();
   bool m_quitting = false;
   bool maybeHideToTray();
@@ -227,13 +227,13 @@ private:
   ModeCard *m_clientCard = nullptr;
 
   // Bonjour: a server advertises itself, a client lists the servers it finds
-  orbit::discovery::Advertiser *m_advertiser = nullptr;
-  orbit::discovery::Browser *m_browser = nullptr;
+  actualcontrol::discovery::Advertiser *m_advertiser = nullptr;
+  actualcontrol::discovery::Browser *m_browser = nullptr;
   QComboBox *m_serverPicker = nullptr;
   bool m_manualHostEntry = false;
-  // a server takes commands from other Orbits; "Set as client" sends one
-  orbit::remote::Listener *m_remoteListener = nullptr;
-  orbit::remote::Sender *m_remoteSender = nullptr;
+  // a server takes commands from other computers; "Set as client" sends one
+  actualcontrol::remote::Listener *m_remoteListener = nullptr;
+  actualcontrol::remote::Sender *m_remoteSender = nullptr;
   QString m_setAsClientAddress; // the found server asked, while waiting or failed
   QString m_setAsClientError;
   QString m_setAsClientName;
@@ -244,7 +244,7 @@ private:
   bool m_startWhenStopped = false; // start the core once the previous one has stopped
 
   // the menu bar panel holds the whole interface; this window stays hidden
-  OrbitPanel *m_panel = nullptr;
+  ActualControlPanel *m_panel = nullptr;
   QStringList m_connectedClients;
   // Computers between two modes, by name: the panel shows a spinner instead
   // of a button that would be stale ("Connect" on a Mac becoming a server)

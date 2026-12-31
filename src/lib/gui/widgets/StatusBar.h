@@ -10,7 +10,7 @@
 #include <QStatusBar>
 
 #include "common/Enums.h"
-#include "widgets/OrbitStatusIcon.h"
+#include "widgets/ActualControlStatusIcon.h"
 
 class QPushButton;
 class QLabel;
@@ -37,7 +37,7 @@ public:
   //! Client: the name of the server, shown once connected
   void setServerName(const QString &name);
   QString statusText() const;
-  OrbitStatusIcon::State statusIconState() const;
+  ActualControlStatusIcon::State statusIconState() const;
 
 Q_SIGNALS:
   void requestShowMyFingerprints();
@@ -54,7 +54,7 @@ private:
   void updateTimerLabel();
   QPushButton *m_btnFingerprint = nullptr;
   QLabel *m_lblSecurityIcon = nullptr; // replaced by m_statusIcon, kept hidden
-  OrbitStatusIcon *m_statusIcon = nullptr;
+  ActualControlStatusIcon *m_statusIcon = nullptr;
   bool m_securityShown = false;
   bool m_connectedAsClient = false;
   QString m_serverName;

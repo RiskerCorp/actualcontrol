@@ -4,7 +4,7 @@
 
 import AppKit
 
-/// The Touch ID fingerprint for the menu bar, the size of Orbit's logo: dim
+/// The Touch ID fingerprint for the menu bar, the size of Actual Control's logo: dim
 /// while Touch ID waits; once it recognized the finger, each ridge is drawn
 /// over in red from one end, the ridges starting one after another, like the
 /// system's animation

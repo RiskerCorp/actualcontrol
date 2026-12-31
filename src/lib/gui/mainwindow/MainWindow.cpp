@@ -18,10 +18,10 @@
 #include "common/PlatformInfo.h"
 #include "common/Settings.h"
 #include "common/VersionInfo.h"
+#include "gui/ActualControlDiscovery.h"
+#include "gui/ActualControlPanel.h"
+#include "gui/ActualControlRemoteControl.h"
 #include "gui/Messages.h"
-#include "gui/OrbitDiscovery.h"
-#include "gui/OrbitPanel.h"
-#include "gui/OrbitRemoteControl.h"
 #include "gui/TlsUtility.h"
 #include "gui/core/CoreProcess.h"
 #include "gui/ipc/DaemonIpcClient.h"
@@ -206,36 +206,37 @@ void MainWindow::setupControls()
   connect(ui->rbModeClient, &QRadioButton::toggled, this, syncCards);
   syncCards();
 
-  m_panel = new OrbitPanel(this);
-  connect(m_panel, &OrbitPanel::actionRequested, this, &MainWindow::handlePanelAction);
+  m_panel = new ActualControlPanel(this);
+  connect(m_panel, &ActualControlPanel::actionRequested, this, &MainWindow::handlePanelAction);
 #ifdef Q_OS_MACOS
   // the panel's own menu bar icon (Core Animation) replaces the Qt tray icon
   m_panel->installStatusItem();
   // the server unlocks a locked client after Touch ID in that icon
-  connect(&m_coreProcess, &CoreProcess::touchIdRequested, m_panel, &OrbitPanel::beginTouchId);
-  connect(&m_coreProcess, &CoreProcess::touchIdCancelled, m_panel, &OrbitPanel::cancelTouchId);
-  connect(m_panel, &OrbitPanel::touchIdFinished, &m_coreProcess, &CoreProcess::sendTouchIdResult);
-  connect(m_panel, &OrbitPanel::touchIdNotShown, &m_coreProcess, &CoreProcess::sendTouchIdNotShown);
+  connect(&m_coreProcess, &CoreProcess::touchIdRequested, m_panel, &ActualControlPanel::beginTouchId);
+  connect(&m_coreProcess, &CoreProcess::touchIdCancelled, m_panel, &ActualControlPanel::cancelTouchId);
+  connect(m_panel, &ActualControlPanel::touchIdFinished, &m_coreProcess, &CoreProcess::sendTouchIdResult);
+  connect(m_panel, &ActualControlPanel::touchIdNotShown, &m_coreProcess, &CoreProcess::sendTouchIdNotShown);
 #endif
   connect(m_statusBar, &StatusBar::statusChanged, this, &MainWindow::updatePanel);
 
   // the client picks a server found on the network; the address field stays
   // as the model and appears only for "Enter address..."
-  m_advertiser = new orbit::discovery::Advertiser(this);
-  m_browser = new orbit::discovery::Browser(this);
+  m_advertiser = new actualcontrol::discovery::Advertiser(this);
+  m_browser = new actualcontrol::discovery::Browser(this);
   m_serverPicker = new QComboBox(this);
   m_serverPicker->setMinimumWidth(220);
   m_serverPicker->setSizeAdjustPolicy(QComboBox::AdjustToContents);
   ui->horizontalLayout_3->insertWidget(ui->horizontalLayout_3->indexOf(ui->lineHostname), m_serverPicker);
   ui->lineHostname->setVisible(false);
   ui->lineHostname->setPlaceholderText(tr("Name or IP address"));
-  connect(m_browser, &orbit::discovery::Browser::serversChanged, this, &MainWindow::updateServerPicker);
-  m_remoteListener = new orbit::remote::Listener(this);
-  m_remoteSender = new orbit::remote::Sender(this);
+  connect(m_browser, &actualcontrol::discovery::Browser::serversChanged, this, &MainWindow::updateServerPicker);
+  m_remoteListener = new actualcontrol::remote::Listener(this);
+  m_remoteSender = new actualcontrol::remote::Sender(this);
   connect(
-      m_remoteListener, &orbit::remote::Listener::becomeClientRequested, this, &MainWindow::handleBecomeClientRequest
+      m_remoteListener, &actualcontrol::remote::Listener::becomeClientRequested, this,
+      &MainWindow::handleBecomeClientRequest
   );
-  connect(m_remoteSender, &orbit::remote::Sender::finished, this, &MainWindow::setAsClientFinished);
+  connect(m_remoteSender, &actualcontrol::remote::Sender::finished, this, &MainWindow::setAsClientFinished);
   m_clientConnectingTimer = new QTimer(this);
   m_clientConnectingTimer->setSingleShot(true);
   connect(m_clientConnectingTimer, &QTimer::timeout, this, &MainWindow::clientConnectingEnded);
@@ -455,7 +456,7 @@ void MainWindow::openSettings()
 
 void MainWindow::open()
 {
-  // Orbit lives in the menu bar: its panel holds the whole interface, this
+  // Actual Control lives in the menu bar: its panel holds the whole interface, this
   // window is never shown (macOS hides it after this function ends)
   QTimer::singleShot(1, this, &MainWindow::hide);
   updatePanel();
@@ -470,7 +471,7 @@ void MainWindow::open()
   const auto kCriticalDialogDelay = 100;
   QTimer::singleShot(kCriticalDialogDelay, this, &messages::raiseCriticalDialog);
 
-  // Orbit has no update server, so it never checks for new versions
+  // Actual Control has no update server, so it never checks for new versions
 
   if (Settings::value(Settings::Gui::AutoStartCore).toBool()) {
     if (ui->rbModeClient->isChecked() && ui->lineHostname->text().isEmpty())

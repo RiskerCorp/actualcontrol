@@ -379,8 +379,9 @@ void OSXComputer::enter()
     // reset buttons
     m_buttonState.reset();
 
-    const auto result =
-        IOPMAssertionDeclareUserActivity(CFSTR("Orbit client entry"), kIOPMUserActiveLocal, &m_userActivityAssertionID);
+    const auto result = IOPMAssertionDeclareUserActivity(
+        CFSTR("Actual Control client entry"), kIOPMUserActiveLocal, &m_userActivityAssertionID
+    );
     if (result != kIOReturnSuccess) {
       LOG_WARN("failed to declare user activity: %d", result);
     }

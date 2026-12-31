@@ -4,8 +4,8 @@
 
 import SwiftUI
 
-/// The Orbit logo's shapes, in the coordinates of the logo artwork
-/// (src/apps/res/orbit-appicon.svg): the mark spans 281...969 on both axes,
+/// The Actual Control logo's shapes, in the coordinates of the logo artwork
+/// (src/apps/res/actualcontrol-appicon.svg): the mark spans 281...969 on both axes,
 /// y pointing down
 enum LogoGeometry {
     static let origin: CGFloat = 281

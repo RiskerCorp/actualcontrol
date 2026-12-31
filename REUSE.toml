@@ -3,9 +3,9 @@
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
 
 version = 1
-SPDX-PackageName = "Orbit"
-SPDX-PackageSupplier = "Lucas Magotteaux"
-SPDX-PackageDownloadLocation = "https://github.com/mmmago/orbit"
+SPDX-PackageName = "Actual Control"
+SPDX-PackageSupplier = "A. Ichou"
+SPDX-PackageDownloadLocation = "https://github.com/RiskerCorp/actualcontrol"
 
 [[annotations]]
 path = [
@@ -40,16 +40,16 @@ SPDX-License-Identifier = "GPL-2.0-only"
 
 [[annotations]]
 path = [
-   "src/apps/res/icons/orbit-*/actions/**/*.svg"
- , "src/apps/res/icons/orbit-*/devices/**/*.svg"
- , "src/apps/res/icons/orbit-*/places/**/*.svg"
- , "src/apps/res/icons/orbit-*/status/**/*.svg"
+   "src/apps/res/icons/actualcontrol-*/actions/**/*.svg"
+ , "src/apps/res/icons/actualcontrol-*/devices/**/*.svg"
+ , "src/apps/res/icons/actualcontrol-*/places/**/*.svg"
+ , "src/apps/res/icons/actualcontrol-*/status/**/*.svg"
 ]
 SPDX-FileCopyrightText = "Kde Breeze Icons"
 SPDX-License-Identifier = "LGPL-2.1-only"
 
 [[annotations]]
-path = "src/apps/res/icons/orbit-*/index.theme"
+path = "src/apps/res/icons/actualcontrol-*/index.theme"
 SPDX-FileCopyrightText = "Chris Rizzitello <sithlord48@gmail.com>"
 SPDX-License-Identifier = "LGPL-2.1-only"
 
@@ -62,6 +62,6 @@ SPDX-FileCopyrightText = "Deskflow Developers"
 SPDX-License-Identifier = "GPL-2.0-only WITH LicenseRef-OpenSSL-Exception"
 
 [[annotations]]
-path = ["src/apps/res/Orbit.icns", "docs/images/orbit-icon.png"]
+path = ["src/apps/res/ActualControl.icns", "docs/images/actualcontrol-icon.png"]
 SPDX-FileCopyrightText = "2026 Lucas Magotteaux"
 SPDX-License-Identifier = "GPL-2.0-only WITH LicenseRef-OpenSSL-Exception"

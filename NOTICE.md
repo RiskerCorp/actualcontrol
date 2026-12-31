@@ -4,27 +4,30 @@
 
 # Notice
 
-Orbit is a modified version of **Deskflow**
-(<https://github.com/deskflow/deskflow>), forked from Deskflow's `master`
-branch at commit `8bbdefd` (October 2026).
+Actual Control is a modified version of **Orbit**
+(<https://github.com/mmmago/orbit>), forked from Orbit's `main` branch at
+commit `fc5ce1d` (version 1.3.2, November 2026). Orbit is a modified version of
+**Deskflow** (<https://github.com/deskflow/deskflow>), forked from Deskflow's
+`master` branch at commit `8bbdefd` (October 2026).
 
+- Orbit: Copyright (C) 2026 Lucas Magotteaux
 - Deskflow: Copyright (C) 2024-2026 Deskflow Developers
 - Synergy: Copyright (C) 2012-2025 Symless Ltd / Synergy App Ltd
 - Copyright (C) 2009-2012 Nick Bolton
 - Copyright (C) 2002-2009 Chris Schoeneman
 
-Orbit changes: Copyright (C) 2026 Lucas Magotteaux.
+Actual Control changes: Copyright (C) 2026 A. Ichou.
 
-Orbit is distributed under the GNU General Public License, version 2 only,
-with the OpenSSL exception (see `LICENSE` and `LICENSES/`). Files keep their
-original copyright and license headers. Modified files carry dated Orbit
-change notices; new Orbit files identify their author and license. The full
-history of changes is in this repository's git log.
+Actual Control is distributed under the GNU General Public License, version 2
+only, with the OpenSSL exception (see `LICENSE` and `LICENSES/`). Files keep
+their original copyright and license headers. Files changed for Orbit or for
+Actual Control carry dated change notices; new files identify their author and
+license. The full history of changes is in this repository's git log.
 
-"Deskflow" is the name of the original project. Orbit is not affiliated with
-or endorsed by it.
+"Orbit" and "Deskflow" are the names of the original projects. Actual Control
+is not affiliated with or endorsed by them.
 
-## Changes from Deskflow
+## Changes from Deskflow, made in Orbit
 
 October-November 2026, Lucas Magotteaux:
 
@@ -42,13 +45,19 @@ October-November 2026, Lucas Magotteaux:
 - Release packaging includes dependency licenses, notices and matching source
   archives, with checks against the shipped library inventory.
 
-December 2026:
+## Changes from Orbit
 
+December 2026, A. Ichou:
+
+- **Renamed to Actual Control**: new name, application id
+  (`io.github.riskercorp.actualcontrol`), Bonjour service
+  (`_actualcontrol._tcp`), file names and links. The settings, certificate and
+  trusted computers of an installed Orbit are copied at the first start.
 - **Windows and Linux code removed**: the platform backends, the Windows
   daemon, the Windows and Linux installers, and the build options and
   conditional code that referred to them. Two unused job classes and an empty
   test header were removed as well.
-- **Updater removed**: Orbit no longer checks GitHub for releases, downloads
+- **Updater removed**: the app no longer checks GitHub for releases, downloads
   them or installs them. The unused Deskflow version check is gone too.
 - **Core fixes**: the unlock password is no longer typed once the Mac is
   unlocked, unknown clipboard formats are skipped safely, a delayed switch is
@@ -75,5 +84,5 @@ The macOS app includes these documents in `Contents/Resources/Legal/`.
 
 The Buy Me a Coffee button in About uses the service's official yellow
 button image (<https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png>)
-and links to the Orbit maintainer's support page. The Buy Me a Coffee name
+and links to the support page of the maker of Orbit. The Buy Me a Coffee name
 and artwork belong to their respective owners.

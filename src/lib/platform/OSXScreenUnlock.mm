@@ -51,11 +51,11 @@ void closePanel()
 
 } // namespace deskflow::screenunlock::osx
 
-// a panel that takes the key focus Touch ID needs without activating Orbit
-@interface OrbitTouchIdPanel : NSPanel
+// a panel that takes the key focus Touch ID needs without activating Actual Control
+@interface ActualControlTouchIdPanel : NSPanel
 @end
 
-@implementation OrbitTouchIdPanel
+@implementation ActualControlTouchIdPanel
 - (BOOL)canBecomeKeyWindow
 {
   return YES;
@@ -114,7 +114,7 @@ NSPanel *newTouchIdPanel(LAContext *context, NSString *reason) API_AVAILABLE(mac
       NSMidX(visible) - size.width / 2, NSMaxY(visible) - size.height - 12, size.width, size.height
   );
 
-  OrbitTouchIdPanel *panel = [[OrbitTouchIdPanel alloc]
+  ActualControlTouchIdPanel *panel = [[ActualControlTouchIdPanel alloc]
       initWithContentRect:frame
                 styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel
                   backing:NSBackingStoreBuffered

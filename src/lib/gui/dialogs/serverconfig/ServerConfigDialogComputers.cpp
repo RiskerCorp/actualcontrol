@@ -22,10 +22,10 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 
-void ServerConfigDialog::setupOrbitPage()
+void ServerConfigDialog::setupActualControlPage()
 {
-  // Orbit shows a single page: the arrangement of the computers and a few
-  // options. The tabs, with the controls Orbit does not offer (hotkeys,
+  // Actual Control shows a single page: the arrangement of the computers and a few
+  // options. The tabs, with the controls Actual Control does not offer (hotkeys,
   // switching, network, config file...), stay hidden so their settings keep
   // their current values.
   ui->tabWidget->hide();

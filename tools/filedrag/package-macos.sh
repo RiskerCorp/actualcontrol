@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 # SPDX-License-Identifier: MIT
 # Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Build a self-contained, development-signed Orbit.app (Qt bundled) and zip it.
+# Build a self-contained, development-signed Actual Control.app (Qt bundled) and zip it.
 # usage: package-macos.sh [--dev] <build-dir> <out-dir> "<codesign identity>" [source-cache]
 #
 # Without --dev this packages a release: the tree must be clean and HEAD tagged
@@ -21,11 +21,11 @@ ID=$3
 SOURCE_CACHE=${4:-"$BUILD/compliance-sources"}
 COMPLIANCE="$(dirname "$0")/../compliance/macos.py"
 DEPLOYQT=$(ls /opt/homebrew/Cellar/qtbase/*/bin/macdeployqt | tail -1)
-APP="$OUT/Orbit.app"
+APP="$OUT/Actual Control.app"
 
 rm -rf "$OUT"
 cmake --install "$BUILD" --prefix "$OUT" > "$OUT.install.log" 2>&1
-"$DEPLOYQT" "$APP" "-executable=$APP/Contents/MacOS/orbit-core" -hardened-runtime "-codesign=$ID" > "$OUT.deployqt.log" 2>&1
+"$DEPLOYQT" "$APP" "-executable=$APP/Contents/MacOS/actualcontrol-core" -hardened-runtime "-codesign=$ID" > "$OUT.deployqt.log" 2>&1
 
 # Homebrew ships QtSvg in its own keg; macdeployqt misses it (needed by the svg plugins)
 SVG="$APP/Contents/Frameworks/QtSvg.framework"
@@ -38,12 +38,12 @@ install_name_tool -id @rpath/QtSvg.framework/Versions/A/QtSvg \
 
 # The linker's debug map records the absolute path of every object file, i.e.
 # the builder's home directory. Drop it before the binaries are (re)signed below.
-for bin in Orbit orbit-core orbit-drag-helper; do
+for bin in "Actual Control" actualcontrol-core actualcontrol-drag-helper; do
   strip -S "$APP/Contents/MacOS/$bin"
 done
 
 # Verify every shipped library and install legal/source-access documents before
-# sealing the app. The matching source archive is emitted alongside Orbit.zip.
+# sealing the app. The matching source archive is emitted alongside ActualControl.zip.
 if [ "$DEV" = 1 ]; then
   echo "dev package: no legal documents or source archive, not for release" >&2
 else
@@ -51,8 +51,8 @@ else
 fi
 
 codesign --force --sign "$ID" --options runtime --timestamp=none "$SVG"
-codesign --force --sign "$ID" --options runtime --timestamp=none --preserve-metadata=entitlements "$APP/Contents/MacOS/orbit-core"
-codesign --force --sign "$ID" --options runtime --timestamp=none "$APP/Contents/MacOS/orbit-drag-helper"
+codesign --force --sign "$ID" --options runtime --timestamp=none --preserve-metadata=entitlements "$APP/Contents/MacOS/actualcontrol-core"
+codesign --force --sign "$ID" --options runtime --timestamp=none "$APP/Contents/MacOS/actualcontrol-drag-helper"
 codesign --force --sign "$ID" --options runtime --timestamp=none --preserve-metadata=entitlements "$APP"
 codesign --verify --deep --strict "$APP"
 
@@ -61,12 +61,12 @@ if find "$APP" -type f -perm +111 -exec otool -L {} \; 2>/dev/null | grep -qE "/
   exit 1
 fi
 
-(cd "$OUT" && ditto -c -k --keepParent Orbit.app Orbit-macos-arm64.zip)
+(cd "$OUT" && ditto -c -k --keepParent "Actual Control.app" ActualControl-macos-arm64.zip)
 # Keep the historical local installer name, with the release name in checksums.
-cp "$OUT/Orbit-macos-arm64.zip" "$OUT/Orbit.zip"
+cp "$OUT/ActualControl-macos-arm64.zip" "$OUT/ActualControl.zip"
 if [ "$DEV" = 1 ]; then
-  (cd "$OUT" && shasum -a 256 Orbit-macos-arm64.zip > SHA256SUMS)
+  (cd "$OUT" && shasum -a 256 ActualControl-macos-arm64.zip > SHA256SUMS)
 else
-  (cd "$OUT" && shasum -a 256 Orbit-macos-arm64.zip Orbit-sources-macos-arm64.tar.gz > SHA256SUMS)
+  (cd "$OUT" && shasum -a 256 ActualControl-macos-arm64.zip ActualControl-sources-macos-arm64.tar.gz > SHA256SUMS)
 fi
-echo "$OUT/Orbit.zip"
+echo "$OUT/ActualControl.zip"

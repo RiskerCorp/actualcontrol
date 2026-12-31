@@ -6,7 +6,7 @@ import AppKit
 
 /// Holds the Touch ID glyph over the menu bar icon: borderless, above the
 /// menu bar, and able to be key, which Touch ID needs, without activating
-/// Orbit (the user keeps typing in the app in front). Clicks go through, to
+/// Actual Control (the user keeps typing in the app in front). Clicks go through, to
 /// the icon under it.
 final class TouchIdOverlayPanel: NSPanel {
     /// \p pill: an opaque capsule under the glyph, to hide another app's icon

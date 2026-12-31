@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: Chris Rizzitello <sithlord48@gmail.com>
 # SPDX-License-Identifier: MIT
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 set_directory_properties(PROPERTIES CLEAN_NO_CUSTOM 1)
 option(CLEAN_TRS "Clean obsolete translations from tr files" OFF)
 find_package(Qt6 ${REQUIRED_QT_VERSION} REQUIRED NO_MODULE COMPONENTS LinguistTools)
@@ -33,7 +34,7 @@ if (NOT BUILD_OSX_BUNDLE)
   install(FILES ${TRS} DESTINATION ${CMAKE_INSTALL_I18N_DIR})
 else()
   #when making the bundle copy our translation into the bundle
-  set(BUNDLE_TR_DIR $<TARGET_BUNDLE_CONTENT_DIR:${CMAKE_PROJECT_PROPER_NAME}>/Resources/translations)
+  set(BUNDLE_TR_DIR $<TARGET_BUNDLE_CONTENT_DIR:${CMAKE_PROJECT_NAME}>/Resources/translations)
 
   # find the qt translation files needed to copy into the bundle
   get_target_property(lupdate_executable Qt6::lupdate IMPORTED_LOCATION)

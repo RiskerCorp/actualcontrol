@@ -11,7 +11,7 @@
 
 //! The login password a client types into its lock screen after Touch ID on
 //! the server (see deskflow/ScreenUnlock.h). Kept in this Mac's Keychain,
-//! readable by Orbit and orbit-core only, without a prompt.
+//! readable by Actual Control and actualcontrol-core only, without a prompt.
 namespace deskflow::gui::screenunlock {
 
 //! True if a password is stored

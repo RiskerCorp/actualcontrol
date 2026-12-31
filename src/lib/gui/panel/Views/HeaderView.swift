@@ -5,7 +5,7 @@
 import AppKit
 import SwiftUI
 
-/// App icon, name and what Orbit does
+/// App icon, name and what Actual Control does
 struct HeaderView: View {
     var body: some View {
         HStack(spacing: 12) {
@@ -14,7 +14,7 @@ struct HeaderView: View {
                 .frame(width: 44, height: 44)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Orbit")
+                Text("Actual Control")
                     .font(.title2)
                     .bold()
                 Text("Keyboard, mouse, trackpad and file sharing between Macs")

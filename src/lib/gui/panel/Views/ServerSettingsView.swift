@@ -10,7 +10,7 @@ struct ServerSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // the clients connected here, and the other Orbit servers found
+            // the clients connected here, and the other Actual Control servers found
             SectionTitle(title: model.state.arrangement.connectedClients.isEmpty ? "Connect to" : "Connected to")
             SectionCard {
                 ServerComputerList(model: model)

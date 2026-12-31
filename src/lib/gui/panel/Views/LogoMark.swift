@@ -4,7 +4,7 @@
 
 import SwiftUI
 
-/// The Orbit logo: a centre ring (the server), two orbiting rings (the
+/// The Actual Control logo: a centre ring (the server), two orbiting rings (the
 /// clients) and the orbit arcs (see LogoGeometry)
 struct LogoMark: View {
     var core: Color

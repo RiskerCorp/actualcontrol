@@ -34,7 +34,7 @@ function(create_test)
     message(FATAL_ERROR "create_test, tests require a DEPENDS")
   endif()
 
-  # TestSettings.cpp keeps the test away from the settings of an installed Orbit
+  # TestSettings.cpp keeps the test away from the settings of an installed Actual Control
   add_executable(${m_NAME} ${m_SOURCE} ${CMAKE_SOURCE_DIR}/src/unittests/TestSettings.cpp)
   target_link_libraries(${m_NAME} ${m_DEPENDS} ${m_LIBS} Qt::Test)
   if (CMAKE_CXX_BYTE_ORDER STREQUAL "BIG_ENDIAN")
@@ -76,11 +76,7 @@ endif()
 #Store all test that should be run post build in the property
 get_property(PROJECT_TESTS GLOBAL PROPERTY ${CMAKE_PROJECT_NAME}_tests)
 
-if(APPLE)
-  set(guiApp Orbit)
-else()
-  set(guiApp orbit)
-endif()
+set(guiApp ${CMAKE_PROJECT_NAME})
 
 option(SKIP_BUILD_TESTS "Skip build time test" OFF)
 

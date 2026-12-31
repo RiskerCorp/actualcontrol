@@ -4,7 +4,7 @@
 
 import Foundation
 
-/// What the panel asks Orbit to do, sent as a name and JSON arguments
+/// What the panel asks Actual Control to do, sent as a name and JSON arguments
 enum PanelAction: Sendable {
     case selectMode(CoreMode)
     case setOption(String, Bool)

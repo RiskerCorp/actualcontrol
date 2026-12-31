@@ -1,17 +1,14 @@
 <!-- SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux -->
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md. -->
+<!-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md. -->
 
-<p align="center"><img src="https://raw.githubusercontent.com/mmmago/orbit/21e002ba52d6fc5a25828626efaea8398a143e5f/src/apps/res/orbit-appicon.svg" width="128" alt="Orbit icon"></p>
+<p align="center"><img src="src/apps/res/actualcontrol-appicon.svg" width="128" alt="Actual Control icon"></p>
 
-# Orbit
+# Actual Control
 
 One keyboard, mouse and trackpad for several Macs, with drag and drop of
-files between them, like Universal Control.
-
-Orbit is macOS only and based on [Deskflow](https://github.com/deskflow/deskflow)
-(GPL-2.0). It is not affiliated with the Deskflow project: report Orbit
-problems here. It is intended to port official macOS features without the risk of breaking on other platforms.
+files between them, like Universal Control. macOS only.
 
 ## Features
 
@@ -22,30 +19,43 @@ problems here. It is intended to port official macOS features without the risk o
   smooth scrolling and swiping between pages work on the other Mac, as does
   the Accessibility Zoom gesture.
 - **Clipboard**: copy text, HTML or images on one Mac, paste on the other.
-- **Touch ID unlock**: unlock a locked client with Touch ID on the server. Everything goes over one TLS connection on your network.
-- Fix the double cursor issue of Deskflow, where cursor appear both on server and client on macOS
+- **Touch ID unlock**: unlock a locked client with Touch ID on the server.
+- **One cursor**: the cursor only shows on the Mac you are using.
+- **Encrypted**: everything goes over one TLS connection on your network.
 
 ## Install
 
-Download `Orbit-macos-arm64.zip` from
-[Releases](https://github.com/mmmago/orbit/releases) and put `Orbit.app` in
-Applications on every Mac. Pick one Mac as the server, the others as clients.
-macOS asks for **Accessibility** permission; if it blocks the first launch,
-allow it in System Settings → Privacy & Security.
+There is no download yet. When there is one, it will be under
+[Releases](https://github.com/RiskerCorp/actualcontrol/releases): put
+`Actual Control.app` in Applications on every Mac, and pick one Mac as the
+server, the others as clients. macOS asks for **Accessibility** permission; if
+it blocks the first launch, allow it in System Settings → Privacy & Security.
 
-This version of Orbit does not check for updates or install them.
+Actual Control does not check for updates or install them.
 
 ## Settings
 
-The options are in the Orbit panel (menu bar icon): trackpad gestures, drag
-and drop and clipboard on the server, scroll direction and Touch ID unlock on
-the client. They are saved in `~/Library/Orbit/Orbit.conf`.
+The options are in the Actual Control panel (menu bar icon): trackpad gestures,
+drag and drop and clipboard on the server, Touch ID unlock on the client. They
+are saved in `~/Library/Actual Control/Actual Control.conf`.
+
+## Coming from Orbit
+
+Actual Control used to be called Orbit. It copies Orbit's settings,
+certificate and trusted computers the first time it starts.
+
+- Switch all your Macs at the same time: the two do not find each other on the
+  network.
+- macOS asks for the Accessibility permission again.
+- Touch ID unlock has to be turned on again with the password of the Mac.
 
 ## License
 
-GNU General Public License, version 2 only, with the OpenSSL exception, as
-Deskflow ([LICENSE](LICENSE), [LICENSES](LICENSES)). Each release includes
-`Orbit-sources-macos-arm64.tar.gz` with the matching source of Orbit and its
-bundled libraries ([source distribution](docs/source-distribution.md),
-[third-party notices](THIRD_PARTY_NOTICES.md)). Changes from Deskflow are
-listed in [NOTICE.md](NOTICE.md).
+GNU General Public License, version 2 only, with the OpenSSL exception
+([LICENSE](LICENSE), [LICENSES](LICENSES)). Actual Control is based on Orbit and
+[Deskflow](https://github.com/deskflow/deskflow) and is not affiliated with
+them, or with Apple; the authors and changes are in [NOTICE.md](NOTICE.md).
+Each release includes `ActualControl-sources-macos-arm64.tar.gz` with the
+matching source of Actual Control and its bundled libraries
+([source distribution](docs/source-distribution.md),
+[third-party notices](THIRD_PARTY_NOTICES.md)).

@@ -1,5 +1,5 @@
 /*
- * Orbit -- keyboard, mouse and trackpad sharing between Macs
+ * Actual Control -- keyboard, mouse and trackpad sharing between Macs
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-04 by Lucas Magotteaux; see NOTICE.md.
@@ -12,20 +12,20 @@
 static void (*s_quitHelper)(void *) = NULL;
 static void *s_quitContext = NULL;
 
-@interface OrbitHelperQuitEventHandler : NSObject
+@interface ActualControlHelperQuitEventHandler : NSObject
 - (void)handleQuitEvent:(NSAppleEventDescriptor *)event withReplyEvent:(NSAppleEventDescriptor *)reply;
 @end
 
-@implementation OrbitHelperQuitEventHandler
+@implementation ActualControlHelperQuitEventHandler
 - (void)handleQuitEvent:(NSAppleEventDescriptor *)event withReplyEvent:(NSAppleEventDescriptor *)reply
 {
   (void)event;
   (void)reply;
-  // The GUI and its helpers share Orbit.app's bundle identity, so Launch
+  // The GUI and its helpers share Actual Control.app's bundle identity, so Launch
   // Services can deliver the app's quit event to either helper. Address the
   // GUI by its executable URL instead of that shared bundle identifier.
   NSURL *executables = [[[NSRunningApplication currentApplication] executableURL] URLByDeletingLastPathComponent];
-  NSURL *guiExecutable = [executables URLByAppendingPathComponent:@"Orbit"];
+  NSURL *guiExecutable = [executables URLByAppendingPathComponent:@"Actual Control"];
   for (NSRunningApplication *app in [[NSWorkspace sharedWorkspace] runningApplications]) {
     if (app.processIdentifier != [[NSProcessInfo processInfo] processIdentifier] &&
         [app.executableURL isEqual:guiExecutable] && [app terminate]) {
@@ -42,9 +42,9 @@ static void *s_quitContext = NULL;
 
 static void registerHelperQuitEventHandler()
 {
-  static OrbitHelperQuitEventHandler *handler = nil;
+  static ActualControlHelperQuitEventHandler *handler = nil;
   if (!handler) {
-    handler = [[OrbitHelperQuitEventHandler alloc] init];
+    handler = [[ActualControlHelperQuitEventHandler alloc] init];
   }
   [[NSAppleEventManager sharedAppleEventManager] setEventHandler:handler
                                                    andSelector:@selector(handleQuitEvent:withReplyEvent:)

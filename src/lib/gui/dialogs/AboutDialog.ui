@@ -21,7 +21,7 @@
    </sizepolicy>
   </property>
   <property name="windowTitle">
-   <string>About Orbit</string>
+   <string>About Actual Control</string>
   </property>
   <property name="windowIcon">
    <iconset theme="help-about"/>
@@ -106,7 +106,7 @@ p, li { white-space: pre-wrap; }
          </font>
         </property>
         <property name="text">
-         <string notr="true">Orbit</string>
+         <string notr="true">Actual Control</string>
         </property>
         <property name="scaledContents">
          <bool>false</bool>

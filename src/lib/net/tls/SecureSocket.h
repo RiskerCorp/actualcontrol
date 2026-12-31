@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
  * SPDX-FileCopyrightText: (C) 2015 - 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once

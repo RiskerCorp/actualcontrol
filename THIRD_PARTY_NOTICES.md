@@ -4,7 +4,7 @@
 
 # Third-party notices
 
-Orbit is a modified version of Deskflow. Its combined application code is
+Actual Control is a modified version of Orbit and Deskflow. Its combined application code is
 distributed under GPL-2.0-only with the OpenSSL linking exception. See `LICENSE`,
 `LICENSES/LicenseRef-OpenSSL-Exception.txt` and `NOTICE.md`. There is no warranty.
 Original author notices are preserved in the source files.
@@ -57,12 +57,12 @@ build scripts, including inline patches and configuration edits.
 
 - Inherited KDE Breeze action/device/place/status icons are LGPL-2.1-only.
   Their original attribution and license are recorded in `REUSE.toml` and
-  `LICENSES/LGPL-2.1-only.txt`; their editable SVG source is included in Orbit's
+  `LICENSES/LGPL-2.1-only.txt`; their editable SVG source is included in Actual Control's
   source archive. Theme index attribution remains with Chris Rizzitello.
 - Deskflow's mark and wordmark belong to the Deskflow developers and retain
   GPL-2.0-only terms. Displaying them acknowledges the upstream project and
   does not imply endorsement.
-- Orbit's own icon artwork is attributed in its source SVG headers.
+- Actual Control's own icon artwork is attributed in its source SVG headers.
 - The optional Buy Me a Coffee button uses the service's official promotional
   button image, obtained from
   <https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png>. The service
@@ -73,7 +73,7 @@ build scripts, including inline patches and configuration edits.
 ## Source access and your rights
 
 Every binary release is accompanied, on the same GitHub release page, by
-`Orbit-sources-macos-arm64.tar.gz`. It contains Orbit's matching source and
+`ActualControl-sources-macos-arm64.tar.gz`. It contains Actual Control's matching source and
 build/install scripts, all bundled libraries' upstream source archives,
 applicable Homebrew patches/resources/recipes, and the Homebrew build helper
 source. The source inventory includes checksums so recipients can verify it.

@@ -27,7 +27,7 @@ was on, before the server's screen saver brought it back).
 namespace deskflow::screenunlock {
 
 //! Keychain item (generic password) holding the client's login password
-inline constexpr const char *kKeychainService = "Orbit screen unlock";
+inline constexpr const char *kKeychainService = "Actual Control screen unlock";
 
 //! kMsgDScreenLockState states
 enum State : uint8_t
@@ -59,7 +59,7 @@ public:
 //! belongs to the gui, so the core asks it over the core ipc socket
 //! ("touchIdRequest=<nonce>:<reason>", "touchIdCancel=<nonce>") and the gui
 //! answers "touchIdResult=<nonce>:<0|1|u>". The glyph goes over Control
-//! Center's icon when Orbit's is folded behind the menu bar's «; u when
+//! Center's icon when Actual Control's is folded behind the menu bar's «; u when
 //! neither is in sight, for the core to ask in its panel.
 namespace deskflow::screenunlock::menubar {
 

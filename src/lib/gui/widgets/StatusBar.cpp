@@ -6,7 +6,7 @@
  */
 
 #include "StatusBar.h"
-#include "OrbitStatusIcon.h"
+#include "ActualControlStatusIcon.h"
 #include "common/Constants.h"
 #include "common/Settings.h"
 
@@ -19,7 +19,7 @@ StatusBar::StatusBar(QWidget *parent)
     : QStatusBar{parent},
       m_btnFingerprint{new QPushButton(this)},
       m_lblSecurityIcon{new QLabel(this)},
-      m_statusIcon{new OrbitStatusIcon(this)},
+      m_statusIcon{new ActualControlStatusIcon(this)},
       m_lblStatus{new QLabel(this)},
       m_retryTimer{new QTimer(this)}
 {
@@ -32,16 +32,16 @@ StatusBar::StatusBar(QWidget *parent)
   m_btnFingerprint->setFixedSize(btnSize);
   m_btnFingerprint->setIconSize(iconSize);
   insertPermanentWidget(0, m_btnFingerprint);
-  m_btnFingerprint->setVisible(false); // not shown in Orbit
+  m_btnFingerprint->setVisible(false); // not shown in Actual Control
   connect(m_btnFingerprint, &QPushButton::clicked, this, &StatusBar::requestShowMyFingerprints);
 
   m_lblSecurityIcon->setVisible(false);
   m_lblSecurityIcon->setFixedSize(iconSize);
   m_lblSecurityIcon->setScaledContents(true);
 
-  // the Orbit logo shows the connection state instead of the security shield
+  // the Actual Control logo shows the connection state instead of the security shield
   insertPermanentWidget(1, m_statusIcon);
-  connect(m_statusIcon, &OrbitStatusIcon::stateChanged, this, &StatusBar::statusChanged);
+  connect(m_statusIcon, &ActualControlStatusIcon::stateChanged, this, &StatusBar::statusChanged);
 
   setStatusText(tr("%1 is not running").arg(kAppName));
   insertPermanentWidget(2, m_lblStatus, 1);
@@ -57,7 +57,7 @@ StatusBar::StatusBar(QWidget *parent)
 // clang-format off
 void StatusBar::setStatus(ConnectionState connectionState, ProcessState processState, bool isServer)
 {
-  using IconState = OrbitStatusIcon::State;
+  using IconState = ActualControlStatusIcon::State;
   if (m_retryTimer->isActive())
     m_retryTimer->stop();
   setSecurityIconVisible(false);
@@ -128,12 +128,12 @@ void StatusBar::setStatus(ConnectionState connectionState, ProcessState processS
 void StatusBar::setServerClients(const QStringList &clients)
 {
   if (clients.isEmpty()) {
-    m_statusIcon->setState(OrbitStatusIcon::State::Waiting);
+    m_statusIcon->setState(ActualControlStatusIcon::State::Waiting);
     setStatusText(tr("%1 is waiting for clients").arg(kAppName));
     m_lblStatus->setToolTip("");
     return;
   }
-  m_statusIcon->setState(OrbitStatusIcon::State::Connected);
+  m_statusIcon->setState(ActualControlStatusIcon::State::Connected);
   const auto clientCount = static_cast<int>(clients.size());
   static const auto comma = QStringLiteral(", ");
   static const auto newLine = QStringLiteral("\n");
@@ -149,7 +149,7 @@ void StatusBar::setServerClients(const QStringList &clients)
 
 void StatusBar::showServerConnecting()
 {
-  m_statusIcon->setState(OrbitStatusIcon::State::Connecting);
+  m_statusIcon->setState(ActualControlStatusIcon::State::Connecting);
   setStatusText(tr("%1 is connecting...").arg(kAppName));
 }
 
@@ -170,7 +170,7 @@ QString StatusBar::statusText() const
   return m_lblStatus->text();
 }
 
-OrbitStatusIcon::State StatusBar::statusIconState() const
+ActualControlStatusIcon::State StatusBar::statusIconState() const
 {
   return m_statusIcon->state();
 }
@@ -202,7 +202,7 @@ bool StatusBar::securityIconVisible() const
 
 void StatusBar::setBtnFingerprintVisible(bool)
 {
-  // Orbit does not show the local fingerprint button
+  // Actual Control does not show the local fingerprint button
   m_btnFingerprint->setVisible(false);
 }
 

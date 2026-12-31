@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
 # SPDX-License-Identifier: MIT
-# Orbit modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
 
 if(WIN32)
   set(extra_libs version app mt net)

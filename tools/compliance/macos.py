@@ -21,7 +21,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[2]
 LEGAL = ROOT / "third-party/macos-arm64"
 CELLAR = Path("/opt/homebrew/Cellar")
-SOURCE_ASSET = "Orbit-sources-macos-arm64.tar.gz"
+SOURCE_ASSET = "ActualControl-sources-macos-arm64.tar.gz"
 
 
 def sha256(path):
@@ -49,7 +49,7 @@ def binaries(app):
             if stream.read(4) not in magics:
                 continue
         relative = path.relative_to(app / "Contents")
-        if relative.as_posix() in {"MacOS/Orbit", "MacOS/orbit-core", "MacOS/orbit-drag-helper"}:
+        if relative.as_posix() in {"MacOS/Actual Control", "MacOS/actualcontrol-core", "MacOS/actualcontrol-drag-helper"}:
             continue
         uuids = sorted(re.findall(r"UUID: ([A-Fa-f0-9-]+) \(([^)]+)\)", run("dwarfdump", "--uuid", str(path))))
         if not uuids:
@@ -243,13 +243,13 @@ def bundle(args):
         raise ValueError("Commit the release source before packaging; the source asset must match the build")
     revision = run("git", "-C", str(ROOT), "rev-parse", "HEAD")
     tag = run("git", "-C", str(ROOT), "describe", "--exact-match", "--match", "v*", "HEAD")
-    release_url = f"https://github.com/mmmago/orbit/releases/tag/{tag}"
-    source_url = f"https://github.com/mmmago/orbit/releases/download/{tag}/{SOURCE_ASSET}"
+    release_url = f"https://github.com/RiskerCorp/actualcontrol/releases/tag/{tag}"
+    source_url = f"https://github.com/RiskerCorp/actualcontrol/releases/download/{tag}/{SOURCE_ASSET}"
     args.output.mkdir(parents=True, exist_ok=True)
     archive = args.output / SOURCE_ASSET
-    with tempfile.TemporaryDirectory(prefix="orbit-sources-") as temporary:
-        orbit_source = Path(temporary) / "Orbit.tar.gz"
-        subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar.gz", "--prefix=Orbit/", "-o", str(orbit_source), revision], check=True)
+    with tempfile.TemporaryDirectory(prefix="actualcontrol-sources-") as temporary:
+        actualcontrol_source = Path(temporary) / "ActualControl.tar.gz"
+        subprocess.run(["git", "-C", str(ROOT), "archive", "--format=tar.gz", "--prefix=ActualControl/", "-o", str(actualcontrol_source), revision], check=True)
         def public_metadata(entry):
             entry.uid = entry.gid = 0
             entry.uname = entry.gname = "root"
@@ -257,8 +257,8 @@ def bundle(args):
             return entry
 
         with tarfile.open(archive, "w:gz", compresslevel=1) as tar:
-            prefix = "Orbit-sources-macos-arm64"
-            tar.add(orbit_source, arcname=prefix + "/Orbit.tar.gz", filter=public_metadata)
+            prefix = "ActualControl-sources-macos-arm64"
+            tar.add(actualcontrol_source, arcname=prefix + "/ActualControl.tar.gz", filter=public_metadata)
             tar.add(LEGAL, arcname=prefix + "/third-party", filter=public_metadata)
             tar.add(ROOT / "docs/source-distribution.md", arcname=prefix + "/README.md", filter=public_metadata)
             tar.add(ROOT / "tools/compliance/macos.py", arcname=prefix + "/macos.py", filter=public_metadata)
@@ -277,11 +277,11 @@ def bundle(args):
     shutil.copyfile(ROOT / "LICENSE", legal / "LICENSE")
     shutil.copyfile(ROOT / "NOTICE.md", legal / "NOTICE.md")
     shutil.copyfile(ROOT / "THIRD_PARTY_NOTICES.md", legal / "THIRD_PARTY_NOTICES.md")
-    text = f"""# Orbit licenses and source code
+    text = f"""# Actual Control licenses and source code
 
-Orbit {tag} — commit {revision}.
+Actual Control {tag} — commit {revision}.
 
-Orbit is free software, distributed under GNU GPL version 2 with the OpenSSL
+Actual Control is free software, distributed under GNU GPL version 2 with the OpenSSL
 exception, WITHOUT ANY WARRANTY. You may modify and redistribute it under those
 terms. See LICENSE, LICENSES/ and NOTICE.md for the terms and original authors.
 Third-party components retain their respective licenses; see THIRD_PARTY_NOTICES.md
@@ -291,14 +291,14 @@ Release: {release_url}
 Complete source download: {source_url}
 Source archive SHA-256: {sha256(archive)}
 
-The source archive includes Orbit's source and installation/build scripts, the
+The source archive includes Actual Control's source and installation/build scripts, the
 upstream source archives for every bundled third-party library, their patches,
 Homebrew recipes/helper scripts and a checksummed inventory. Download it from the
 same release page as the app. No signing private key is required to rebuild it.
 """
     (legal / "SOURCE_CODE.md").write_text(text)
     links = "".join(f'<li><a href="{html.escape(name)}">{html.escape(name)}</a></li>' for name in ["LICENSE", "NOTICE.md", "THIRD_PARTY_NOTICES.md", "SOURCE_CODE.md", "third-party/manifest.json"])
-    (legal / "index.html").write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Orbit — Licenses and Source Code</title><style>body{{font:17px system-ui;max-width:65em;margin:3em auto;padding:0 1em;line-height:1.5}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}</style><h1>Orbit — Licenses and Source Code</h1><p><a href="{html.escape(source_url)}">Download complete corresponding source</a> · <a href="{html.escape(release_url)}">Release page</a></p><ul>{links}</ul><pre>{html.escape(text)}</pre></html>\n')
+    (legal / "index.html").write_text(f'<!doctype html><html lang="en"><meta charset="utf-8"><title>Actual Control — Licenses and Source Code</title><style>body{{font:17px system-ui;max-width:65em;margin:3em auto;padding:0 1em;line-height:1.5}}pre{{white-space:pre-wrap;overflow-wrap:anywhere}}</style><h1>Actual Control — Licenses and Source Code</h1><p><a href="{html.escape(source_url)}">Download complete corresponding source</a> · <a href="{html.escape(release_url)}">Release page</a></p><ul>{links}</ul><pre>{html.escape(text)}</pre></html>\n')
     print(f"Verified all {len(binaries(args.app))} third-party binaries; included legal material and {archive}")
 
 

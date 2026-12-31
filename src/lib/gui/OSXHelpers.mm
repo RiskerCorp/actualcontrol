@@ -7,6 +7,8 @@
 
 #import "OSXHelpers.h"
 
+#import "common/Constants.h"
+
 #import <Cocoa/Cocoa.h>
 #import <CoreData/CoreData.h>
 #import <Foundation/Foundation.h>
@@ -50,8 +52,9 @@ void requestOSXNotificationPermission()
 
 bool isOSXDevelopmentBuild()
 {
-  std::string bundleURL = [[[NSBundle mainBundle] bundleURL].absoluteString UTF8String];
-  return (bundleURL.find("Applications/Orbit.app") == std::string::npos);
+  // the path and not the URL, which has %20 for the space in the name
+  const std::string bundlePath = [[NSBundle mainBundle] bundlePath].UTF8String;
+  return bundlePath.find(std::string("Applications/") + kAppName + ".app") == std::string::npos;
 }
 
 bool showOSXNotification(const QString &title, const QString &body)

@@ -2,7 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2026 A. Ichou
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Orbit file added: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control file added: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once

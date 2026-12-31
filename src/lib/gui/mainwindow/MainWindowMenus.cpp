@@ -22,8 +22,8 @@
 #include "common/Settings.h"
 #include "common/UrlConstants.h"
 #include "common/VersionInfo.h"
+#include "gui/ActualControlPanel.h"
 #include "gui/Messages.h"
-#include "gui/OrbitPanel.h"
 #include "gui/widgets/LogDock.h"
 
 #include <QCloseEvent>
@@ -91,7 +91,7 @@ void MainWindow::createMenuBar()
 void MainWindow::setupTrayIcon()
 {
   // no menu: clicking the menu bar icon opens the panel (trayIconActivated).
-  // On macOS the panel has its own menu bar icon (OrbitPanel::installStatusItem).
+  // On macOS the panel has its own menu bar icon (ActualControlPanel::installStatusItem).
   if (deskflow::platform::isMac())
     return;
   setTrayIcon();

@@ -9,6 +9,7 @@
 #include "SecureUtils.h"
 
 #include "base/FinalAction.h"
+#include "common/Constants.h"
 
 #include <openssl/evp.h>
 #include <openssl/pem.h>
@@ -16,6 +17,7 @@
 #include <openssl/x509v3.h>
 
 #include <QFile>
+#include <QStringList>
 #include <algorithm>
 #include <filesystem>
 #include <stdexcept>
@@ -79,7 +81,9 @@ QString sslCertComputerName(const X509 *cert)
     return {};
   const auto name = QString::fromUtf8(reinterpret_cast<const char *>(utf8), length).trimmed();
   OPENSSL_free(utf8);
-  if (name == QStringLiteral("Orbit") || name == QStringLiteral("Deskflow"))
+  // the name of the app, not of a computer; Orbit and Deskflow certificates stay in use
+  const QStringList appNames{kAppName, QStringLiteral("Orbit"), QStringLiteral("Deskflow")};
+  if (appNames.contains(name))
     return {};
   return name;
 }
@@ -110,7 +114,7 @@ void generatePemSelfSignedCert(const QString &path, int keyLength, const QString
     throw std::runtime_error("could not allocate subject name");
   }
   // a common name is at most 64 characters
-  const auto cn = (commonName.isEmpty() ? QStringLiteral("Orbit") : commonName).left(64).toUtf8();
+  const auto cn = (commonName.isEmpty() ? QString(kAppName) : commonName).left(64).toUtf8();
   X509_NAME_add_entry_by_txt(name, "CN", MBSTRING_UTF8, reinterpret_cast<const unsigned char *>(cn.constData()), -1, -1, 0);
   X509_set_subject_name(cert, name);
   X509_set_issuer_name(cert, name);

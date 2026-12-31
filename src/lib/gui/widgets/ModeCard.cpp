@@ -1,5 +1,5 @@
 /*
- * Orbit -- keyboard, mouse and trackpad sharing between Macs
+ * Actual Control -- keyboard, mouse and trackpad sharing between Macs
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
@@ -11,7 +11,7 @@
 #include <QPainter>
 #include <QPainterPath>
 
-#include "OrbitLogo.h"
+#include "ActualControlLogo.h"
 
 namespace {
 
@@ -59,7 +59,7 @@ bool ModeCard::isDark() const
 
 QColor ModeCard::accent() const
 {
-  return orbit::logo::green(palette());
+  return actualcontrol::logo::green(palette());
 }
 
 void ModeCard::enterEvent(QEnterEvent *event)
@@ -141,7 +141,7 @@ void ModeCard::paintLogo(QPainter &target, const QRectF &area) const
   QPainter painter(&layer);
   const QColor neutral = palette().color(QPalette::Text);
   const QColor highlight = (m_selected || m_hovered) ? accent() : neutral;
-  orbit::logo::paint(
+  actualcontrol::logo::paint(
       painter, QRectF(QPointF(0, 0), area.size()),
       {neutral, m_role == Role::Server ? highlight : neutral, m_role == Role::Client ? highlight : neutral}
   );

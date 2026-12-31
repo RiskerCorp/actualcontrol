@@ -39,7 +39,7 @@ ServerConfigDialog::ServerConfigDialog(QWidget *parent, ServerConfig &config)
   ui->setupUi(this);
   ui->tabWidget->setCurrentIndex(0);
   layout()->addWidget(m_buttonBox);
-  setupOrbitPage();
+  setupActualControlPage();
 
   loadFromConfig();
 

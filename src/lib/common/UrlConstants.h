@@ -12,10 +12,10 @@
 // important: this is used for settings paths on some platforms,
 // and must not be a url. qt automatically converts this to reverse domain
 // notation (rdn), e.g. org.deskflow
-const auto kOrgDomain = QStringLiteral("mmmago.github.io");
+const auto kOrgDomain = QStringLiteral("riskercorp.github.io");
 
 const auto kUrlSourceQuery = QStringLiteral("source=gui");
-const auto kUrlApp = QStringLiteral("https://github.com/mmmago/orbit");
+const auto kUrlApp = QStringLiteral("https://github.com/RiskerCorp/actualcontrol");
 const auto kUrlHelp = QStringLiteral("%1/issues").arg(kUrlApp);
 const auto kUrlWiki = QStringLiteral("%1#readme").arg(kUrlApp);
 

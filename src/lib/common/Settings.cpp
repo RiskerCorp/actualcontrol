@@ -9,6 +9,7 @@
 
 #include "LogLevel.h"
 #include "NetworkProtocol.h"
+#include "OrbitSettings.h"
 #include "UrlConstants.h"
 #include "common/KeyboardModifier.h"
 
@@ -70,6 +71,11 @@ void Settings::clearState()
 
 Settings::Settings(QObject *parent) : QObject(parent), m_settingsWatcher{new QFileSystemWatcher(this)}
 {
+  auto configHome = qEnvironmentVariable("XDG_CONFIG_HOME");
+  if (configHome.isEmpty())
+    configHome = QStringLiteral("%1/Library").arg(QDir::homePath());
+  importOrbitSettings(QStringLiteral("%1/Orbit").arg(configHome), QStringLiteral("%1/%2").arg(configHome, kAppName));
+
   QString fileToLoad;
 #ifdef Q_OS_WIN
   const auto portableFile = portableSettingsFile();

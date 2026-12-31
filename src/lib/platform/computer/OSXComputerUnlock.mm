@@ -77,8 +77,9 @@ bool OSXComputer::loadScreenUnlockPassword(std::string &password) const
 
 void OSXComputer::wakeDisplay()
 {
-  const auto result =
-      IOPMAssertionDeclareUserActivity(CFSTR("Orbit screen unlock"), kIOPMUserActiveLocal, &m_userActivityAssertionID);
+  const auto result = IOPMAssertionDeclareUserActivity(
+      CFSTR("Actual Control screen unlock"), kIOPMUserActiveLocal, &m_userActivityAssertionID
+  );
   if (result != kIOReturnSuccess) {
     LOG_WARN("screen unlock: failed to declare user activity: %d", result);
   }

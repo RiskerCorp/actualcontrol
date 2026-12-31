@@ -5,7 +5,7 @@
 import AppKit
 import SwiftUI
 
-/// Orbit's icon, name and build, and the Deskflow project it is made from
+/// Actual Control's icon, name and build, and the projects it is made from
 struct AboutView: View {
     private static let deskflowURL = URL(string: "https://github.com/deskflow/deskflow")!
     private static let coffeeURL = URL(string: "https://buymeacoffee.com/mmmago")!
@@ -32,7 +32,7 @@ struct AboutView: View {
                         .font(.callout)
                         .help("Deskflow on GitHub")
                     }
-                    Text("Orbit is made from Deskflow, the open-source app that shares a keyboard and mouse between computers, and is released under the same GPL 2.0 license.")
+                    Text("Actual Control is made from Deskflow and Orbit, open-source apps that share a keyboard and mouse between computers, and is released under the same GPL 2.0 license.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -53,7 +53,7 @@ struct AboutView: View {
                 .resizable()
                 .frame(width: 64, height: 64)
                 .accessibilityHidden(true)
-            Text("Orbit")
+            Text("Actual Control")
                 .font(.title2)
                 .bold()
             Text(Self.versionText)
@@ -76,10 +76,10 @@ struct AboutView: View {
             }
         }
         .accessibilityLabel("Buy me a coffee")
-        .help("Support Orbit on Buy Me a Coffee")
+        .help("Support the maker of Orbit on Buy Me a Coffee")
     }
 
-    /// "Version 1.27.0 (build 36)": the last part of Orbit's version counts
+    /// "Version 1.27.0 (build 36)": the last part of Actual Control's version counts
     /// the commits since the release it is built from
     private static var versionText: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""

@@ -2,13 +2,13 @@
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
 
-/// An Orbit computer found on the network with Bonjour: a server, or (in
+/// An Actual Control computer found on the network with Bonjour: a server, or (in
 /// server mode only) a client not connected to this Mac
 struct FoundServer: Codable, Identifiable, Equatable, Sendable {
     var name: String
     var address: String
     var detail: String
-    /// Its Orbit takes "Set as client" (or "Connect") from this Mac
+    /// Its Actual Control takes "Set as client" (or "Connect") from this Mac
     var canSetAsClient: Bool
     /// In client mode: "Connect" asks it to connect to this Mac
     var isClient = false

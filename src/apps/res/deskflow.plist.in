@@ -46,10 +46,10 @@
 	<!-- Local Lan Entitlements -->
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>This app uses local network permissions for communication between an @CMAKE_PROJECT_PROPER_NAME@ server and clients.</string>
-	<!-- Bonjour: servers advertise, clients browse (see gui/OrbitDiscovery.h) -->
+	<!-- Bonjour: servers advertise, clients browse (see gui/ActualControlDiscovery.h) -->
 	<key>NSBonjourServices</key>
 	<array>
-		<string>_orbit._tcp</string>
+		<string>_actualcontrol._tcp</string>
 	</array>
 	<key>com.apple.security.networking.local</key>
 	<true/>

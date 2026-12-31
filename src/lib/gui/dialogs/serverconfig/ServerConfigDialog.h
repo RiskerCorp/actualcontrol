@@ -119,7 +119,7 @@ private:
   class QCheckBox *m_cbFileDragDrop = nullptr;
   class QToolButton *m_btnAddComputer = nullptr;
   class QToolButton *m_btnRemoveComputer = nullptr;
-  void setupOrbitPage();
+  void setupActualControlPage();
   void addComputerNextToServer();
   void removeSelectedComputer();
   bool m_enableSwitchDelay;

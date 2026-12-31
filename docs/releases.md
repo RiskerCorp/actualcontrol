@@ -2,33 +2,33 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md. -->
 
-# Publishing Orbit releases
+# Publishing Actual Control releases
 
-This version of Orbit has no updater: it never checks for, downloads or
-installs a release. Install a new build by replacing `Orbit.app` yourself.
+This version of Actual Control has no updater: it never checks for, downloads or
+installs a release. Install a new build by replacing `Actual Control.app` yourself.
 
 ## Prepare a release
 
-1. Tag the release `vMAJOR.MINOR.PATCH`. Orbit has its own version sequence,
+1. Tag the release `vMAJOR.MINOR.PATCH`. Actual Control has its own version sequence,
    independent of Deskflow.
-2. Build from that tag. Confirm `Orbit.app/Contents/Info.plist` has the same
+2. Build from that tag. Confirm `Actual Control.app/Contents/Info.plist` has the same
    `CFBundleShortVersionString` as the tag (a trailing `.0` is equivalent).
    CMake derives the version from `v*` tags; reconfigure after tagging.
-3. Package a self-contained, signed `Orbit.app` using
+3. Package a self-contained, signed `Actual Control.app` using
    `tools/filedrag/package-macos.sh build dist "<identity>" /path/to/source-cache`.
    Capture the dependency source/notice inventory first as described in
    [source-distribution.md](source-distribution.md). Commit and tag the exact
    source before packaging. The packager verifies the dependency inventory,
    installs legal documents before signing, and emits both the app ZIP and
-   `Orbit-sources-macos-arm64.tar.gz`. Keep the same signing identity/team
-   and bundle identifier (`io.github.mmmago.orbit`) across releases.
+   `ActualControl-sources-macos-arm64.tar.gz`. Keep the same signing identity/team
+   and bundle identifier (`io.github.riskercorp.actualcontrol`) across releases.
    For public distribution, use Developer ID signing and notarization.
-4. Upload a ZIP containing `Orbit.app` at its root as a **release asset**:
-   - `Orbit-macos-arm64.zip` for Apple Silicon;
-   - `Orbit-macos-x86_64.zip` for Intel;
-   - `Orbit-macos-universal.zip` for a universal build.
-5. Upload `Orbit-sources-macos-arm64.tar.gz` and `SHA256SUMS` alongside the app.
-   This archive includes the matching Orbit source and all bundled libraries'
+4. Upload a ZIP containing `Actual Control.app` at its root as a **release asset**:
+   - `ActualControl-macos-arm64.zip` for Apple Silicon;
+   - `ActualControl-macos-x86_64.zip` for Intel;
+   - `ActualControl-macos-universal.zip` for a universal build.
+5. Upload `ActualControl-sources-macos-arm64.tar.gz` and `SHA256SUMS` alongside the app.
+   This archive includes the matching Actual Control source and all bundled libraries'
    source, patches, resources and build recipes; GitHub's generated source ZIP
    alone is insufficient for the bundled dependencies. Verify the source asset
    checksum against `Contents/Resources/Legal/SOURCE_CODE.md`. Keep source

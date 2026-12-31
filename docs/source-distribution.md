@@ -2,10 +2,10 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Orbit file added: 2026-11-01 by Lucas Magotteaux. -->
 
-# Source code accompanying Orbit releases
+# Source code accompanying Actual Control releases
 
-On the [same release page as the app](https://github.com/mmmago/orbit/releases),
-download **Orbit-sources-macos-arm64.tar.gz**. This is the corresponding-source
+On the [same release page as the app](https://github.com/RiskerCorp/actualcontrol/releases),
+download **ActualControl-sources-macos-arm64.tar.gz**. This is the corresponding-source
 distribution accompanying the Apple Silicon release, rather than a promise to
 obtain source from an unrelated upstream server later. The GitHub-generated
 source ZIP alone does not contain the bundled libraries' source.
@@ -17,11 +17,11 @@ Read the included license texts for the full conditions.
 
 ## Archive layout
 
-Extract the outer archive with `tar -xzf Orbit-sources-macos-arm64.tar.gz`.
-The `Orbit-sources-macos-arm64/` directory contains:
+Extract the outer archive with `tar -xzf ActualControl-sources-macos-arm64.tar.gz`.
+The `ActualControl-sources-macos-arm64/` directory contains:
 
-- `release.json`: the exact release tag and Orbit commit used for this build.
-- `Orbit.tar.gz`: that commit's complete tracked source tree, including SVG
+- `release.json`: the exact release tag and Actual Control commit used for this build.
+- `ActualControl.tar.gz`: that commit's complete tracked source tree, including SVG
   icon source and all compilation, packaging and installation scripts.
 - `downloads/COMPONENT/`: checksum-verified original upstream source archives,
   external patches and formula resources. They remain in their original
@@ -40,7 +40,7 @@ Cellar, not to a maintainer home directory.
 
 ## Rebuilding
 
-Unpack `Orbit.tar.gz`. The application build commands are in its `README.md`;
+Unpack `ActualControl.tar.gz`. The application build commands are in its `README.md`;
 they use Xcode's C++/Swift toolchains, CMake, Ninja, Qt and OpenSSL on macOS.
 No Apple signing private key is part of the source or needed to compile it.
 For a local build, omit the development-signing option or use your own identity.
@@ -61,7 +61,7 @@ You can use a local Homebrew tap for the archived recipes: preserve the patch
 paths and point source/resource URLs at the locally extracted downloads (keeping
 their SHA-256 checks). Install matching dependency versions before building Qt,
 and select the resulting Qt/OpenSSL prefixes with `CMAKE_PREFIX_PATH` and
-`OPENSSL_ROOT_DIR` as shown in Orbit's README. Current Homebrew packages are also
+`OPENSSL_ROOT_DIR` as shown in Actual Control's README. Current Homebrew packages are also
 suitable for development, but do not claim to be the exact release dependencies.
 The full preferred source and build scripts are provided; bit-for-bit identical
 Apple-signed output is not a condition of rebuilding or exercising GPL rights.
@@ -74,7 +74,7 @@ Source archives stay in an external/ignored cache; notices and the lock manifest
 are committed under `third-party/macos-arm64/`.
 
 ```sh
-python3 tools/compliance/macos.py capture --app /path/to/staged/Orbit.app \
+python3 tools/compliance/macos.py capture --app "/path/to/staged/Actual Control.app" \
   --cache build/compliance-sources --homebrew-metadata /path/to/homebrew-metadata.json
 ```
 
@@ -96,7 +96,7 @@ tools/filedrag/package-macos.sh build dist "<codesign identity>" build/complianc
 
 The packager refuses changed/unrecorded third-party binaries, altered legal
 files, missing/corrupt source archives, a dirty checkout or an untagged commit.
-It writes both the signed `Orbit.zip` and the complete source archive. Upload
+It writes both the signed `ActualControl.zip` and the complete source archive. Upload
 both as assets on the same release, along with `SHA256SUMS`. Keep corresponding
 source available alongside every binary you continue to distribute, including
 older releases. No separate written-source-offer promise is used by this process.
