@@ -64,3 +64,8 @@ path = [
 ]
 SPDX-FileCopyrightText = "Nucleo"
 SPDX-License-Identifier = "LicenseRef-Nucleo"
+
+[[annotations]]
+path = "tools/release/dmg/*.png"
+SPDX-FileCopyrightText = "2026 A. Ichou"
+SPDX-License-Identifier = "MIT"

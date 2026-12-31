@@ -68,6 +68,8 @@ December 2026, A. Ichou:
   display of the server.
 - **Updater removed**: the app no longer checks GitHub for releases, downloads
   them or installs them. The unused Deskflow version check is gone too.
+- **Notarized dmg**: a GitHub workflow builds, tests, signs and notarizes a disk
+  image after every merge to main (`docs/dev/dmg.md`).
 - **Core fixes**: the unlock password is no longer typed once the Mac is
   unlocked, unknown clipboard formats are skipped safely, a delayed switch is
   dropped when its client disconnects, and the 1 MB limit on protocol strings

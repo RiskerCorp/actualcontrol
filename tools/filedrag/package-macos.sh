@@ -2,7 +2,8 @@
 # SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 # SPDX-License-Identifier: MIT
 # Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Build a self-contained, development-signed Actual Control.app (Qt bundled) and zip it.
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Build a self-contained, signed Actual Control.app (Qt bundled) and zip it.
 # usage: package-macos.sh [--dev] <build-dir> <out-dir> "<codesign identity>" [source-cache]
 #
 # Without --dev this packages a release: the tree must be clean and HEAD tagged
@@ -22,10 +23,17 @@ SOURCE_CACHE=${4:-"$BUILD/compliance-sources"}
 COMPLIANCE="$(dirname "$0")/../compliance/macos.py"
 DEPLOYQT=$(ls /opt/homebrew/Cellar/qtbase/*/bin/macdeployqt | tail -1)
 APP="$OUT/Actual Control.app"
+# Apple only notarizes signatures with a secure timestamp
+TIMESTAMP=--timestamp=none
+DEPLOYQT_ARGS=("-executable=$APP/Contents/MacOS/actualcontrol-core" -hardened-runtime "-codesign=$ID")
+if [[ "$ID" == "Developer ID Application"* ]]; then
+  TIMESTAMP=--timestamp
+  DEPLOYQT_ARGS+=(-timestamp)
+fi
 
 rm -rf "$OUT"
 cmake --install "$BUILD" --prefix "$OUT" > "$OUT.install.log" 2>&1
-"$DEPLOYQT" "$APP" "-executable=$APP/Contents/MacOS/actualcontrol-core" -hardened-runtime "-codesign=$ID" > "$OUT.deployqt.log" 2>&1
+"$DEPLOYQT" "$APP" "${DEPLOYQT_ARGS[@]}" > "$OUT.deployqt.log" 2>&1
 
 # Homebrew ships QtSvg in its own keg; macdeployqt misses it (needed by the svg plugins)
 SVG="$APP/Contents/Frameworks/QtSvg.framework"
@@ -50,13 +58,13 @@ else
   python3 "$COMPLIANCE" bundle --app "$APP" --cache "$SOURCE_CACHE" --output "$OUT"
 fi
 
-codesign --force --sign "$ID" --options runtime --timestamp=none "$SVG"
-codesign --force --sign "$ID" --options runtime --timestamp=none --preserve-metadata=entitlements "$APP/Contents/MacOS/actualcontrol-core"
-codesign --force --sign "$ID" --options runtime --timestamp=none "$APP/Contents/MacOS/actualcontrol-drag-helper"
-codesign --force --sign "$ID" --options runtime --timestamp=none --preserve-metadata=entitlements "$APP"
+codesign --force --sign "$ID" --options runtime "$TIMESTAMP" "$SVG"
+codesign --force --sign "$ID" --options runtime "$TIMESTAMP" --preserve-metadata=entitlements "$APP/Contents/MacOS/actualcontrol-core"
+codesign --force --sign "$ID" --options runtime "$TIMESTAMP" "$APP/Contents/MacOS/actualcontrol-drag-helper"
+codesign --force --sign "$ID" --options runtime "$TIMESTAMP" --preserve-metadata=entitlements "$APP"
 codesign --verify --deep --strict "$APP"
 
-if find "$APP" -type f -perm +111 -exec otool -L {} \; 2>/dev/null | grep -qE "/opt/homebrew|/usr/local"; then
+if find "$APP" -type f -perm +111 -exec otool -L {} \; 2>/dev/null | grep -E "/opt/homebrew|/usr/local" >/dev/null; then
   echo "error: bundle still references Homebrew libraries" >&2
   exit 1
 fi
