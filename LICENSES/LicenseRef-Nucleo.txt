@@ -1,0 +1,10 @@
+The Actual Control logo is the icon "square-pointer" from Nucleo, resized and
+recoloured.
+
+Copyright (c) Nucleo
+https://nucleoapp.com/license
+
+The icon is used under the Nucleo license, not under the license of the rest of
+this project. That license lets a project include up to 100 Nucleo icons in
+publicly accessible source files, with this notice. It does not allow you to
+share the icon by itself or as part of an icon collection.

@@ -14,7 +14,7 @@ if(BUILD_OSX_BUNDLE)
   set(BUNDLE_BUNDLE_NAME "${CMAKE_PROJECT_PROPER_NAME}")
   set(BUNDLE_DISPLAY_NAME "${CMAKE_PROJECT_PROPER_NAME}")
   set(BUNDLE_GUI_IDENTIFIER "${CMAKE_PROJECT_REV_FQDN}")
-  set(BUNDLE_ICON_FILE ActualControl.icns)
+  set(BUNDLE_ICON_NAME ActualControl)
   set(BUNDLE_INFO_STRING "${CMAKE_PROJECT_DESCRIPTION}")
   set(BUNDLE_COPYRIGHT "${CMAKE_PROJECT_COPYRIGHT}. Based on Orbit, (C) 2026 Lucas Magotteaux, and Deskflow.")
 
@@ -24,9 +24,32 @@ if(BUILD_OSX_BUNDLE)
     @ONLY
   )
 
-  # ActualControl.icns: the app icon; Deskflow*: its logo, in the panel's About
+  # ActualControl.icns: the app icon before macOS 26, a picture of
+  # ActualControl.icon; Deskflow*: its logo, in the panel's About
   set(platform_extra ../res/ActualControl.icns ../res/DeskflowMark@2x.png ../res/DeskflowWordmark@2x.png
     ../res/BuyMeACoffee.png)
+
+  # ActualControl.icon: the app icon, made with Icon Composer. actool compiles
+  # it; it comes with Xcode, not with the command line tools alone.
+  execute_process(COMMAND xcrun --find actool OUTPUT_QUIET ERROR_QUIET RESULT_VARIABLE actool_missing)
+  if(actool_missing)
+    message(WARNING "actool not found: the app only gets the icon for older macOS versions. Install Xcode.")
+  else()
+    set(icon_source "${CMAKE_CURRENT_SOURCE_DIR}/../res/ActualControl.icon")
+    set(icon_dir "${CMAKE_CURRENT_BINARY_DIR}/icon")
+    file(GLOB_RECURSE icon_files CONFIGURE_DEPENDS "${icon_source}/*")
+    add_custom_command(
+      OUTPUT "${icon_dir}/Assets.car"
+      COMMAND ${CMAKE_COMMAND} -E make_directory "${icon_dir}"
+      COMMAND xcrun actool "${icon_source}" --compile "${icon_dir}" --app-icon ${BUNDLE_ICON_NAME}
+        --platform macosx --minimum-deployment-target 14.0 --output-format human-readable-text
+        --errors --warnings --output-partial-info-plist "${icon_dir}/icon.plist"
+      DEPENDS ${icon_files}
+      COMMENT "Compiling the app icon"
+      VERBATIM
+    )
+    list(APPEND platform_extra "${icon_dir}/Assets.car")
+  endif()
   set_source_files_properties(${platform_extra} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
 endif()
 

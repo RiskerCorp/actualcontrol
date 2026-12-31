@@ -62,7 +62,9 @@ build scripts, including inline patches and configuration edits.
 - Deskflow's mark and wordmark belong to the Deskflow developers and retain
   GPL-2.0-only terms. Displaying them acknowledges the upstream project and
   does not imply endorsement.
-- Actual Control's own icon artwork is attributed in its source SVG headers.
+- Actual Control's logo is the icon "square-pointer" from Nucleo, resized and
+  recoloured. Copyright (c) Nucleo, <https://nucleoapp.com/license>. It is used
+  under that license, see `LICENSES/LicenseRef-Nucleo.txt`.
 - The optional Buy Me a Coffee button uses the service's official promotional
   button image, obtained from
   <https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png>. The service

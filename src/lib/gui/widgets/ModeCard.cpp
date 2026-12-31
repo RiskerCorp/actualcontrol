@@ -3,13 +3,13 @@
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "ModeCard.h"
 
 #include <QEnterEvent>
 #include <QPainter>
-#include <QPainterPath>
 
 #include "ActualControlLogo.h"
 
@@ -128,27 +128,14 @@ void ModeCard::paintEvent(QPaintEvent *)
   }
 }
 
-void ModeCard::paintLogo(QPainter &target, const QRectF &area) const
+void ModeCard::paintLogo(QPainter &painter, const QRectF &area) const
 {
-  // Draw the logo opaque into a layer, then fade the whole layer: strokes
-  // overlap (round ends, arcs running into the rings), and translucent
-  // strokes would show darker spots there.
-  const qreal dpr = devicePixelRatioF();
-  QImage layer((area.size() * dpr).toSize(), QImage::Format_ARGB32_Premultiplied);
-  layer.setDevicePixelRatio(dpr);
-  layer.fill(Qt::transparent);
-
-  QPainter painter(&layer);
   const QColor neutral = palette().color(QPalette::Text);
   const QColor highlight = (m_selected || m_hovered) ? accent() : neutral;
+  painter.save();
+  painter.setOpacity(m_selected ? 1.0 : (m_hovered ? 0.75 : 0.45));
   actualcontrol::logo::paint(
-      painter, QRectF(QPointF(0, 0), area.size()),
-      {neutral, m_role == Role::Server ? highlight : neutral, m_role == Role::Client ? highlight : neutral}
+      painter, area, {m_role == Role::Server ? highlight : neutral, m_role == Role::Client ? highlight : neutral}
   );
-  painter.end();
-
-  target.save();
-  target.setOpacity(m_selected ? 1.0 : (m_hovered ? 0.75 : 0.45));
-  target.drawImage(area.topLeft(), layer);
-  target.restore();
+  painter.restore();
 }

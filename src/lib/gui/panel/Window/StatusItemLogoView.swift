@@ -1,32 +1,32 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 import AppKit
 import QuartzCore
 import SwiftUI
 
-/// The logo in the menu bar, drawn with Core Animation layers: when turning,
-/// the arcs and orbiting rings rotate around the centre at the display's
-/// refresh rate, animated by the window server, so it is smooth and cheap
+/// The logo in the menu bar, drawn with Core Animation layers: the pointer
+/// moves out of the screen and back at the display's refresh rate, animated by
+/// the window server, so it is smooth and cheap
 final class StatusItemLogoView: NSView {
     var isGreen = false {
         didSet { if isGreen != oldValue { updateColors() } }
     }
 
-    var isTurning = false {
-        didSet { if isTurning != oldValue { updateAnimation() } }
+    var isMoving = false {
+        didSet { if isMoving != oldValue { updateAnimation() } }
     }
 
-    private let core = CAShapeLayer()
-    private let orbit = CALayer()
-    /// The arcs and orbiting rings, one shape in one colour
-    private let orbiting = CAShapeLayer()
+    private let screen = CAShapeLayer()
+    private let pointer = CAShapeLayer()
+    private let travel: CGFloat
 
-    private static let spinKey = "spin"
-    private static let secondsPerTurn: CFTimeInterval = 2.4
+    private static let moveKey = "move"
 
     init(side: CGFloat) {
+        travel = LogoGeometry.travel * side / LogoGeometry.size
         super.init(frame: NSRect(x: 0, y: 0, width: side, height: side))
         wantsLayer = true
         buildLayers(side: side)
@@ -57,29 +57,12 @@ final class StatusItemLogoView: NSView {
             tx: -LogoGeometry.origin * scale,
             ty: side + LogoGeometry.origin * scale
         )
-        func path(_ shape: Path) -> CGPath? {
-            shape.cgPath.copy(using: &transform)
+        for (part, shape) in [(screen, LogoGeometry.screen), (pointer, LogoGeometry.pointer)] {
+            part.path = shape.cgPath.copy(using: &transform)
+            part.frame = CGRect(x: 0, y: 0, width: side, height: side)
+            part.contentsScale = 2
+            root.addSublayer(part)
         }
-
-        core.path = path(LogoGeometry.core)
-        core.lineWidth = LogoGeometry.coreWidth * scale
-        core.fillColor = nil
-
-        orbiting.path = path(LogoGeometry.orbiting)
-
-        let bounds = CGRect(x: 0, y: 0, width: side, height: side)
-        for shape in [core, orbiting] {
-            shape.frame = bounds
-            shape.contentsScale = 2
-        }
-        orbit.frame = bounds
-        orbit.addSublayer(orbiting)
-        // turn around the logo's centre
-        let center = LogoGeometry.center.applying(transform)
-        orbit.anchorPoint = CGPoint(x: center.x / side, y: center.y / side)
-        orbit.position = center
-        root.addSublayer(core)
-        root.addSublayer(orbit)
     }
 
     private func updateColors() {
@@ -92,24 +75,26 @@ final class StatusItemLogoView: NSView {
         let color = isGreen ? green : neutral
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        core.strokeColor = color
-        orbiting.fillColor = color
+        screen.fillColor = color
+        pointer.fillColor = color
         CATransaction.commit()
     }
 
     private func updateAnimation() {
-        if isTurning {
-            guard orbit.animation(forKey: Self.spinKey) == nil else { return }
-            let spin = CABasicAnimation(keyPath: "transform.rotation.z")
-            spin.fromValue = 0
-            // counter-clockwise, so each ring leads and its arc trails behind it
-            spin.toValue = 2 * Double.pi
-            spin.duration = Self.secondsPerTurn
-            spin.repeatCount = .infinity
-            spin.isRemovedOnCompletion = false
-            orbit.add(spin, forKey: Self.spinKey)
+        if isMoving {
+            guard pointer.animation(forKey: Self.moveKey) == nil else { return }
+            let move = CABasicAnimation(keyPath: "transform.translation")
+            move.fromValue = NSValue(size: .zero)
+            // out of the screen: to the right and down, the layer's y pointing up
+            move.toValue = NSValue(size: NSSize(width: travel, height: -travel))
+            move.duration = LogoGeometry.secondsPerMove / 2
+            move.autoreverses = true
+            move.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            move.repeatCount = .infinity
+            move.isRemovedOnCompletion = false
+            pointer.add(move, forKey: Self.moveKey)
         } else {
-            orbit.removeAnimation(forKey: Self.spinKey)
+            pointer.removeAnimation(forKey: Self.moveKey)
         }
     }
 }

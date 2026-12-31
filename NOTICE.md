@@ -77,6 +77,9 @@ December 2026, A. Ichou:
   computer that does not answer holds up the mouse for two seconds at most.
 - **Inverted scrolling removed**: scrolling follows the direction of the Mac
   with the mouse. The scroll scale settings stay.
+- **New logo**: a mouse pointer that leaves a screen, made from the Nucleo icon
+  "square-pointer". It replaces Orbit's rings in the app icon, the menu bar and
+  the panel. The pointer moves where the rings used to turn.
 
 Third-party libraries and artwork retain their respective licenses and
 ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/macos-arm64/`.

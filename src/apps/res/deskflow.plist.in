@@ -13,7 +13,9 @@
 	<key>CFBundleGetInfoString</key>
 	<string>@BUNDLE_INFO_STRING@</string>
 	<key>CFBundleIconFile</key>
-	<string>@BUNDLE_ICON_FILE@</string>
+	<string>@BUNDLE_ICON_NAME@</string>
+	<key>CFBundleIconName</key>
+	<string>@BUNDLE_ICON_NAME@</string>
 	<key>CFBundleIdentifier</key>
 	<string>@BUNDLE_GUI_IDENTIFIER@</string>
 	<key>CFBundleInfoDictionaryVersion</key>

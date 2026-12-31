@@ -3,7 +3,7 @@
 <!-- Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md. -->
 <!-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md. -->
 
-<p align="center"><img src="src/apps/res/actualcontrol-appicon.svg" width="128" alt="Actual Control icon"></p>
+<p align="center"><img src="docs/images/actualcontrol-icon.png" width="128" alt="Actual Control icon"></p>
 
 # Actual Control
 

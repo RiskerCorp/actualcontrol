@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -13,7 +14,7 @@
 /*!
 Shows the Actual Control logo with the text under it. When selected, the card is
 outlined in green and the logo part that stands for its mode turns green:
-the centre of the orbit for the server, the two orbiting rings for the client.
+the pointer for the server, the screen for the client.
 */
 class ModeCard : public QAbstractButton
 {

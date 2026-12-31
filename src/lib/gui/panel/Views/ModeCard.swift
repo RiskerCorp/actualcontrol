@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 import SwiftUI
 
 /// One of the two big choices: share this Mac's keyboard and mouse (server),
 /// or use another Mac's (client). The logo lights up the part that stands for
-/// the mode: the centre for the server, the orbiting rings for a client.
+/// the mode: the pointer for the server, the screen for a client.
 struct ModeCard: View {
     let mode: CoreMode
     let title: LocalizedStringKey
@@ -19,7 +20,7 @@ struct ModeCard: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 6) {
-                LogoMark(core: highlight(for: .server), moons: highlight(for: .client), orbit: .primary)
+                LogoMark(pointer: highlight(for: .server), screen: highlight(for: .client))
                     .frame(width: 52, height: 52)
                     .opacity(isSelected ? 1 : (isHovered ? 0.75 : 0.45))
                 Text(title)

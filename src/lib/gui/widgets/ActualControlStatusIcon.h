@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -16,8 +17,8 @@ class QTimer;
 /*!
 - Idle: not running or disconnected; plain logo
 - Waiting: server waiting for clients; green logo
-- Connecting: the orbiting rings turn around the centre; plain logo
-- Connected: the orbiting rings turn around the centre; green logo
+- Connecting: the pointer moves out of the screen and back; plain logo
+- Connected: the pointer moves out of the screen and back; green logo
 */
 class ActualControlStatusIcon : public QWidget
 {
@@ -57,5 +58,5 @@ private:
   State m_state = State::Idle;
   QTimer *m_timer;
   QElapsedTimer m_clock;
-  qreal m_angle = 0;
+  qreal m_reach = 0;
 };
