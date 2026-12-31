@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // Server: when the cursor may leave a computer (locks, corners, double tap, delay)
@@ -294,20 +295,29 @@ uint32_t Server::getCorner(const BaseClientProxy *client, int32_t x, int32_t y, 
     ySide = 0;
   }
 
+  // a corner is where the display ends within size. of a client only the
+  // rectangle around all its displays is known
+  const auto isOnDisplay = [&](int32_t px, int32_t py) {
+    if (client == m_primaryClient) {
+      return m_primaryClient->isOnDisplay(px, py);
+    }
+    return px >= ax && px < ax + aw && py >= ay && py < ay + ah;
+  };
+
   // if against the left or right then check if y is within size
   if (xSide != 0) {
-    if (y < ay + size) {
+    if (!isOnDisplay(x, y - size)) {
       return (xSide < 0) ? s_topLeftCornerMask : s_topRightCornerMask;
-    } else if (y >= ay + ah - size) {
+    } else if (!isOnDisplay(x, y + size)) {
       return (xSide < 0) ? s_bottomLeftCornerMask : s_bottomRightCornerMask;
     }
   }
 
-  // if against the left or right then check if y is within size
+  // if against the top or bottom then check if x is within size
   if (ySide != 0) {
-    if (x < ax + size) {
+    if (!isOnDisplay(x - size, y)) {
       return (ySide < 0) ? s_topLeftCornerMask : s_bottomLeftCornerMask;
-    } else if (x >= ax + aw - size) {
+    } else if (!isOnDisplay(x + size, y)) {
       return (ySide < 0) ? s_topRightCornerMask : s_bottomRightCornerMask;
     }
   }

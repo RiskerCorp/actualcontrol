@@ -24,6 +24,7 @@ private Q_SLOTS:
   void cursor_lockedToServer_staysUntilUnlocked();
   void cursor_mouseButtonHeld_staysOnServer();
   void cursor_inDeadCorner_staysOnServer();
+  void cursor_inDeadCornerOfOneDisplay_staysOnServer();
   void cursor_lockedOnClientWithRelativeMoves_sendsRawMotion();
   void doubleTap_secondTapInTime_entersClient();
   void doubleTap_secondTapTooLate_staysOnServer();

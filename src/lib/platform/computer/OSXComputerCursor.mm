@@ -14,8 +14,11 @@
 
 #include "arch/Arch.h"
 #include "base/Log.h"
+#include "platform/OSXMissionControl.h"
 
 #include "OSXComputerHelpers.h"
+
+#include <algorithm>
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
@@ -68,6 +71,14 @@ void OSXComputer::getCursorCenter(int32_t &x, int32_t &y) const
   const auto current = shape();
   x = current.m_xCenter;
   y = current.m_yCenter;
+}
+
+bool OSXComputer::isOnDisplay(int32_t x, int32_t y) const
+{
+  std::scoped_lock lock{m_positionMutex};
+  return std::ranges::any_of(m_displays, [x, y](const CGRect &display) {
+    return CGRectContainsPoint(display, CGPointMake(x, y));
+  });
 }
 
 void OSXComputer::showCursor()
@@ -199,15 +210,15 @@ void OSXComputer::stopCursorHideRetries()
 
 bool OSXComputer::closeMissionControlHidingCursor()
 {
-  // While Mission Control (the Dock) is open, it keeps the cursor visible:
-  // hiding it succeeds, yet it is still reported visible, which it never is
-  // otherwise just after hiding. It can't be used from another computer, so
-  // leaving this one closes it, as the cursor could not be hidden otherwise.
-  if (!m_isPrimary || !m_cursorHidden || !CGCursorIsVisible() || CoreDockSendNotification == nullptr) {
+  // While Mission Control is open, it keeps the cursor visible: hiding it
+  // succeeds, yet it is still reported visible. It can't be used from another
+  // computer, so leaving this one closes it, as the cursor could not be hidden
+  // otherwise. A Dock that slid out at the edge does the same, but is gone again
+  // once the cursor is away from there: the hide retries take care of that.
+  if (!m_isPrimary || !m_cursorHidden || !CGCursorIsVisible() || !deskflow::osx::missioncontrol::close()) {
     return false;
   }
-  LOG_INFO("closing mission control, which keeps the cursor visible");
-  CoreDockSendNotification(CFSTR("com.apple.expose.awake"), nullptr);
+  LOG_INFO("closed mission control, which keeps the cursor visible");
   return true;
 }
 

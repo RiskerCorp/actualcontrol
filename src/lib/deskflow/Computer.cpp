@@ -363,6 +363,11 @@ void Computer::getCursorCenter(int32_t &x, int32_t &y) const
   m_computer->getCursorCenter(x, y);
 }
 
+bool Computer::isOnDisplay(int32_t x, int32_t y) const
+{
+  return m_computer->isOnDisplay(x, y);
+}
+
 KeyModifierMask Computer::pollActiveModifiers() const
 {
   return m_computer->pollActiveModifiers();

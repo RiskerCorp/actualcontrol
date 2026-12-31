@@ -158,6 +158,34 @@ void ServerSwitchingTests::cursor_inDeadCorner_staysOnServer()
   QCOMPARE(client.takeLog(), "enter 0,999");
 }
 
+void ServerSwitchingTests::cursor_inDeadCornerOfOneDisplay_staysOnServer()
+{
+  Settings::setValue(Settings::Computer::SwitchCornerBottomRight.arg("server"), true);
+  Settings::setValue(Settings::Computer::SwitchCornerSize.arg("server"), 50);
+  const auto cleanup = qScopeGuard([] {
+    Settings::setValue(Settings::Computer::SwitchCornerBottomRight.arg("server"), false);
+    Settings::setValue(Settings::Computer::SwitchCornerSize.arg("server"), 0);
+  });
+  TestServer server;
+  auto &client = server.connect();
+
+  // the display on the right ends higher than the one on the left
+  server.platform().m_displays = {QRect(0, 0, 500, 800), QRect(500, 0, 500, 600)};
+  server.moveTo(999, 599);
+  QCOMPARE(client.takeLog(), "");
+  server.moveTo(999, 550);
+  QCOMPARE(client.takeLog(), "");
+  server.moveTo(999, 549);
+  QCOMPARE(client.takeLog(), "enter 0,686");
+  server.moveBy(-1, 0);
+  QCOMPARE(client.takeLog(), "leave");
+
+  // where the edge goes on along the next display is no corner
+  server.platform().m_displays = {QRect(0, 0, 1000, 400), QRect(0, 400, 1000, 400)};
+  server.moveTo(999, 399);
+  QCOMPARE(client.takeLog(), "enter 0,499");
+}
+
 void ServerSwitchingTests::cursor_lockedOnClientWithRelativeMoves_sendsRawMotion()
 {
   TestServer server([](Config &config) {

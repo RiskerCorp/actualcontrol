@@ -162,5 +162,12 @@ public:
   */
   virtual void getCursorCenter(int32_t &x, int32_t &y) const = 0;
 
+  //! Test if a position is on a display
+  /*!
+  With several displays of different sizes the shape of the computer, the
+  rectangle around all of them, has parts that are on none.
+  */
+  virtual bool isOnDisplay(int32_t x, int32_t y) const = 0;
+
   //@}
 };

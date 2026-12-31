@@ -63,6 +63,9 @@ December 2026, A. Ichou:
   installer.
 - **One cursor on the server**: the cursor really stays in place, and hidden,
   while the mouse controls another Mac (`docs/macos-cursor-hiding.md`).
+- **Dead corners and Mission Control**: leaving the server past a Dock that
+  slid out no longer opens Mission Control, and a dead corner works on each
+  display of the server.
 - **Updater removed**: the app no longer checks GitHub for releases, downloads
   them or installs them. The unused Deskflow version check is gone too.
 - **Core fixes**: the unlock password is no longer typed once the Mac is

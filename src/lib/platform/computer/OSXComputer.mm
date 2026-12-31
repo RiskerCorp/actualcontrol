@@ -580,9 +580,11 @@ bool OSXComputer::updateComputerShape()
 
   // get smallest rect enclosing all display rects
   CGRect totalBounds = CGRectZero;
+  std::vector<CGRect> displayBounds;
   for (CGDisplayCount i = 0; i < displayCount; ++i) {
     CGRect bounds = CGDisplayBounds(displays[i]);
     totalBounds = CGRectUnion(totalBounds, bounds);
+    displayBounds.push_back(bounds);
   }
 
   // get shape of default computer
@@ -602,6 +604,7 @@ bool OSXComputer::updateComputerShape()
   {
     std::scoped_lock lock{m_positionMutex};
     m_shape = shape;
+    m_displays = std::move(displayBounds);
   }
 
   // We want to notify the peer computer whether we are primary computer or not

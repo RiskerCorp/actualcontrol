@@ -51,6 +51,8 @@ set(PLATFORM_SOURCES
   OSXKeyLayoutResource.h
   OSXMediaKeySupport.h
   OSXMediaKeySupport.m
+  OSXMissionControl.h
+  OSXMissionControl.mm
   OSXFileDrag.h
   OSXFileDrag.mm
   OSXScreenUnlock.h

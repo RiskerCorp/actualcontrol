@@ -58,6 +58,17 @@ same event queue as screen transitions; returning quickly cannot leave a
 delayed hide running afterwards. Accessibility permission loss posts Quit
 so cleanup also runs on that thread. Clients do not run the retries.
 
+## Mission Control
+
+While Mission Control is open the Dock keeps the cursor visible, whatever other
+apps hide. Leaving the server therefore closes it. macOS only offers a toggle
+for that, and a Dock that slides out at the edge keeps the cursor visible too:
+taking that for Mission Control opened it. So the server first looks if the
+Dock has its "Mission Control" accessibility group (identifier `mc`), which
+exists only while it is open (`OSXMissionControl.mm`). The window of the Dock is
+no help: it covers the whole display in both cases. Measured on macOS 27.0; a
+Dock that slid out lets go of the cursor within 100 ms after it moved away.
+
 ## Manual verification
 
 Use the new build on the Mac server; a client update is not required for this

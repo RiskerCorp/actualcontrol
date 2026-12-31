@@ -10,6 +10,9 @@
 #include "deskflow/IClipboard.h"
 #include "deskflow/IPlatformComputer.h"
 
+#include <QRect>
+
+#include <algorithm>
 #include <string>
 #include <utility>
 #include <vector>
@@ -22,6 +25,7 @@ public:
   {
   }
 
+  std::vector<QRect> m_displays{QRect(0, 0, 1000, 800)};
   bool m_locked = false;
   std::string m_unlockPassword;
   std::vector<KeyID> m_typedKeys;
@@ -107,6 +111,10 @@ public:
   {
     x = 500;
     y = 400;
+  }
+  bool isOnDisplay(int32_t x, int32_t y) const override
+  {
+    return std::ranges::any_of(m_displays, [x, y](const QRect &display) { return display.contains(x, y); });
   }
 
   // ISecondaryComputer overrides

@@ -275,6 +275,9 @@ public:
   */
   void getCursorCenter(int32_t &x, int32_t &y) const;
 
+  //! Test if a position is on a display (see IPrimaryComputer)
+  bool isOnDisplay(int32_t x, int32_t y) const;
+
   //! Get the active modifiers from OS
   /*!
   Returns the modifiers that are currently active according to the

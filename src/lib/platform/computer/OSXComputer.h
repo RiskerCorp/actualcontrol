@@ -38,8 +38,6 @@ extern "C"
   using CGSConnectionID = int;
   CGError CGSSetConnectionProperty(CGSConnectionID cid, CGSConnectionID targetCID, CFStringRef key, CFTypeRef value);
   int _CGSDefaultConnection();
-  // private (HIServices): asks the Dock to toggle Mission Control and the like
-  void CoreDockSendNotification(CFStringRef notification, void *unused) __attribute__((weak_import));
 }
 
 template <class T> class CondVar;
@@ -81,6 +79,7 @@ public:
   int32_t getJumpZoneSize() const override;
   bool isAnyMouseButtonDown(uint32_t &buttonID) const override;
   void getCursorCenter(int32_t &x, int32_t &y) const override;
+  bool isOnDisplay(int32_t x, int32_t y) const override;
 
   // ISecondaryComputer overrides
   void fakeMouseButton(ButtonID id, bool press) override;
@@ -282,6 +281,7 @@ private:
   void setCursor(int32_t x, int32_t y, bool valid = true) const;
   mutable std::mutex m_positionMutex;
   Shape m_shape;
+  std::vector<CGRect> m_displays;
   mutable Cursor m_cursor;
 
   // mouse event number (needed for macOS 27)

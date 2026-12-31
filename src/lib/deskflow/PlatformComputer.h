@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -39,6 +40,7 @@ public:
   int32_t getJumpZoneSize() const override = 0;
   bool isAnyMouseButtonDown(uint32_t &buttonID) const override = 0;
   void getCursorCenter(int32_t &x, int32_t &y) const override = 0;
+  bool isOnDisplay(int32_t x, int32_t y) const override = 0;
 
   // ISecondaryComputer overrides
   void fakeMouseButton(ButtonID id, bool press) override = 0;
