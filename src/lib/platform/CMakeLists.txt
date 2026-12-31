@@ -6,6 +6,7 @@
 
 if(APPLE)
   set(PLATFORM_SOURCES
+    OSXCursorHold.h
     OSXMouseButtonCapture.h
     IOSXKeyResource.cpp
     IOSXKeyResource.h

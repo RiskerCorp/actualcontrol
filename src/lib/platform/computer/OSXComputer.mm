@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "platform/computer/OSXComputer.h"
@@ -372,8 +373,6 @@ void OSXComputer::enter()
   showCursor();
 
   if (m_isPrimary) {
-    // re-couple the mouse to the cursor, undoing the capture from leave()
-    CGAssociateMouseAndMouseCursorPosition(true);
     setZeroSuppressionInterval();
   } else {
     // reset buttons
@@ -402,10 +401,10 @@ void OSXComputer::leave()
   if (m_isPrimary) {
     avoidHesitatingCursor();
 
-    // capture the mouse: freeze the cursor so no local app sees motion while on
-    // a client (onMouseMove reads raw deltas instead). must follow hideCursor(),
-    // which re-associates. re-coupled in enter()/disable().
-    CGAssociateMouseAndMouseCursorPosition(false);
+    // away from the edge too: there the Dock or menu bar may appear and show
+    // the cursor again. must follow avoidHesitatingCursor(), or macOS ignores
+    // the mouse for a moment after each jump.
+    holdCursor();
   } else {
     // a zoom drag cut short by leaving keeps no magnifying glass pointer
     deskflow::osx::zoom::cancelDrag();

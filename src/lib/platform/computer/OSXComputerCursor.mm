@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // OSXComputer: moving, showing and hiding the cursor
@@ -37,6 +38,29 @@ void OSXComputer::warpCursor(int32_t x, int32_t y)
 
   // save new cursor position
   setCursor(x, y);
+}
+
+void OSXComputer::holdCursor()
+{
+  if (m_eventTapRunLoop && CFRunLoopGetCurrent() != m_eventTapRunLoop) {
+    CFRunLoopPerformBlock(m_eventTapRunLoop, kCFRunLoopDefaultMode, ^{
+      holdCursor();
+    });
+    CFRunLoopWakeUp(m_eventTapRunLoop);
+    return;
+  }
+
+  const auto screen = shape();
+  const CGPoint place = m_cursorHold.nextPlace(CGPointMake(screen.m_xCenter, screen.m_yCenter));
+  CGWarpMouseCursorPosition(place);
+
+  CGEventRef marker = CGEventCreateMouseEvent(nullptr, kCGEventMouseMoved, place, kCGMouseButtonLeft);
+  if (marker == nullptr) {
+    return;
+  }
+  CGEventSetIntegerValueField(marker, kCGEventSourceUserData, deskflow::osx::CursorHold::kMarkerTag);
+  CGEventPost(kCGHIDEventTap, marker);
+  CFRelease(marker);
 }
 
 void OSXComputer::getCursorCenter(int32_t &x, int32_t &y) const
@@ -103,19 +127,33 @@ void OSXComputer::startCursorHideRetries(double seconds)
   // Revealing an auto-hidden menu bar (notably over a fullscreen app) can
   // override the initial hide asynchronously. Reassert it during the reveal
   // animation. CGCursorIsVisible() can report hidden even for this ghost cursor,
-  // so it cannot be used to decide whether a retry is needed.
+  // so it cannot be used to decide whether a retry is needed. Afterwards
+  // keep watching until the cursor is back.
   m_cursorHideRetryUntil = Arch::time() + seconds;
-  m_cursorHideTimer = m_events->newTimer(0.1, nullptr);
+  startCursorHideTimer(0.1);
+}
+
+void OSXComputer::startCursorHideTimer(double interval)
+{
+  stopCursorHideRetries();
+  m_cursorHideTimer = m_events->newTimer(interval, nullptr);
   m_events->addHandler(EventTypes::Timer, m_cursorHideTimer, [this](const auto &) {
     if (m_isOnComputer || !m_cursorHidden) {
       stopCursorHideRetries();
       return;
     }
 
+    // Each retry shows the cursor for about a millisecond, so once it is
+    // hidden only retry right away if it is reported visible, and otherwise
+    // every 5 seconds in case that report is wrong.
+    if (m_cursorHideRetryUntil == 0.0 && !CGCursorIsVisible() && ++m_cursorHiddenTicks < 10) {
+      return;
+    }
+    m_cursorHiddenTicks = 0;
+
     // Balance every hide: repeated hides alone leave the cursor hidden after
-    // returning. Do not call showCursor()/hideCursor(): they re-associate the
-    // physical mouse, breaking the server's capture while controlling a client.
-    LOG_DEBUG("reapplying cursor hiding after departure");
+    // returning.
+    LOG_VERBOSE("reapplying cursor hiding");
     CGError error = CGDisplayShowCursor(m_displayID);
     if (error == kCGErrorSuccess) {
       error = CGDisplayHideCursor(m_displayID);
@@ -142,8 +180,10 @@ void OSXComputer::startCursorHideRetries(double seconds)
       }
     }
 
-    if (Arch::time() >= m_cursorHideRetryUntil) {
-      stopCursorHideRetries();
+    if (m_cursorHideRetryUntil != 0.0 && Arch::time() >= m_cursorHideRetryUntil) {
+      m_cursorHideRetryUntil = 0.0;
+      m_missionControlRecheck = false;
+      startCursorHideTimer(0.5);
     }
   });
 }

@@ -57,6 +57,8 @@ December 2026, A. Ichou:
   daemon, the Windows and Linux installers, and the build options and
   conditional code that referred to them. Two unused job classes and an empty
   test header were removed as well.
+- **One cursor on the server**: the cursor really stays in place, and hidden,
+  while the mouse controls another Mac (`docs/macos-cursor-hiding.md`).
 - **Updater removed**: the app no longer checks GitHub for releases, downloads
   them or installs them. The unused Deskflow version check is gone too.
 - **Core fixes**: the unlock password is no longer typed once the Mac is

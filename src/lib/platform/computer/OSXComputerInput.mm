@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // OSXComputer: mouse and trackpad events of this Mac
@@ -131,6 +132,7 @@ bool OSXComputer::onMouseMove(CGEventRef event)
     CGEventRef posEvent = CGEventCreate(NULL);
     CGPoint pos = CGEventGetLocation(posEvent);
     CFRelease(posEvent);
+    m_cursorHold.placedAt(pos);
     CGFloat mx = pos.x;
     CGFloat my = pos.y;
 
@@ -151,10 +153,9 @@ bool OSXComputer::onMouseMove(CGEventRef event)
 
     sendEvent(EventTypes::PrimaryComputerMotionOnPrimary, MotionInfo::alloc(xNew, yNew));
   } else {
-    // motion on secondary computer.  the cursor is frozen (see leave()), so read
-    // raw deltas from the event instead of diffing position.
-    int32_t dx = (int32_t)CGEventGetIntegerValueField(event, kCGMouseEventDeltaX);
-    int32_t dy = (int32_t)CGEventGetIntegerValueField(event, kCGMouseEventDeltaY);
+    // motion on secondary computer.  the cursor moved along here: put it back.
+    const auto [dx, dy] = m_cursorHold.movedTo(CGEventGetLocation(event));
+    holdCursor();
 
     LOG_VERBOSE("mouse delta %+d,%+d", dx, dy);
 
@@ -375,6 +376,11 @@ CGEventRef OSXComputer::handleCGInputEvent(CGEventTapProxy proxy, CGEventType ty
 {
   OSXComputer *computer = (OSXComputer *)refcon;
 
+  if (CGEventGetIntegerValueField(event, kCGEventSourceUserData) == deskflow::osx::CursorHold::kMarkerTag) {
+    computer->m_cursorHold.placedAt(CGEventGetLocation(event));
+    return nullptr;
+  }
+
   // Track every press delivered locally, including the tagged press that
   // starts a received/resumed drag. Its eventual physical release must reach
   // macOS even if the cursor has since gone back to the client.
@@ -411,8 +417,8 @@ CGEventRef OSXComputer::handleCGInputEvent(CGEventTapProxy proxy, CGEventType ty
   case kCGEventRightMouseDragged:
   case kCGEventOtherMouseDragged:
   case kCGEventMouseMoved:
-    // off-computer the cursor is frozen (see leave()), so fall through to consume
-    // the move below instead of returning (leaking) it to local apps.
+    // off-computer, fall through to consume the move below instead of returning
+    // (leaking) it to local apps.
     computer->onMouseMove(event);
     break;
   case kCGEventScrollWheel: {

@@ -1,6 +1,7 @@
 <!-- SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux -->
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md. -->
+<!-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md. -->
 
 # macOS server cursor hiding
 
@@ -17,26 +18,45 @@ leaving a native fullscreen app. See the investigation in
 [PR #10184](https://github.com/deskflow/deskflow/pull/10184). That PR was closed;
 it used an undocumented menu-bar notification to reapply hiding.
 
-## Experimental workaround in this fork
+## Why the cursor kept moving
 
-The server still hides and captures the cursor immediately. For the first
-second after departure it reasserts hiding every 100 ms, using a balanced
-`CGDisplayShowCursor` / `CGDisplayHideCursor` pair. It does not call the normal
-show/hide helpers, which reconnect mouse motion and would undo capture.
+Disconnecting the mouse from the cursor
+(`CGAssociateMouseAndMouseCursorPosition`) only works for the frontmost app.
+The server runs in the background: the call reports success and does nothing.
+Swallowing the moves in the event tap does not stop the cursor either. It kept
+moving on the server, usually unseen, while every way to ask for its position
+reported that it stood still. Measured on macOS 27.0.
+
+## Holding the cursor
+
+On departure the cursor goes to the center of the main display, away from the
+Dock, the menu bar and the hot corners, and it is put back there after every
+move (`OSXCursorHold.h`):
+
+- macOS ignores a jump to where it thinks the cursor already is, so the place
+  alternates between two adjacent pixels.
+- The jump counts as mouse motion in the delta of the next event. The motion
+  for the client is therefore taken from the position, not from the delta.
+- A tagged event follows each jump through the same event tap, and never
+  reaches an app. Moves before it started from the old place, moves after it
+  from the center.
+
+## Hiding the cursor
+
+For the first second after departure the server reasserts hiding every 100 ms,
+using a balanced `CGDisplayShowCursor` / `CGDisplayHideCursor` pair.
 Apple documents the need to balance requests in
 [Controlling the Mouse Cursor](https://developer.apple.com/library/archive/documentation/GraphicsImaging/Conceptual/QuartzDisplayServicesConceptual/Articles/MouseCursor.html).
+After that it checks every half second until the cursor is back, and hides it
+again if it is reported visible. `CGCursorIsVisible()` is not a reliable check
+for this bug, as affected setups can report hidden while showing a cursor, so
+hiding is also reasserted every 5 seconds regardless. Not more often: each pair
+shows the cursor for about a millisecond.
 
 Retries stop on return, shutdown, or a CoreGraphics failure. They run on the
 same event queue as screen transitions; returning quickly cannot leave a
 delayed hide running afterwards. Accessibility permission loss posts Quit
 so cleanup also runs on that thread. Clients do not run the retries.
-
-This is a bounded timing workaround using public cursor calls, not a confirmed
-fix for every menu bar/Dock case. A reveal or another application overriding
-cursor state after the retry window could still cause a ghost cursor. The
-cursor may briefly appear before a retry. `CGCursorIsVisible()` is not a
-reliable visual check for this bug: affected setups can report hidden while
-showing a cursor.
 
 ## Manual verification
 
@@ -57,6 +77,6 @@ fullscreen:
 5. Repeat with file drags to/from the server and trackpad gestures. Neither
    input capture nor drag handover should change.
 
-Debug logs include `reapplying cursor hiding after departure` for each retry.
+Verbose logs include `reapplying cursor hiding` for each retry.
 Compilation and automated regression tests do not verify the visual fullscreen
 behavior; it requires the two-machine check above.

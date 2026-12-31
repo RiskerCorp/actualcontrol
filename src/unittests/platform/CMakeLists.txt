@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: (C) 2025 - 2026 Deskflow Developers
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 if(APPLE)
   create_test(
@@ -8,6 +9,13 @@ if(APPLE)
     DEPENDS platform
     LIBS base arch
     SOURCE OSXMouseButtonCaptureTests.cpp
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
+  )
+  create_test(
+    NAME OSXCursorHoldTests
+    DEPENDS platform
+    LIBS base arch
+    SOURCE OSXCursorHoldTests.cpp
     WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
   )
   create_test(

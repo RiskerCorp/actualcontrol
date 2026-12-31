@@ -5,12 +5,14 @@
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
 
 #include "deskflow/PlatformComputer.h"
 #include "platform/OSXClipboardMonitor.h"
+#include "platform/OSXCursorHold.h"
 #include "platform/OSXMouseButtonCapture.h"
 #include "platform/OSXPowerManager.h"
 #include "platform/OSXTrackpadGesture.h"
@@ -159,7 +161,9 @@ private:
   // Added here to allow the carbon cursor hack to be called.
   void showCursor();
   void hideCursor();
+  void holdCursor();
   void startCursorHideRetries(double seconds = 1.0);
+  void startCursorHideTimer(double interval);
   bool closeMissionControlHidingCursor();
   void stopCursorHideRetries();
 
@@ -299,7 +303,8 @@ private:
 
   std::atomic<bool> m_cursorHidden;
   EventQueueTimer *m_cursorHideTimer = nullptr;
-  double m_cursorHideRetryUntil = 0.0;
+  double m_cursorHideRetryUntil = 0.0; // 0 once only watching
+  int m_cursorHiddenTicks = 0;
   // a local file drag was cancelled on the way out: Mission Control can only be
   // detected once it is over, so the hide retries look for it again
   bool m_fileDragCancelledOnLeave = false;
@@ -379,6 +384,9 @@ private:
   // macOS keeps reporting the button as held and the cursor stays locked
   // to the other computer.
   deskflow::osx::MouseButtonCapture m_mouseButtonCapture;
+
+  // keeps the cursor in place while it is on a client (event tap thread only)
+  deskflow::osx::CursorHold m_cursorHold;
 
   // picks the trackpad gesture events forwarded to the active client
   deskflow::osx::gesture::Forwarder m_gestureForwarder;
