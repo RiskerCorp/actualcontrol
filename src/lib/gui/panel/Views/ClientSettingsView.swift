@@ -5,7 +5,7 @@
 import SwiftUI
 
 /// Client mode: the server to connect to, among those found on the
-/// network, and the scrolling options
+/// network, and the other options
 struct ClientSettingsView: View {
     let model: PanelModel
 
@@ -22,16 +22,6 @@ struct ClientSettingsView: View {
             SectionTitle(title: "Options")
                 .padding(.top, 8)
             SectionCard {
-                OptionToggle(
-                    title: "Invert horizontal scroll",
-                    isOn: model.option("invertHorizontalScroll", \.client.invertHorizontalScroll)
-                )
-                Divider()
-                OptionToggle(
-                    title: "Invert vertical scroll",
-                    isOn: model.option("invertVerticalScroll", \.client.invertVerticalScroll)
-                )
-                Divider()
                 OptionToggle(
                     title: "Animated menu bar icon",
                     detail: "Shows the connection state, like the logo at the bottom",

@@ -76,7 +76,7 @@ void OSXTrackpadGestureTests::forwardedScrollKeepsItsPhases()
   CFRelease(received);
 }
 
-void OSXTrackpadGestureTests::scaleScrollInvertsAndScales()
+void OSXTrackpadGestureTests::scaleScrollScalesEachAxis()
 {
   CGEventRef event = scroll(true, kCGScrollPhaseChanged, 0);
   const auto y = CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1);
@@ -87,12 +87,12 @@ void OSXTrackpadGestureTests::scaleScrollInvertsAndScales()
   scaleScroll(event, 1, 1);
   QCOMPARE(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1), y);
 
-  // inverted vertical, doubled horizontal
-  scaleScroll(event, 2, -1);
-  QCOMPARE(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1), -y);
+  // doubled horizontal, tripled vertical
+  scaleScroll(event, 2, 3);
+  QCOMPARE(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1), 3 * y);
   QCOMPARE(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis2), 2 * x);
-  QCOMPARE(CGEventGetDoubleValueField(event, kCGScrollWheelEventFixedPtDeltaAxis1), -fixedY);
-  QCOMPARE(CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis1), -lineY);
+  QCOMPARE(CGEventGetDoubleValueField(event, kCGScrollWheelEventFixedPtDeltaAxis1), 3 * fixedY);
+  QCOMPARE(CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis1), 3 * lineY);
   // the phase is what makes it a trackpad scroll; it stays
   QCOMPARE(CGEventGetIntegerValueField(event, kCGScrollWheelEventScrollPhase), int64_t(kCGScrollPhaseChanged));
   CFRelease(event);

@@ -58,8 +58,6 @@ It will begin with `[client]`
 | remoteHost                | `IP` or `hostname` | The remote host(s) to connect to. Use a comma separated list when you want to try several hosts |
 | yScrollScale              | Double 0.1 - 10.0  | Vertical mouse scrolling will be scaled by this amount on the client [default: 1.0] |
 | xScrollScale              | Double 0.1 - 10.0  | Horizontal mouse scrolling will be scaled by this amount on the client [default: 1.0] |
-| invertYScroll             | `true` or `false`  | Invert vertical scroll on this client [default: false] |
-| invertXScroll             | `true` or `false`  | Invert horizontal scroll on this client [default: false] |
 
 ### Core
 

@@ -75,8 +75,6 @@ void MainWindow::sendPanelState()
   };
   const auto host = ui->lineHostname->text().trimmed();
   QJsonObject client{
-      {QStringLiteral("invertHorizontalScroll"), Settings::value(Settings::Client::InvertXScroll).toBool()},
-      {QStringLiteral("invertVerticalScroll"), Settings::value(Settings::Client::InvertYScroll).toBool()},
       {QStringLiteral("host"), host},
   };
 #ifdef Q_OS_MACOS
@@ -171,8 +169,6 @@ void MainWindow::handlePanelAction(const QString &name, const QJsonObject &argum
         {QStringLiteral("fileDragDrop"), Settings::Server::EnableFileDragDrop},
         {QStringLiteral("clipboard"), Settings::Server::EnableClipboard},
         {QStringLiteral("touchIdInMenuBar"), Settings::Server::TouchIdInMenuBar},
-        {QStringLiteral("invertHorizontalScroll"), Settings::Client::InvertXScroll},
-        {QStringLiteral("invertVerticalScroll"), Settings::Client::InvertYScroll},
     };
     const auto option = arguments.value(QStringLiteral("key")).toString();
     if (option == QStringLiteral("animatedMenuBarIcon")) {

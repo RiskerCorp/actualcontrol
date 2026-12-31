@@ -44,20 +44,6 @@
      </property>
      <layout class="QGridLayout" name="gridLayout">
       <item row="5" column="2">
-       <widget class="QCheckBox" name="cbYScrollInvert">
-        <property name="text">
-         <string>Invert</string>
-        </property>
-       </widget>
-      </item>
-      <item row="1" column="2">
-       <widget class="QCheckBox" name="cbXScrollInvert">
-        <property name="text">
-         <string>Invert</string>
-        </property>
-       </widget>
-      </item>
-      <item row="5" column="4">
        <layout class="QHBoxLayout" name="horizontalLayout_2">
         <item>
          <widget class="QLabel" name="lblScrollSpeed">
@@ -102,7 +88,7 @@
         </item>
        </layout>
       </item>
-      <item row="1" column="4">
+      <item row="1" column="2">
        <layout class="QHBoxLayout" name="horizontalLayout_3">
         <item>
          <widget class="QLabel" name="lblXScrollSpeed">

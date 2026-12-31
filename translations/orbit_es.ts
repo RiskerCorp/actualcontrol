@@ -165,10 +165,6 @@ p, li { white-space: pre-wrap; }
         <translation type="unfinished">Modificadores de desplazamiento</translation>
     </message>
     <message>
-        <source>Invert</source>
-        <translation type="unfinished">Invertir</translation>
-    </message>
-    <message>
         <source>Horizontal Scroll</source>
         <translation type="unfinished">Desplazamiento horizontal</translation>
     </message>

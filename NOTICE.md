@@ -66,6 +66,8 @@ December 2026:
   and mouse, sleep and dragged files no longer use each other's data unguarded
   or after it is gone. One failed connection no longer stops the server, and a
   computer that does not answer holds up the mouse for two seconds at most.
+- **Inverted scrolling removed**: scrolling follows the direction of the Mac
+  with the mouse. The scroll scale settings stay.
 
 Third-party libraries and artwork retain their respective licenses and
 ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/macos-arm64/`.

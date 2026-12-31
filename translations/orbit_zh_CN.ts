@@ -165,10 +165,6 @@ p, li { white-space: pre-wrap; }
         <translation type="unfinished">滚动修饰符</translation>
     </message>
     <message>
-        <source>Invert</source>
-        <translation type="unfinished">倒置</translation>
-    </message>
-    <message>
         <source>Horizontal Scroll</source>
         <translation type="unfinished">水平滚动</translation>
     </message>

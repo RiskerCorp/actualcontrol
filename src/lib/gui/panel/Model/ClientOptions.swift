@@ -4,8 +4,6 @@
 
 /// Options that apply when this Mac is a client
 struct ClientOptions: Codable, Equatable, Sendable {
-    var invertHorizontalScroll = false
-    var invertVerticalScroll = false
     /// The server address this client connects to (host name or IP)
     var host = ""
     /// This Mac's password is stored: the server's Touch ID unlocks it

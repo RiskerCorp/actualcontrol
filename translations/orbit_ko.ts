@@ -165,10 +165,6 @@ p, li { white-space: pre-wrap; }
         <translation>스크롤 제어자</translation>
     </message>
     <message>
-        <source>Invert</source>
-        <translation>반전</translation>
-    </message>
-    <message>
         <source>Horizontal Scroll</source>
         <translation type="unfinished">가로 스크롤</translation>
     </message>

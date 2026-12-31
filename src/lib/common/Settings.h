@@ -38,8 +38,6 @@ public:
   struct Client
   {
     inline static const auto DynamicConnectionRetry = QStringLiteral("client/dynamicConnectionInterval");
-    inline static const auto InvertYScroll = QStringLiteral("client/invertYScroll");
-    inline static const auto InvertXScroll = QStringLiteral("client/invertXScroll");
     inline static const auto YScrollScale = QStringLiteral("client/yScrollScale");
     inline static const auto XScrollScale = QStringLiteral("client/xScrollScale");
     inline static const auto LanguageSync = QStringLiteral("client/languageSync");
@@ -277,8 +275,6 @@ private:
 
   inline static const QStringList m_validKeys = {
       Client::DynamicConnectionRetry
-    , Client::InvertYScroll
-    , Client::InvertXScroll
     , Client::LanguageSync
     , Client::RemoteHost
     , Client::YScrollScale
@@ -355,8 +351,6 @@ private:
     , Core::EnableEnterCommand
     , Core::EnableExitCommand
     , Client::DynamicConnectionRetry
-    , Client::InvertYScroll
-    , Client::InvertXScroll
     , Client::LanguageSync
     , Client::XdpClipboardRetried
     , Log::ToFile

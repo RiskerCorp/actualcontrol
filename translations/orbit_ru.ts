@@ -165,10 +165,6 @@ p, li { white-space: pre-wrap; }
         <translation type="unfinished">Модификаторы прокрутки</translation>
     </message>
     <message>
-        <source>Invert</source>
-        <translation type="unfinished">Инвертировать</translation>
-    </message>
-    <message>
         <source>Horizontal Scroll</source>
         <translation type="unfinished">Горизонтальная прокрутка</translation>
     </message>

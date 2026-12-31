@@ -16,7 +16,7 @@ private Q_SLOTS:
   void trackpadScrollsAreForwarded_data();
   void trackpadScrollsAreForwarded();
   void forwardedScrollKeepsItsPhases();
-  void scaleScrollInvertsAndScales();
+  void scaleScrollScalesEachAxis();
   void gesturesAreSelected_data();
   void gesturesAreSelected();
 

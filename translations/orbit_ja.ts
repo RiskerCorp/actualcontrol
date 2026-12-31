@@ -165,10 +165,6 @@ p, li { white-space: pre-wrap; }
         <translation>スクロール設定</translation>
     </message>
     <message>
-        <source>Invert</source>
-        <translation>反転</translation>
-    </message>
-    <message>
         <source>Horizontal Scroll</source>
         <translation>水平スクロール</translation>
     </message>

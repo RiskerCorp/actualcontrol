@@ -28,12 +28,10 @@ public:
 
   virtual ~ISecondaryComputer() = default;
 
-  //! Reads the scroll direction and scale settings again
+  //! Reads the scroll scale settings again
   void loadScrollSettings()
   {
-    m_invertYScroll = Settings::value(Settings::Client::InvertYScroll).toBool();
     m_yScrollScale = std::clamp(Settings::value(Settings::Client::YScrollScale).toDouble(), 0.1, 10.0);
-    m_invertXScroll = Settings::value(Settings::Client::InvertXScroll).toBool();
     m_xScrollScale = std::clamp(Settings::value(Settings::Client::XScrollScale).toDouble(), 0.1, 10.0);
   }
   //! @name accessors
@@ -68,33 +66,21 @@ public:
    * @brief Applies any scroll modfifers to the provided delta, This should only be done inside the subclasses
    * fakeMouseWheel impl
    * @param delta a ScrollDelta to be modified
-   * @return the delta with inversion and scale applied
+   * @return the delta with scale applied
    */
   ScrollDelta applyScrollModifier(ScrollDelta delta) const
   {
-    delta.y = static_cast<int32_t>(m_invertYScroll ? delta.y * -m_yScrollScale : delta.y * m_yScrollScale);
-    delta.x = static_cast<int32_t>(m_invertXScroll ? delta.x * -m_xScrollScale : delta.x * m_xScrollScale);
+    delta.y = static_cast<int32_t>(delta.y * m_yScrollScale);
+    delta.x = static_cast<int32_t>(delta.x * m_xScrollScale);
     return delta;
   }
 
 private:
   /**
-   * @brief this member is used to modify the verical scroll direction.
-   * It is used in the applyScrollModifier method
-   */
-  bool m_invertYScroll = false;
-
-  /**
    * @brief this member is used to modify the vertical scroll scale.
    * It is used in the applyScrollModifier method
    */
   double m_yScrollScale = 1.0;
-
-  /**
-   * @brief this member is used to modify the horizontal scroll direction.
-   * It is used in the applyScrollModifier method
-   */
-  bool m_invertXScroll = false;
 
   /**
    * @brief this member is used to modify the horizontal scroll scale.

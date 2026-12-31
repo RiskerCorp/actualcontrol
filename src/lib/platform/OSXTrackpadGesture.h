@@ -45,7 +45,7 @@ std::optional<std::string> takeScroll(CGEventRef event);
 //! How the secondary adjusts posted scrolls
 struct PostOptions
 {
-  double scrollScaleX = 1; //!< negative inverts, as the client's scroll settings
+  double scrollScaleX = 1; //!< the client's scroll scale settings
   double scrollScaleY = 1;
   CGEventFlags flags = 0; //!< the secondary's modifier keys
 };
