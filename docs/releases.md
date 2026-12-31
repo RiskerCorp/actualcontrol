@@ -1,6 +1,7 @@
 <!-- SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux -->
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md. -->
+<!-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md. -->
 
 # Publishing Actual Control releases
 
@@ -8,6 +9,10 @@ This version of Actual Control has no updater: it never checks for, downloads or
 installs a release. Install a new build by replacing `Actual Control.app` yourself.
 
 ## Prepare a release
+
+Pushing a `v*` tag makes a release with a notarized dmg by itself
+([dmg.md](dev/dmg.md)). That dmg comes without the source archive below, so it
+is enough only while the repository is private. For a public release:
 
 1. Tag the release `vMAJOR.MINOR.PATCH`. Actual Control has its own version sequence,
    independent of Deskflow.

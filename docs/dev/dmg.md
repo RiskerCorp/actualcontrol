@@ -12,11 +12,21 @@ notarize that. Changes to only `docs/` or `.md` files are skipped. The result,
 for 90 days. The last number of the version counts the commits since the last
 `v*` tag.
 
+A tag `vMAJOR.MINOR.PATCH` also gets a
+[release](https://github.com/RiskerCorp/actualcontrol/releases) with the dmg,
+which stays:
+
+```bash
+git tag -a v1.4.0 -m "Actual Control 1.4.0"
+git push origin v1.4.0
+```
+
 It runs on Apple Silicon with macOS 27 or later: the Homebrew libraries inside
 are built for the macOS of the build machine.
 
-This dmg is for your own Macs. To publish one, the matching source of the
-libraries has to come with it: see [releases](../releases.md).
+The dmg is for your own Macs, also the one in a release while this repository
+is private. Once others can download it, the matching source of the libraries has
+to come with it: see [releases](../releases.md).
 
 ## Secrets
 

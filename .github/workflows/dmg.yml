@@ -3,13 +3,15 @@
 # Actual Control file added: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 # Builds, tests, signs and notarizes ActualControl-<version>.dmg after every
-# merge to main. The secrets it needs are in docs/dev/dmg.md.
+# merge to main. A tag like v1.4.0 also gets a release with the dmg. The secrets
+# it needs are in docs/dev/dmg.md.
 name: dmg
 
 on:
   push:
     branches: [main]
-    paths-ignore: ["**.md", "docs/**"]
+    paths-ignore: ["**.md", "docs/**"] # not looked at for tags
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
 
 permissions:
@@ -24,6 +26,9 @@ jobs:
   dmg:
     runs-on: xcode-27
     timeout-minutes: 75
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      file: ${{ steps.package.outputs.file }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
       HOMEBREW_NO_INSTALL_CLEANUP: 1
@@ -91,9 +96,12 @@ jobs:
           echo "IDENTITY=$identity" >> "$GITHUB_ENV"
 
       - name: Package
+        id: package
         run: |
           tools/filedrag/package-macos.sh --dev build dist "$IDENTITY"
-          echo "DMG=$(tools/release/make-dmg.sh "dist/Actual Control.app" dist "$IDENTITY")" >> "$GITHUB_ENV"
+          dmg=$(tools/release/make-dmg.sh "dist/Actual Control.app" dist "$IDENTITY")
+          echo "DMG=$dmg" >> "$GITHUB_ENV"
+          echo "file=$(basename "$dmg")" >> "$GITHUB_OUTPUT"
 
       - name: Notarize
         env:
@@ -105,6 +113,7 @@ jobs:
           tools/release/notarize.sh "$DMG" "$RUNNER_TEMP/notary.p8" "$NOTARY_KEY_ID" "$NOTARY_ISSUER_ID"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         with:
           path: ${{ env.DMG }}
           archive: false # the dmg itself, not in a zip
@@ -115,3 +124,26 @@ jobs:
         run: |
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
           rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/notary.p8"
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: dmg
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ARTIFACT: ${{ needs.dmg.outputs.artifact }}
+          FILE: ${{ needs.dmg.outputs.file }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          if [[ "$FILE" != "ActualControl-$version."* ]]; then
+            echo "::error::$FILE does not have the version of the tag $GITHUB_REF_NAME."
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT/zip" > "$FILE"
+          gh release create "$GITHUB_REF_NAME" "$FILE" --verify-tag --title "Actual Control $version" --generate-notes
