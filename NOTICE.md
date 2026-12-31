@@ -67,6 +67,15 @@ December 2026, A. Ichou:
   computers again, the switch delay ends when the cursor leaves the bottom
   edge, and the last bytes of a large encrypted message no longer wait for the
   next one.
+- **One choice instead of server or client**: the panel asks whose keyboard and
+  mouse a Mac uses, and its role follows from that. "Set as client", which
+  could swap the server and the client with one click, is gone.
+- **Connecting a Mac without a mouse**: "Connect" on the server brings in any
+  other Mac, which shows a code of four digits the first time. Every question
+  is asked on the server, also when the other Mac is in use or is a server.
+- **No crash on quitting**: the list of found Macs no longer reports a change to
+  a window that is closing.
+- **No Dock icon**: the app stays a menu bar app when it asks a question.
 - **Tests**: the server, client, sockets, TLS trust and message framing are
   tested. Tests no longer press real keys or touch the user's settings.
 - **Large files split**: code files over 700 lines are divided by topic and
@@ -78,8 +87,9 @@ December 2026, A. Ichou:
 - **Inverted scrolling removed**: scrolling follows the direction of the Mac
   with the mouse. The scroll scale settings stay.
 - **New logo**: a mouse pointer that leaves a screen, made from the Nucleo icon
-  "square-pointer". It replaces Orbit's rings in the app icon, the menu bar and
-  the panel. The pointer moves where the rings used to turn.
+  "square-pointer". It replaces Orbit's rings in the app icon and the menu bar,
+  where the pointer moves instead of the rings turning. The panel shows it once,
+  at the top.
 
 Third-party libraries and artwork retain their respective licenses and
 ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/macos-arm64/`.

@@ -15,11 +15,12 @@
 
 namespace {
 
-//! Gives a test program settings of its own
+//! Gives a test program settings and caches of its own
 /*!
-Part of every test (see create_test). Settings reads these variables the first
-time it is used, which is after this. Without them a test loads the settings
-of the Actual Control installed here and writes them back.
+Part of every test (see create_test). These variables are read the first time
+they are needed, which is after this. Without them a test loads the settings
+of the Actual Control installed here and writes them back, and clears the
+folder where its dragged files arrive.
 */
 class TestSettings
 {
@@ -34,6 +35,8 @@ public:
     m_folder = pattern;
     setenv("XDG_CONFIG_HOME", m_folder.c_str(), 1);
     setenv("XDG_STATE_HOME", m_folder.c_str(), 1);
+    // macOS finds ~/Library/Caches from this one
+    setenv("CFFIXED_USER_HOME", m_folder.c_str(), 1);
   }
 
   ~TestSettings()

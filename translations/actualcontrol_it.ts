@@ -522,6 +522,10 @@ Vuoi connetterti al server?
         <translation>Riavvia</translation>
     </message>
     <message>
+        <source>It was refused there</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>&amp;Minimize to tray</source>
         <translation>&amp;Minimizza a icona</translation>
     </message>
@@ -678,7 +682,15 @@ Vuoi connetterti al server?
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This Mac&apos;s Actual Control can&apos;t be set as client: update it first</source>
+        <source>It can&apos;t be asked to connect right now</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It could not save the trust</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unlock it first: it has to show a code</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -687,26 +699,6 @@ Vuoi connetterti al server?
     </message>
     <message>
         <source>It refused</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Use the keyboard and mouse of %1?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 asks this Mac to become its client.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Allow</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Refused on %1</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>%1 could not save the trust</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1550,9 +1542,36 @@ Shown when in client mode and connected; %1 is the app name, %2 the server</extr
     </message>
 </context>
 <context>
+    <name>actualcontrol::remote::Request</name>
+    <message>
+        <source>Too many wrong codes. Try again in a minute.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is busy with another Mac</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It took too long. Try again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not confirmed</source>
+        <translation type="unfinished"></translation>
+    </message>
+</context>
+<context>
     <name>actualcontrol::remote::Sender</name>
     <message>
         <source>This Mac has no certificate</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>It is not the Mac that shows the code</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Actual Control on the other Mac is a different version</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

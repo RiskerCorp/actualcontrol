@@ -3,15 +3,18 @@
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "ActualControlDiscovery.h"
 
 #include <QDebug>
 #include <QSocketNotifier>
+#include <QTimer>
 
 #include <algorithm>
 #include <cstring>
+#include <functional>
 
 #include <arpa/inet.h>
 #include <dns_sd.h>
@@ -22,6 +25,7 @@ namespace actualcontrol::discovery {
 namespace {
 
 constexpr quint16 kDefaultPort = 24800;
+constexpr int kRetryTime = 5000;
 //! TXT record key: the port the computer takes commands on
 constexpr auto kControlPortKey = "control";
 //! TXT record key: "client" for a computer in client mode (none: a server)
@@ -77,12 +81,18 @@ bool Server::matches(const QString &address) const
 class Handle
 {
 public:
-  explicit Handle(DNSServiceRef ref) : m_ref(ref)
+  //! @p failed: macOS ended the operation, e.g. because Bonjour restarted
+  explicit Handle(DNSServiceRef ref, const std::function<void()> &failed = {}) : m_ref(ref)
   {
     m_notifier = new QSocketNotifier(DNSServiceRefSockFD(ref), QSocketNotifier::Read);
-    QObject::connect(m_notifier, &QSocketNotifier::activated, m_notifier, [ref] {
-      if (const auto error = DNSServiceProcessResult(ref); error != kDNSServiceErr_NoError)
-        qWarning() << "bonjour: processing a result failed, error" << error;
+    QObject::connect(m_notifier, &QSocketNotifier::activated, m_notifier, [ref, failed, notifier = m_notifier] {
+      const auto error = DNSServiceProcessResult(ref);
+      if (error == kDNSServiceErr_NoError)
+        return;
+      qWarning() << "bonjour: processing a result failed, error" << error;
+      notifier->setEnabled(false); // it stays readable
+      if (failed)
+        failed();
     });
   }
 
@@ -108,11 +118,13 @@ private:
 namespace {
 
 void DNSSD_API onRegistered(
-    DNSServiceRef, DNSServiceFlags, DNSServiceErrorType error, const char *name, const char *, const char *, void *
+    DNSServiceRef, DNSServiceFlags, DNSServiceErrorType error, const char *name, const char *, const char *,
+    void *retryTimer
 )
 {
   if (error != kDNSServiceErr_NoError) {
     qWarning() << "bonjour: advertising failed, error" << error;
+    static_cast<QTimer *>(retryTimer)->start();
     return;
   }
   qInfo().noquote() << "bonjour: advertising this server as" << QString::fromUtf8(name);
@@ -120,16 +132,29 @@ void DNSSD_API onRegistered(
 
 } // namespace
 
-Advertiser::Advertiser(QObject *parent) : QObject(parent)
+Advertiser::Advertiser(QObject *parent) : QObject(parent), m_retryTimer(new QTimer(this))
 {
+  m_retryTimer->setSingleShot(true);
+  m_retryTimer->setInterval(kRetryTime);
+  connect(m_retryTimer, &QTimer::timeout, this, &Advertiser::advertise);
 }
 
 Advertiser::~Advertiser() = default;
 
 void Advertiser::start(const QString &name, quint16 port, quint16 controlPort, bool isClient)
 {
+  const std::tuple wanted{name, port, controlPort, isClient};
+  if (isActive() && wanted == m_advertised)
+    return;
   stop();
-  m_isClient = isClient;
+  m_advertised = wanted;
+  advertise();
+}
+
+void Advertiser::advertise()
+{
+  m_handle.reset();
+  const auto &[name, port, controlPort, isClient] = m_advertised;
   TXTRecordRef txt;
   TXTRecordCreate(&txt, 0, nullptr);
   if (controlPort != 0) {
@@ -143,18 +168,20 @@ void Advertiser::start(const QString &name, quint16 port, quint16 controlPort, b
   const auto utf8 = name.toUtf8();
   const auto error = DNSServiceRegister(
       &ref, 0, kDNSServiceInterfaceIndexAny, utf8.constData(), kServiceType, nullptr, nullptr, htons(port),
-      TXTRecordGetLength(&txt), TXTRecordGetBytesPtr(&txt), onRegistered, nullptr
+      TXTRecordGetLength(&txt), TXTRecordGetBytesPtr(&txt), onRegistered, m_retryTimer
   );
   TXTRecordDeallocate(&txt);
   if (error != kDNSServiceErr_NoError) {
     qWarning() << "bonjour: could not advertise this computer, error" << error;
+    m_retryTimer->start();
     return;
   }
-  m_handle = std::make_unique<Handle>(ref);
+  m_handle = std::make_unique<Handle>(ref, [this] { m_retryTimer->start(); });
 }
 
 void Advertiser::stop()
 {
+  m_retryTimer->stop();
   m_handle.reset();
 }
 
@@ -243,10 +270,8 @@ Browser::Browser(QObject *parent) : QObject(parent)
 {
 }
 
-Browser::~Browser()
-{
-  stop();
-}
+// not stop(): its signal would reach a window that is being destroyed too
+Browser::~Browser() = default;
 
 void Browser::start()
 {

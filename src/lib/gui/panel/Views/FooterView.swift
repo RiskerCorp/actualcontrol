@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 import SwiftUI
 
@@ -12,7 +13,6 @@ struct FooterView: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            StatusLogo(phase: model.state.phase)
             Text(model.state.statusText)
                 .font(.callout)
                 .lineLimit(1)

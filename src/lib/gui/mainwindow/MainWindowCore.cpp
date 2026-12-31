@@ -6,6 +6,7 @@
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // MainWindow: starting, stopping and following the core process
@@ -152,14 +153,12 @@ void MainWindow::coreProcessStateChanged(ProcessState state)
   using enum ProcessState;
   updateStatus();
   updateAdvertising();
+  // a server that stops doesn't say that its clients are gone
+  if (state == Stopped || state == RetryPending)
+    serverClientsChanged({});
   updatePanel();
   if (state == Stopped)
     tryAutoStart();
-  // the computer set as client connects to this new server
-  if (state == Started && m_expectingClient && m_coreProcess.mode() == CoreMode::Server)
-    showClientConnecting(kSetAsClientConnectTime);
-  if (state == Started)
-    m_expectingClient = false;
   if (state == Started) {
     qDebug() << "recording that core has started";
     Settings::setValue(Settings::Gui::AutoStartCore, true);

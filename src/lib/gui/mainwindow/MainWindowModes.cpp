@@ -6,6 +6,7 @@
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // MainWindow: being the server or a client, and of which server
@@ -19,19 +20,24 @@
 #include "common/Settings.h"
 #include "common/VersionInfo.h"
 #include "gui/ActualControlDiscovery.h"
+#include "gui/ActualControlPanel.h"
 #include "gui/ActualControlRemoteControl.h"
+#include "gui/TlsUtility.h"
 #include "gui/widgets/ActualControlIcons.h"
 #include "net/FingerprintDatabase.h"
 #include "widgets/StatusBar.h"
 
 #include <QComboBox>
-#include <QMessageBox>
-#include <QPointer>
 #include <QSignalBlocker>
 #include <QStandardItemModel>
 #include <QTimer>
 
 #include <algorithm>
+#include <utility>
+
+#ifdef Q_OS_MACOS
+#include "platform/OSXScreenUnlock.h"
+#endif
 
 using namespace deskflow::gui;
 
@@ -64,6 +70,8 @@ void MainWindow::coreModeToggled(bool checked)
   }
   Settings::save();
 
+  if (mode != Settings::CoreMode::Server)
+    cancelConnectClient();
   updateModeControls();
   updatePanel();
 }
@@ -92,12 +100,8 @@ void MainWindow::updateModeControls()
     m_networkMonitor->stopMonitoring();
   }
 
-  // a client lists the servers to connect to; a server lists the other
-  // servers, to set them as its clients
-  if (isClient || isServer)
-    m_browser->start();
-  else
-    m_browser->stop();
+  // the panel lists the servers to use, and on a server the computers to ask
+  m_browser->start();
   updateAdvertising();
 
   updatePanel();
@@ -190,26 +194,27 @@ void MainWindow::updateConfigureButtons()
 
 void MainWindow::updateAdvertising()
 {
-  // a server, for clients to find it; a client, for a server to ask it to
-  // connect ("Connect" in the server's panel)
-  const bool started = m_coreProcess.processState() == ProcessState::Started;
-  const bool serving = started && m_coreProcess.mode() == CoreMode::Server;
-  const bool asClient = started && m_coreProcess.mode() == CoreMode::Client;
-  if (!serving && !asClient) {
+  // a server, once it runs, for clients to find it; any other computer always,
+  // for a server to ask it to connect ("Connect" in the server's panel): it may
+  // have no keyboard and mouse to choose anything itself
+  const auto name = Settings::value(Settings::Core::ComputerName).toString();
+  const auto port = static_cast<quint16>(Settings::value(Settings::Core::Port).toInt());
+  const auto controlPort = actualcontrol::remote::controlPort(port);
+  // with the certificate the core uses: the other computer trusts that one
+  if ((m_remoteListener->port() != controlPort ||
+       m_remoteListener->certificateDigest() != TlsUtility::certFingerprint()) &&
+      generateCertificate())
+    m_remoteListener->start(controlPort, Settings::value(Settings::Security::Certificate).toString());
+  // another program may have the port, such as Orbit: until it is free, a
+  // server can't ask this computer anything
+  if (m_remoteListener->port() != controlPort)
+    m_advertisingRetryTimer->start();
+
+  const bool isServer = m_coreProcess.mode() == CoreMode::Server;
+  if (isServer && m_coreProcess.processState() != ProcessState::Started)
     m_advertiser->stop();
-    m_remoteListener->stop();
-    return;
-  }
-  if (!m_advertiser->isActive() || m_advertiser->isClient() != asClient) {
-    const auto name = Settings::value(Settings::Core::ComputerName).toString();
-    const auto port = static_cast<quint16>(Settings::value(Settings::Core::Port).toInt());
-    // other computers can ask this server to become their client
-    if (!m_remoteListener->isListening() && generateCertificate())
-      m_remoteListener->start(
-          actualcontrol::remote::controlPort(port), Settings::value(Settings::Security::Certificate).toString()
-      );
-    m_advertiser->start(name, port, m_remoteListener->port(), asClient);
-  }
+  else
+    m_advertiser->start(name, port, m_remoteListener->port(), !isServer);
 }
 
 void MainWindow::updateServerPicker()
@@ -323,26 +328,38 @@ void MainWindow::connectToServer(const QString &address)
     m_coreProcess.restart();
 }
 
-void MainWindow::setAsClient(const QString &address)
+void MainWindow::useServer(const QString &address)
 {
-  if (m_remoteSender->isBusy())
+  m_manualHostEntry = false;
+  if (m_coreProcess.mode() == CoreMode::Client) {
+    connectToServer(address);
+    return;
+  }
+  // the client starts with this address once the server has stopped
+  ui->lineHostname->setText(address);
+  ui->rbModeClient->setChecked(true);
+}
+
+void MainWindow::connectClient(const QString &address)
+{
+  if (m_remoteSender->isBusy() || m_coreProcess.mode() != CoreMode::Server)
     return;
 
   const auto servers = m_browser->servers();
-  const auto found = std::find_if(servers.cbegin(), servers.cend(), [&](const auto &server) {
-    return server.address() == address;
-  });
-  m_setAsClientAddress = address;
-  m_setAsClientError.clear();
+  const auto found =
+      std::find_if(servers.cbegin(), servers.cend(), [&](const auto &server) { return server.address() == address; });
+  m_connectClientAddress = address;
+  m_connectClientError.clear();
+  m_connectClientAsk = {};
   if (found == servers.cend() || found->controlPort == 0) {
-    setAsClientFinished(false, tr("This Mac's Actual Control can't be set as client: update it first"));
+    connectClientFinished(false, tr("It can't be asked to connect right now"));
     return;
   }
   if (!generateCertificate()) {
-    setAsClientFinished(false, tr("This Mac has no certificate"));
+    connectClientFinished(false, tr("This Mac has no certificate"));
     return;
   }
-  m_setAsClientName = found->name;
+  m_connectClientName = found->name;
   updatePanel();
 
   // the other Mac connects here by name, so a new address doesn't matter
@@ -351,113 +368,159 @@ void MainWindow::setAsClient(const QString &address)
   if (constexpr quint16 kDefaultPort = 24800; port != kDefaultPort)
     server += QStringLiteral(":%1").arg(port);
   const auto host = found->addresses.isEmpty() ? found->host : found->addresses.first();
-  m_remoteSender->sendBecomeClient(
+  m_remoteSender->sendConnect(
       host, found->controlPort, Settings::value(Settings::Core::ComputerName).toString(), server,
       Settings::value(Settings::Security::Certificate).toString()
   );
 }
 
-void MainWindow::setAsClientFinished(bool ok, const QString &error)
+void MainWindow::connectClientAsked(actualcontrol::remote::Ask ask, const QString &server, int wrongCodes)
 {
+  m_connectClientAsk = ask;
+  m_connectClientServer = server;
+  m_connectClientWrongCodes = wrongCodes;
+  updatePanel();
+}
+
+void MainWindow::answerConnectClient(const QString &code)
+{
+  using actualcontrol::remote::Ask;
+  const auto ask = std::exchange(m_connectClientAsk, Ask::Nothing);
+  if (ask == Ask::Code)
+    m_remoteSender->sendCode(code);
+  else if (ask != Ask::Nothing)
+    m_remoteSender->confirm();
+  updatePanel();
+}
+
+void MainWindow::cancelConnectClient()
+{
+  if (!m_remoteSender->isBusy())
+    return;
+  m_remoteSender->cancel();
+  m_connectClientAddress.clear();
+  m_connectClientAsk = {};
+  updatePanel();
+}
+
+void MainWindow::connectClientFinished(bool ok, const QString &error)
+{
+  m_connectClientAsk = {};
   if (!ok) {
-    m_setAsClientError = error.isEmpty() ? tr("It refused") : error;
+    m_connectClientError = error.isEmpty() ? tr("It refused") : error;
     updatePanel();
     // the error goes after a while, unless another try replaced it
-    const auto address = m_setAsClientAddress;
+    const auto address = m_connectClientAddress;
     QTimer::singleShot(10000, this, [this, address] {
-      if (m_remoteSender->isBusy() || m_setAsClientAddress != address)
+      if (m_remoteSender->isBusy() || m_connectClientAddress != address)
         return;
-      m_setAsClientAddress.clear();
-      m_setAsClientError.clear();
+      m_connectClientAddress.clear();
+      m_connectClientError.clear();
       updatePanel();
     });
     return;
   }
 
-  qInfo().noquote() << m_setAsClientName << "becomes a client of this Mac";
-  // it still advertises as a server until it has switched, then connects
-  expectModeChange(m_setAsClientName, kSetAsClientConnectTime, false);
-  m_setAsClientAddress.clear();
-  m_setAsClientError.clear();
-
-  // asked from here: trust it as a client, so it doesn't have to be accepted
-  if (const auto fingerprint = m_remoteSender->peerFingerprint(); fingerprint.isValid()) {
-    FingerprintDatabase db;
-    db.read(Settings::tlsTrustedClientsDb());
-    if (!db.isTrusted(fingerprint)) {
-      db.addTrusted(fingerprint);
-      if (!db.write(Settings::tlsTrustedClientsDb()))
-        qWarning().noquote() << "unable to write fingerprint to db:" << Settings::tlsTrustedClientsDb();
-    }
-  }
-
-  // this Mac shares its keyboard and mouse with it now; it connects once
-  // its server has stopped
-  m_expectingClient = true;
-  if (m_coreProcess.mode() != CoreMode::Server)
-    ui->rbModeServer->setChecked(true);
-  else if (m_coreProcess.isStarted())
-    showClientConnecting(kSetAsClientConnectTime);
+  qInfo().noquote() << m_connectClientName << "connects to this Mac";
+  // a spinner stands in for its button until it is connected
+  expectModeChange(m_connectClientName, kClientConnectTime, false);
+  m_connectClientAddress.clear();
+  m_connectClientError.clear();
+  showClientConnecting(kClientConnectTime);
   updatePanel();
 }
 
-void MainWindow::handleBecomeClientRequest(actualcontrol::remote::Request *request)
+void MainWindow::connectClientRecognised(const Fingerprint &fingerprint)
 {
-  QPointer<actualcontrol::remote::Request> guard(request);
-  const auto ownName = Settings::value(Settings::Core::ComputerName).toString();
-  const auto name = request->name().isEmpty() ? request->server() : request->name();
-  const auto fingerprint = request->fingerprint();
-
-  // a server this Mac already trusts may take it; another one is asked for
+  // trust it as a client, so it doesn't have to be accepted
   FingerprintDatabase db;
-  db.read(Settings::tlsTrustedServersDb());
-  if (!db.isTrusted(fingerprint)) {
-    QMessageBox box(this);
-    box.setIcon(QMessageBox::Question);
-    box.setWindowTitle(kAppName);
-    box.setText(tr("Use the keyboard and mouse of %1?").arg(name));
-    box.setInformativeText(tr("%1 asks this Mac to become its client.").arg(name));
-    auto *allow = box.addButton(tr("Allow"), QMessageBox::AcceptRole);
-    box.setDefaultButton(allow);
-    box.setEscapeButton(box.addButton(tr("Refuse"), QMessageBox::RejectRole));
-#ifdef Q_OS_MACOS
-    forceAppActive();
-#endif
-    box.raise();
-    box.activateWindow();
-    box.exec();
-    if (!guard)
-      return; // the other Mac gave up meanwhile
-    if (box.clickedButton() != allow) {
-      qInfo().noquote() << "refused to become a client of" << name;
-      request->reply(false, tr("Refused on %1").arg(ownName));
-      return;
-    }
-    db.addTrusted(fingerprint);
+  db.read(Settings::tlsTrustedClientsDb());
+  if (db.isTrusted(fingerprint))
+    return;
+  db.addTrusted(fingerprint);
+  if (!db.write(Settings::tlsTrustedClientsDb()))
+    qWarning().noquote() << "unable to write fingerprint to db:" << Settings::tlsTrustedClientsDb();
+}
+
+void MainWindow::handleConnectRequest(actualcontrol::remote::Request *request)
+{
+  using actualcontrol::remote::Request;
+  connect(request, &Request::codeAccepted, this, [this, request] {
+    m_panel->hideCode();
+    // the user saw this screen: this Mac knows the server from now on
+    FingerprintDatabase db;
+    db.read(Settings::tlsTrustedServersDb());
+    db.addTrusted(request->fingerprint());
     if (!db.write(Settings::tlsTrustedServersDb())) {
       qCritical().noquote() << "unable to write fingerprint to db:" << Settings::tlsTrustedServersDb();
-      request->reply(false, tr("%1 could not save the trust").arg(ownName));
+      request->reply(false, tr("It could not save the trust"));
       return;
     }
+    continueConnectRequest(request);
+  });
+  connect(request, &Request::confirmed, this, [this, request] { continueConnectRequest(request); });
+  // refused, cancelled on the other Mac, or it took too long
+  connect(request, &QObject::destroyed, this, [this] {
+    if (!m_codeRequest)
+      m_panel->hideCode();
+  });
+  continueConnectRequest(request);
+}
+
+void MainWindow::continueConnectRequest(actualcontrol::remote::Request *request)
+{
+  using namespace actualcontrol::remote;
+  const auto name = request->name().isEmpty() ? request->server() : request->name();
+  const auto otherServer = otherServerInUse(request);
+
+  FingerprintDatabase db;
+  db.read(Settings::tlsTrustedServersDb());
+  const auto ask = nextAsk({
+      .isTrusted = db.isTrusted(request->fingerprint()),
+      .sharesItsOwn = m_coreProcess.mode() == CoreMode::Server,
+      .usesOtherServer = !otherServer.isEmpty(),
+      .confirmed = request->confirmedAsk(),
+  });
+
+  if (ask == Ask::Code) {
+#ifdef Q_OS_MACOS
+    // nothing of ours shows over the lock screen
+    if (deskflow::screenunlock::osx::isScreenLocked()) {
+      request->reply(false, tr("Unlock it first: it has to show a code"));
+      return;
+    }
+#endif
+    if (const auto code = request->askCode(); !code.isEmpty()) {
+      m_codeRequest = request;
+      m_panel->showCode(code, name);
+    }
+    return;
+  }
+  if (ask != Ask::Nothing) {
+    request->askToConfirm(ask, otherServer);
+    return;
   }
 
   const auto server = request->server();
   request->reply(true);
-  // after the answer has gone: becoming a client stops this server
-  QTimer::singleShot(0, this, [this, server] { becomeClientOf(server); });
+  qInfo().noquote() << "connecting to" << server << "as asked by" << name;
+  // the answer goes out first
+  QTimer::singleShot(0, this, [this, server] { useServer(server); });
 }
 
-void MainWindow::becomeClientOf(const QString &server)
+QString MainWindow::otherServerInUse(const actualcontrol::remote::Request *request) const
 {
-  qInfo().noquote() << "becoming a client of" << server;
-  m_manualHostEntry = false;
-  if (m_coreProcess.mode() == CoreMode::Client) {
-    connectToServer(server);
-    return;
-  }
-  // the client starts with this address once the server has stopped
-  ui->lineHostname->setText(server);
-  ui->rbModeClient->setChecked(true);
+  const auto host = ui->lineHostname->text().trimmed();
+  if (m_coreProcess.mode() != CoreMode::Client || host.compare(request->server(), Qt::CaseInsensitive) == 0 ||
+      m_statusBar->statusIconState() != ActualControlStatusIcon::State::Connected)
+    return {};
+  const auto servers = m_browser->servers();
+  const auto found = std::find_if(servers.cbegin(), servers.cend(), [&](const auto &server) {
+    return !server.isClient && server.matches(host);
+  });
+  if (found == servers.cend())
+    return host;
+  return found->name.compare(request->name(), Qt::CaseInsensitive) == 0 ? QString() : found->name;
 }
 
 void MainWindow::expectModeChange(const QString &name, int ms, bool untilServer)

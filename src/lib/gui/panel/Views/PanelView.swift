@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 import SwiftUI
 
-/// The menu bar panel: the server and client choice first, the options of
-/// the chosen mode under it, the status at the bottom
+/// The menu bar panel: whose keyboard and mouse this Mac uses first, the
+/// options that go with it under it, the status at the bottom
 struct PanelView: View {
     let model: PanelModel
     /// The content's height, after it changed
@@ -90,19 +91,22 @@ struct PanelView: View {
         .help(isShowingAbout ? "Back to the settings" : "About Actual Control")
     }
 
-    /// The server and client choice, and the options of the chosen mode
+    /// Whose keyboard and mouse this Mac uses, and the options that go with it
     private var settings: some View {
         VStack(alignment: .leading, spacing: 16) {
-            ModeSelector(selection: model.state.mode, onSelect: model.selectMode)
+            VStack(alignment: .leading, spacing: 8) {
+                SectionTitle(title: "Use the keyboard and mouse of")
+                SectionCard {
+                    KeyboardSourceList(model: model)
+                }
+            }
             switch model.state.mode {
             case .server:
                 ServerSettingsView(model: model)
             case .client:
                 ClientSettingsView(model: model)
             case .none:
-                Text("Choose whether this Mac shares its keyboard and mouse, or uses another Mac's.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                EmptyView()
             }
         }
         .padding()

@@ -21,6 +21,8 @@ public final class ActualControlPanelController: NSObject {
     /// Instead of `onTouchIdResult`: neither the icon nor Control Center's is
     /// in sight, so nothing was asked (the core shows its own panel)
     @objc public var onTouchIdNotShown: ((String) -> Void)?
+    /// The user closed the code of `showCode(_:computer:)`
+    @objc public var onCodeCancelled: (() -> Void)?
 
     private let model = PanelModel()
     private var panel: ActualControlPanelWindow?
@@ -28,6 +30,7 @@ public final class ActualControlPanelController: NSObject {
     private var contentHeight: CGFloat = 0
     private var isResizePending = false
     private var outsideClickMonitor: Any?
+    private var codeWindow: CodeWindow?
     private var statusItem: NSStatusItem?
     private var statusLogo: StatusItemLogoView?
     private var accessibilityObserver: (any NSObjectProtocol)?
@@ -78,6 +81,24 @@ public final class ActualControlPanelController: NSObject {
             }
         }
         refreshStatusItem()
+    }
+
+    /// Another Mac wants to connect for the first time: shows `code`, to type on
+    /// `computer`, until `hideCode()`
+    @objc(showCode:computer:)
+    public func showCode(_ code: String, computer: String) {
+        hideCode()
+        let window = CodeWindow(code: code, computer: computer) { [weak self] in
+            self?.hideCode()
+            self?.onCodeCancelled?()
+        }
+        codeWindow = window
+        window.show()
+    }
+
+    @objc public func hideCode() {
+        codeWindow?.orderOut(nil)
+        codeWindow = nil
     }
 
     /// The server asks to unlock a locked client: the menu bar icon becomes
@@ -370,6 +391,7 @@ public final class ActualControlPanelController: NSObject {
         panel.orderOut(nil)
         hiddenAt = Date()
         model.isShowingAbout = false
+        model.dropPendingSource()
     }
 
     /// Like a menu: close on a click in another app, or when another app

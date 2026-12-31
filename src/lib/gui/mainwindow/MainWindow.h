@@ -6,6 +6,7 @@
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -24,6 +25,7 @@
 
 #include <QDeadlineTimer>
 #include <QHash>
+#include <QPointer>
 #include <QTimer>
 
 #ifdef Q_OS_MACOS
@@ -44,6 +46,7 @@ class Advertiser;
 class Browser;
 } // namespace actualcontrol::discovery
 namespace actualcontrol::remote {
+enum class Ask;
 class Listener;
 class Request;
 class Sender;
@@ -125,16 +128,29 @@ private:
   void sendPanelState();
   void handlePanelAction(const QString &name, const QJsonObject &arguments);
   void connectToServer(const QString &address);
-  //! Asks the Actual Control server at @p address (found with Bonjour) to become a
-  //! client of this Mac, which becomes the server
-  void setAsClient(const QString &address);
-  void setAsClientFinished(bool ok, const QString &error);
+  //! Uses the keyboard and mouse of the server at @p address, whatever this
+  //! computer did before
+  void useServer(const QString &address);
+  //! Server: asks the computer at @p address (found with Bonjour) to connect here
+  void connectClient(const QString &address);
+  //! It asks something back, shown in the panel
+  void connectClientAsked(actualcontrol::remote::Ask ask, const QString &server, int wrongCodes);
+  //! The user's answer, sent to it
+  void answerConnectClient(const QString &code);
+  void cancelConnectClient();
+  void connectClientFinished(bool ok, const QString &error);
+  //! It proved that it shows the code the user typed
+  void connectClientRecognised(const Fingerprint &fingerprint);
   //! Server: shows that a computer is connecting, for at least @p ms
   void showClientConnecting(int ms);
   void clientConnectingEnded();
-  //! Another Actual Control asks this Mac to become its client
-  void handleBecomeClientRequest(actualcontrol::remote::Request *request);
-  void becomeClientOf(const QString &server);
+  //! A server asks this Mac to connect to it
+  void handleConnectRequest(actualcontrol::remote::Request *request);
+  //! Asks what is still to be settled, or connects
+  void continueConnectRequest(actualcontrol::remote::Request *request);
+  //! Name of the server this client is connected to; empty if it is not, or
+  //! if it is the one that sent @p request
+  QString otherServerInUse(const actualcontrol::remote::Request *request) const;
   void stopCore();
   bool saveServerConfig();
   void resetCore();
@@ -231,16 +247,23 @@ private:
   actualcontrol::discovery::Browser *m_browser = nullptr;
   QComboBox *m_serverPicker = nullptr;
   bool m_manualHostEntry = false;
-  // a server takes commands from other computers; "Set as client" sends one
+  // "Connect" on a server sends a request to connect; every computer takes it
   actualcontrol::remote::Listener *m_remoteListener = nullptr;
   actualcontrol::remote::Sender *m_remoteSender = nullptr;
-  QString m_setAsClientAddress; // the found server asked, while waiting or failed
-  QString m_setAsClientError;
-  QString m_setAsClientName;
+  QTimer *m_advertisingRetryTimer = nullptr; // while the listener has no port
+  static constexpr int kAdvertisingRetryTime = 10000;
+  QString m_connectClientAddress; // the found computer asked, while waiting or failed
+  QString m_connectClientError;
+  QString m_connectClientName;
+  // what it asks back, until the user answers here
+  actualcontrol::remote::Ask m_connectClientAsk{};
+  QString m_connectClientServer;
+  int m_connectClientWrongCodes = 0;
+  // the request whose code is on this computer's screen
+  QPointer<actualcontrol::remote::Request> m_codeRequest;
   // server: a computer is connecting, until it is connected or this times out
   QTimer *m_clientConnectingTimer = nullptr;
-  bool m_expectingClient = false; // set as client: it connects once this server runs
-  static constexpr int kSetAsClientConnectTime = 30000;
+  static constexpr int kClientConnectTime = 30000;
   bool m_startWhenStopped = false; // start the core once the previous one has stopped
 
   // the menu bar panel holds the whole interface; this window stays hidden

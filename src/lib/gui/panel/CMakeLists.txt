@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 # SPDX-License-Identifier: MIT
 # Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 # The menu bar panel, in SwiftUI. Objective-C++ (gui/ActualControlPanel.mm) uses it
 # through the generated ActualControlPanel-Swift.h header.
@@ -22,7 +23,7 @@ target_compile_options(actualcontrol_panel PRIVATE
   "$<$<COMPILE_LANGUAGE:Swift>:SHELL:-emit-objc-header-path ${panel_header_dir}/ActualControlPanel-Swift.h>"
 )
 target_include_directories(actualcontrol_panel INTERFACE "${panel_header_dir}")
-target_link_libraries(actualcontrol_panel INTERFACE "-framework AppKit" "-framework SwiftUI"
+target_link_libraries(actualcontrol_panel INTERFACE "-framework AppKit" "-framework SwiftUI" "-framework IOKit"
   "-framework LocalAuthentication" "-framework LocalAuthenticationEmbeddedUI")
 
 # C++ targets link this with clang: tell the linker where the Swift runtime

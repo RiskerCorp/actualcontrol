@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2015 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #import "OSXHelpers.h"
@@ -109,8 +110,9 @@ bool isOSXInterfaceStyleDark()
 
 void forceAppActive()
 {
+  // Only to the front: a menu bar app does not become a regular one, which
+  // would put its icon in the Dock and leave it there.
   [[NSApplication sharedApplication] activateIgnoringOtherApps:YES];
-  [[NSApplication sharedApplication] setActivationPolicy:NSApplicationActivationPolicyRegular];
 }
 
 void macOSNativeHide()

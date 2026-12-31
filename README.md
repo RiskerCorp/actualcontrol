@@ -27,9 +27,14 @@ files between them, like Universal Control. macOS only.
 
 There is no download yet. When there is one, it will be under
 [Releases](https://github.com/RiskerCorp/actualcontrol/releases): put
-`Actual Control.app` in Applications on every Mac, and pick one Mac as the
-server, the others as clients. macOS asks for **Accessibility** permission; if
-it blocks the first launch, allow it in System Settings → Privacy & Security.
+`Actual Control.app` in Applications on every Mac. macOS asks for
+**Accessibility** permission; if it blocks the first launch, allow it in System
+Settings → Privacy & Security.
+
+On the Mac with the keyboard and mouse, open the panel (menu bar icon), choose
+**This Mac**, and click **Connect** next to the other Mac. The first time, that
+Mac shows a code of four digits: type it in the panel. The other Mac needs no
+keyboard or mouse for this, only an unlocked screen.
 
 Actual Control does not check for updates or install them.
 

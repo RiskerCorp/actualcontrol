@@ -6,6 +6,7 @@
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 // MainWindow: the menu bar panel
@@ -16,6 +17,7 @@
 #include "common/Settings.h"
 #include "gui/ActualControlDiscovery.h"
 #include "gui/ActualControlPanel.h"
+#include "gui/ActualControlRemoteControl.h"
 #include "widgets/StatusBar.h"
 
 #include <QJsonArray>
@@ -103,9 +105,9 @@ void MainWindow::sendPanelState()
   for (const auto &server : foundServers) {
     if (server.name.compare(ownName, Qt::CaseInsensitive) == 0)
       continue;
-    // a client lists servers only; a server lists the clients not connected
-    // to it (to ask them to connect) and the other servers (to set as client)
-    if (server.isClient && (mode != CoreMode::Server || m_connectedClients.contains(server.name)))
+    // servers to use; a server also lists the clients to ask, but not the
+    // computers connected to it already
+    if (mode == CoreMode::Server ? m_connectedClients.contains(server.name) : server.isClient)
       continue;
     auto detail = server.host;
     if (!server.addresses.isEmpty())
@@ -114,7 +116,7 @@ void MainWindow::sendPanelState()
         {QStringLiteral("name"), server.name},
         {QStringLiteral("address"), server.address()},
         {QStringLiteral("detail"), detail},
-        {QStringLiteral("canSetAsClient"), server.controlPort != 0},
+        {QStringLiteral("canConnect"), server.controlPort != 0},
         {QStringLiteral("isClient"), server.isClient},
         {QStringLiteral("isChanging"), mode == CoreMode::Server && m_modeChanges.contains(server.name)},
     });
@@ -122,11 +124,27 @@ void MainWindow::sendPanelState()
       state[QStringLiteral("selectedServer")] = server.address();
   }
   state[QStringLiteral("servers")] = servers;
-  if (!m_setAsClientAddress.isEmpty()) {
-    QJsonObject request{{QStringLiteral("address"), m_setAsClientAddress}};
-    if (!m_setAsClientError.isEmpty())
-      request[QStringLiteral("error")] = m_setAsClientError;
-    state[QStringLiteral("setAsClient")] = request;
+  if (!m_connectClientAddress.isEmpty()) {
+    QJsonObject request{{QStringLiteral("address"), m_connectClientAddress}};
+    if (!m_connectClientError.isEmpty())
+      request[QStringLiteral("error")] = m_connectClientError;
+    using actualcontrol::remote::Ask;
+    switch (m_connectClientAsk) {
+    case Ask::Nothing:
+      break;
+    case Ask::Code:
+      request[QStringLiteral("ask")] = QStringLiteral("code");
+      request[QStringLiteral("wrongCodes")] = m_connectClientWrongCodes;
+      break;
+    case Ask::LeaveServer:
+      request[QStringLiteral("ask")] = QStringLiteral("leaveServer");
+      request[QStringLiteral("server")] = m_connectClientServer;
+      break;
+    case Ask::StopSharing:
+      request[QStringLiteral("ask")] = QStringLiteral("stopSharing");
+      break;
+    }
+    state[QStringLiteral("connectRequest")] = request;
   }
 
   const int columns = Settings::value(Settings::Server::GridWidth).toInt();
@@ -157,12 +175,8 @@ void MainWindow::sendPanelState()
 
 void MainWindow::handlePanelAction(const QString &name, const QJsonObject &arguments)
 {
-  if (name == QStringLiteral("selectMode")) {
-    const auto mode = arguments.value(QStringLiteral("mode")).toString();
-    if (mode == QStringLiteral("server"))
-      ui->rbModeServer->setChecked(true);
-    else if (mode == QStringLiteral("client"))
-      ui->rbModeClient->setChecked(true);
+  if (name == QStringLiteral("useThisMac")) {
+    ui->rbModeServer->setChecked(true);
   } else if (name == QStringLiteral("setOption")) {
     static const QHash<QString, QString> keys = {
         {QStringLiteral("trackpadGestures"), Settings::Server::TrackpadGestures},
@@ -186,10 +200,13 @@ void MainWindow::handlePanelAction(const QString &name, const QJsonObject &argum
     // the core takes its options again without disconnecting
     m_coreProcess.reloadConfig();
   } else if (name == QStringLiteral("pickServer")) {
-    m_manualHostEntry = false;
-    connectToServer(arguments.value(QStringLiteral("address")).toString().trimmed());
-  } else if (name == QStringLiteral("setAsClient")) {
-    setAsClient(arguments.value(QStringLiteral("address")).toString());
+    useServer(arguments.value(QStringLiteral("address")).toString().trimmed());
+  } else if (name == QStringLiteral("connectClient")) {
+    connectClient(arguments.value(QStringLiteral("address")).toString());
+  } else if (name == QStringLiteral("answerConnectClient")) {
+    answerConnectClient(arguments.value(QStringLiteral("code")).toString());
+  } else if (name == QStringLiteral("cancelConnectClient")) {
+    cancelConnectClient();
   } else if (name == QStringLiteral("moveComputer")) {
     const int columns = Settings::value(Settings::Server::GridWidth).toInt();
     const int rows = Settings::value(Settings::Server::GridHeight).toInt();

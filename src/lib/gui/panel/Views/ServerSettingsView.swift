@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 import SwiftUI
 
@@ -10,10 +11,9 @@ struct ServerSettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // the clients connected here, and the other Actual Control servers found
-            SectionTitle(title: model.state.arrangement.connectedClients.isEmpty ? "Connect to" : "Connected to")
+            SectionTitle(title: "Also works on")
             SectionCard {
-                ServerComputerList(model: model)
+                OtherMacs(model: model)
             }
 
             SectionTitle(
@@ -53,7 +53,7 @@ struct ServerSettingsView: View {
                 Divider()
                 OptionToggle(
                     title: "Animated menu bar icon",
-                    detail: "Shows the connection state, like the logo at the bottom",
+                    detail: "Shows the connection state with color and movement",
                     isOn: model.option("animatedMenuBarIcon", \.animatedMenuBarIcon)
                 )
             }

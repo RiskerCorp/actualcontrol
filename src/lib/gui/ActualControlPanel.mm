@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "ActualControlPanel.h"
@@ -36,6 +37,10 @@ ActualControlPanel::ActualControlPanel(QObject *parent) : QObject(parent), m_imp
     if (self)
       Q_EMIT self->touchIdNotShown(QString::fromNSString(nonce));
   };
+  m_impl->controller.onCodeCancelled = ^{
+    if (self)
+      Q_EMIT self->codeCancelled();
+  };
 }
 
 ActualControlPanel::~ActualControlPanel()
@@ -43,6 +48,8 @@ ActualControlPanel::~ActualControlPanel()
   m_impl->controller.onAction = nil;
   m_impl->controller.onTouchIdResult = nil;
   m_impl->controller.onTouchIdNotShown = nil;
+  m_impl->controller.onCodeCancelled = nil;
+  [m_impl->controller hideCode];
   [m_impl->controller hide];
 }
 
@@ -80,4 +87,14 @@ void ActualControlPanel::beginTouchId(const QString &nonce, const QString &reaso
 void ActualControlPanel::cancelTouchId(const QString &nonce)
 {
   [m_impl->controller cancelTouchId:nonce.toNSString()];
+}
+
+void ActualControlPanel::showCode(const QString &code, const QString &computer)
+{
+  [m_impl->controller showCode:code.toNSString() computer:computer.toNSString()];
+}
+
+void ActualControlPanel::hideCode()
+{
+  [m_impl->controller hideCode];
 }

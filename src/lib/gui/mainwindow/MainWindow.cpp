@@ -6,6 +6,7 @@
  * SPDX-FileCopyrightText: (C) 2008 Volker Lanz <vl@fidra.de>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "MainWindow.h"
@@ -162,6 +163,9 @@ MainWindow::~MainWindow()
 
   m_guiDupeChecker->close();
   m_coreProcess.cleanup();
+
+  // its requests hide their code from the panel, so they go before it
+  delete m_remoteListener;
 }
 
 void MainWindow::setupControls()
@@ -233,10 +237,19 @@ void MainWindow::setupControls()
   m_remoteListener = new actualcontrol::remote::Listener(this);
   m_remoteSender = new actualcontrol::remote::Sender(this);
   connect(
-      m_remoteListener, &actualcontrol::remote::Listener::becomeClientRequested, this,
-      &MainWindow::handleBecomeClientRequest
+      m_remoteListener, &actualcontrol::remote::Listener::connectRequested, this, &MainWindow::handleConnectRequest
   );
-  connect(m_remoteSender, &actualcontrol::remote::Sender::finished, this, &MainWindow::setAsClientFinished);
+  connect(m_remoteSender, &actualcontrol::remote::Sender::asked, this, &MainWindow::connectClientAsked);
+  connect(m_remoteSender, &actualcontrol::remote::Sender::recognised, this, &MainWindow::connectClientRecognised);
+  connect(m_remoteSender, &actualcontrol::remote::Sender::finished, this, &MainWindow::connectClientFinished);
+  m_advertisingRetryTimer = new QTimer(this);
+  m_advertisingRetryTimer->setSingleShot(true);
+  m_advertisingRetryTimer->setInterval(kAdvertisingRetryTime);
+  connect(m_advertisingRetryTimer, &QTimer::timeout, this, &MainWindow::updateAdvertising);
+  connect(m_panel, &ActualControlPanel::codeCancelled, this, [this] {
+    if (m_codeRequest)
+      m_codeRequest->reply(false, tr("It was refused there"));
+  });
   m_clientConnectingTimer = new QTimer(this);
   m_clientConnectingTimer->setSingleShot(true);
   connect(m_clientConnectingTimer, &QTimer::timeout, this, &MainWindow::clientConnectingEnded);
@@ -448,6 +461,10 @@ void MainWindow::openSettings()
       m_coreProcess.restart();
     }
   }
+  // the dialog may have made a new certificate, also when it was cancelled;
+  // nothing to do when it removed all settings, as the app starts anew then
+  if (m_saveOnExit)
+    updateAdvertising();
 }
 
 //////////////////////////////////////////////////////////////////////////////

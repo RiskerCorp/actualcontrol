@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -38,11 +39,18 @@ public:
   void beginTouchId(const QString &nonce, const QString &reason);
   void cancelTouchId(const QString &nonce);
 
+  //! Show @p code large on this computer's screen, to type on @p computer.
+  //! It stays until hideCode()
+  void showCode(const QString &code, const QString &computer);
+  void hideCode();
+
 Q_SIGNALS:
-  //! @p name: selectMode, setOption, pickServer, moveComputer, restart, quit
+  //! @p name: see PanelAction.swift
   void actionRequested(const QString &name, const QJsonObject &arguments);
   void touchIdFinished(const QString &nonce, bool success);
   void touchIdNotShown(const QString &nonce);
+  //! The user closed the code of showCode()
+  void codeCancelled();
 
 private:
   struct Impl;

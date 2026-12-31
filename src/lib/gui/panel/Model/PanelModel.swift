@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 import Foundation
 import Observation
@@ -25,15 +26,54 @@ final class PanelModel {
     /// Replaces the state with the JSON Actual Control sent
     func apply(json: String) {
         guard let decoded = try? JSONDecoder().decode(PanelState.self, from: Data(json.utf8)) else { return }
-        if decoded != state {
-            state = decoded
+        guard decoded != state else { return }
+        if decoded.keyboardSource != state.keyboardSource || decoded.connectedMacs.isEmpty {
+            pendingSource = nil // the question is about what was there before
+        }
+        state = decoded
+    }
+
+    /// Chosen while Macs are connected, waiting for the user to confirm: the
+    /// mouse used for the click may stop working here
+    private(set) var pendingSource: KeyboardSource?
+
+    /// A click on a Mac in the list: at once, or after a question when it would
+    /// part Macs that are connected
+    func choose(_ source: KeyboardSource) {
+        pendingSource = nil
+        if source == state.keyboardSource {
+            // a click on the one in use tries again when it is not connected
+            if case .server(let address, _) = source, state.phase == .idle {
+                send(.pickServer(address: address))
+            }
+        } else if state.connectedMacs.isEmpty {
+            use(source)
+        } else {
+            pendingSource = source
         }
     }
 
-    func selectMode(_ mode: CoreMode) {
-        guard state.mode != mode else { return }
-        state.mode = mode
-        send(.selectMode(mode))
+    func confirmPendingSource() {
+        guard let source = pendingSource else { return }
+        pendingSource = nil
+        use(source)
+    }
+
+    func dropPendingSource() {
+        pendingSource = nil
+    }
+
+    private func use(_ source: KeyboardSource) {
+        switch source {
+        case .thisMac:
+            state.mode = .server
+            send(.useThisMac)
+        case .server(let address, _):
+            state.mode = .client
+            state.selectedServer = address
+            state.phase = .connecting
+            send(.pickServer(address: address))
+        }
     }
 
     /// A switch bound to a server or client option; Actual Control applies and saves it
@@ -47,17 +87,23 @@ final class PanelModel {
         )
     }
 
-    func pickServer(_ address: String) {
-        guard address != state.selectedServer || state.phase == .idle else { return }
-        send(.pickServer(address: address))
+    /// Asks the Mac found at `address` to connect to this one, the server
+    func connectClient(_ address: String) {
+        guard state.connectRequest?.isOpen != true else { return }
+        state.connectRequest = ConnectRequest(address: address)
+        send(.connectClient(address: address))
     }
 
-    /// Asks the Actual Control server found at `address` to become a client of this
-    /// Mac, which becomes the server
-    func setAsClient(_ address: String) {
-        guard state.setAsClient?.isWaiting != true else { return }
-        state.setAsClient = SetAsClientRequest(address: address)
-        send(.setAsClient(address: address))
+    /// Answers what the other Mac asked back: the code typed, or a yes
+    func answerConnectClient(code: String? = nil) {
+        guard let address = state.connectRequest?.address else { return }
+        state.connectRequest = ConnectRequest(address: address)
+        send(.answerConnectClient(code: code))
+    }
+
+    func cancelConnectClient() {
+        state.connectRequest = nil
+        send(.cancelConnectClient)
     }
 
     func moveComputer(from: GridCell, to: GridCell) {
