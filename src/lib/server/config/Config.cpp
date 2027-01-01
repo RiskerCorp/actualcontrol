@@ -12,6 +12,7 @@
 
 #include "base/IEventQueue.h"
 #include "common/KeyboardModifier.h"
+#include "common/Settings.h"
 #include "deskflow/OptionTypes.h"
 
 #include <assert.h>

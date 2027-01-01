@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "server/ClientProxy1_10.h"
@@ -16,11 +17,12 @@
 
 ClientProxy1_10::ClientProxy1_10(
     const std::string &name, deskflow::IStream *adoptedStream, Server *server, IEventQueue *events, bool largeManifests,
-    bool fileDragReturn, bool screenUnlock
+    bool fileDragReturn, bool screenUnlock, bool mouseWheelEvents
 )
     : ClientProxy1_9(name, adoptedStream, server, events, largeManifests),
       m_fileDragReturn(fileDragReturn),
-      m_screenUnlock(screenUnlock)
+      m_screenUnlock(screenUnlock),
+      m_mouseWheelEvents(mouseWheelEvents)
 {
 }
 

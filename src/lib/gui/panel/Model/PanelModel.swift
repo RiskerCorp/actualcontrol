@@ -122,12 +122,6 @@ final class PanelModel {
         send(.setDeadCorner(computer: computer, corner, isDead))
     }
 
-    func setScrollSpeed(_ speed: Double) {
-        guard speed != state.client.scrollSpeed else { return }
-        state.client.scrollSpeed = speed
-        send(.setScrollSpeed(speed))
-    }
-
     /// Stores this Mac's password, checked first, for the server's Touch ID
     func setScreenUnlockPassword(_ password: String) {
         send(.setScreenUnlockPassword(password))

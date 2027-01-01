@@ -260,8 +260,8 @@ void OSXComputer::fakeMouseRelativeMove(int32_t dx, int32_t dy) const
 
 void OSXComputer::fakeMouseWheel(ScrollDelta delta) const
 {
-  const auto x = m_wheelX.turn(delta.x, xScrollScale());
-  const auto y = m_wheelY.turn(delta.y, yScrollScale());
+  const auto x = m_wheelX.turn(delta.x);
+  const auto y = m_wheelY.turn(delta.y);
   if (x == 0 && y == 0)
     return;
 
@@ -283,13 +283,8 @@ void OSXComputer::fakeTrackpadEvent(const std::string &bytes)
     deskflow::osx::zoom::perform(*command);
     return;
   }
-  // trackpad scrolls get this client's scroll settings and modifier keys,
-  // as fakeMouseWheel() gives the others
-  deskflow::osx::gesture::PostOptions options;
-  options.scrollScaleX = xScrollScale();
-  options.scrollScaleY = yScrollScale();
-  options.flags = m_keyState->getModifierStateAsOSXFlags();
-  if (!deskflow::osx::gesture::post(bytes, options)) {
-    LOG_DEBUG("ignoring trackpad event this macOS cannot read (%zu bytes)", bytes.size());
+  // scrolls get this client's modifier keys, as in fakeMouseWheel()
+  if (!deskflow::osx::gesture::post(bytes, m_keyState->getModifierStateAsOSXFlags())) {
+    LOG_DEBUG("ignoring trackpad event that cannot be posted here (%zu bytes)", bytes.size());
   }
 }

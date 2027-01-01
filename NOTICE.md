@@ -100,7 +100,9 @@ December 2026, A. Ichou:
   its server find each other again by themselves. A server that can't listen
   yet keeps trying, and the app starts an engine that failed or crashed again.
 - **Inverted scrolling removed**: scrolling follows the direction of the Mac
-  with the mouse. The scroll scale settings stay.
+  with the mouse.
+- **The same scroll speed on every Mac** (protocol 1.14): a mouse wheel scrolls
+  the other Mac exactly as far as its own. The scroll speed settings are gone.
 - **Without Qt**: the app is in Swift and its engine in C++, with only macOS and
   OpenSSL under it, and Sparkle for updates. The translations of the old windows are gone.
 - **New logo**: a mouse pointer that leaves a screen, made from the Nucleo icon

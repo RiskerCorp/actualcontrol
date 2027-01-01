@@ -82,7 +82,8 @@ void Server::handleTrackpadEvent(const Event &event)
   if (data == nullptr || m_active == nullptr || m_active == m_primaryClient) {
     return;
   }
-  if (m_active->supportsTrackpadEvents()) {
+  const bool isMouseWheel = data->m_source == deskflow::TrackpadEventData::Source::MouseWheel;
+  if (isMouseWheel ? m_active->supportsMouseWheelEvents() : m_active->supportsTrackpadEvents()) {
     m_active->trackpadEvent(data->m_bytes);
   } else if (data->m_wheel.has_value() && (data->m_wheel->x != 0 || data->m_wheel->y != 0)) {
     onMouseWheel(data->m_wheel->x, data->m_wheel->y);

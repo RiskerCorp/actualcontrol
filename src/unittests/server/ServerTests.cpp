@@ -72,6 +72,38 @@ TEST(input_goesOnlyToComputerWithCursor)
   CHECK_EQUAL(other.takeLog(), "");
 }
 
+TEST(scroll_goesWholeToClientThatCanPostIt)
+{
+  using enum deskflow::TrackpadEventData::Source;
+  using namespace std::string_literals;
+  const auto whole = "DTPE\0\0\0\5event"s;
+  const auto lines = "DMWM\0\0\0\x78"s;
+  struct Case
+  {
+    const char *name;
+    int minor;
+    deskflow::TrackpadEventData::Source source;
+    std::string sent;
+  };
+  const Case cases[] = {
+      {"mouse wheel, this version", int(kProtocolMinorVersion), MouseWheel, whole},
+      {"mouse wheel, client that ignores it as an event", 13, MouseWheel, lines},
+      {"trackpad, same client", 13, Trackpad, whole},
+      {"trackpad, client without gestures", 9, Trackpad, lines},
+  };
+  for (const auto &[caseName, minor, source, sent] : cases) {
+    const test::Case named(caseName);
+    TestServer server;
+    auto &client = server.join(minor);
+    CHECK(client.m_proxy != nullptr);
+    server.moveTo(999, 400);
+    client.m_sent.clear();
+
+    server.scroll(source, "event", 120);
+    CHECK_EQUAL(client.m_sent, sent);
+  }
+}
+
 TEST(keyboardBroadcast_typesOnChosenComputers)
 {
   TestServer server([](Config &config) {

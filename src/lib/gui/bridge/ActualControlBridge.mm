@@ -181,11 +181,6 @@ private:
   return Settings::value(text(key)).toInt();
 }
 
-+ (double)doubleForKey:(NSString *)key
-{
-  return Settings::value(text(key)).toDouble();
-}
-
 + (void)setString:(NSString *)value forKey:(NSString *)key
 {
   Settings::setValue(text(key), text(value));
@@ -199,11 +194,6 @@ private:
 + (void)setInteger:(NSInteger)value forKey:(NSString *)key
 {
   Settings::setValue(text(key), int(value));
-}
-
-+ (void)setDouble:(double)value forKey:(NSString *)key
-{
-  Settings::setValue(text(key), value);
 }
 
 + (BOOL)isKnownKey:(NSString *)key

@@ -15,16 +15,21 @@
 #include "deskflow/Computer.h"
 #include "deskflow/OptionTypes.h"
 #include "deskflow/ProtocolTypes.h"
+#include "deskflow/ProtocolUtil.h"
 #include "deskflow/ScreenUnlock.h"
+#include "deskflow/TrackpadEvent.h"
 #include "deskflow/ipc/CoreIpcServer.h"
 #include "io/IStream.h"
 #include "server/ClientProxy.h"
+#include "server/ClientProxyUnknown.h"
 #include "server/PrimaryClient.h"
 #include "server/config/Config.h"
 #include "server/core/Server.h"
 
 #include "base/FinalAction.h"
 
+#include <algorithm>
+#include <cstring>
 #include <deque>
 #include <format>
 #include <functional>
@@ -62,8 +67,9 @@ struct FakeClient
   std::string m_clipboardText;
   std::string m_unlockToken;
 
-  //! the messages the server sent to it directly
+  //! the messages the server sent to it directly, and those it sends
   std::string m_sent;
+  std::string m_toServer;
   ClientProxy *m_proxy = nullptr;
 
   //! What the client was told to do since the last call, as "enter 0,500, key a"
@@ -83,16 +89,21 @@ struct FakeClient
 class FakeStream : public deskflow::IStream
 {
 public:
-  explicit FakeStream(std::string &written) : m_written(written)
+  FakeStream(std::string &written, std::string &toRead) : m_written(written), m_toRead(toRead)
   {
   }
 
   void close() override
   {
   }
-  uint32_t read(void *, uint32_t) override
+  uint32_t read(void *buffer, uint32_t size) override
   {
-    return 0;
+    const auto count = std::min(size, static_cast<uint32_t>(m_toRead.size()));
+    if (buffer != nullptr) {
+      std::memcpy(buffer, m_toRead.data(), count);
+    }
+    m_toRead.erase(0, count);
+    return count;
   }
   void write(const void *buffer, uint32_t size) override
   {
@@ -122,6 +133,7 @@ public:
 
 private:
   std::string &m_written;
+  std::string &m_toRead;
 };
 
 //! The server's side of the connection to a FakeClient
@@ -129,7 +141,7 @@ class FakeClientProxy : public ClientProxy
 {
 public:
   explicit FakeClientProxy(FakeClient &client)
-      : ClientProxy(client.m_name, new FakeStream(client.m_sent)),
+      : ClientProxy(client.m_name, new FakeStream(client.m_sent, client.m_toServer)),
         m_client(client)
   {
     m_client.m_proxy = this;
@@ -312,6 +324,30 @@ public:
     return client;
   }
 
+  //! Connects a client that speaks protocol 1.\p minor, by its hello. It has
+  //! the real proxy for that version, or none if the server refuses it.
+  FakeClient &join(int minor)
+  {
+    auto &client = m_clients.emplace_back();
+    client.m_name = "client";
+
+    auto *stream = new FakeStream(client.m_sent, client.m_toServer);
+    ClientProxyUnknown greeting(stream, 30, &m_server, &m_events);
+    FakeStream fromClient(client.m_toServer, client.m_sent);
+    const auto helloBack = m_server.protocolString() + "%2i%2i%s";
+    ProtocolUtil::writef(&fromClient, helloBack.c_str(), 1, minor, &client.m_name);
+    m_events.dispatchEvent(Event(EventTypes::StreamInputReady, stream));
+    ProtocolUtil::writef(&fromClient, kMsgDInfo, 0, 0, 1600, 1000, 0, 800, 500);
+    m_events.dispatchEvent(Event(EventTypes::StreamInputReady, stream));
+    m_events.dispatchAdded();
+
+    client.m_proxy = greeting.orphanClientProxy();
+    if (client.m_proxy != nullptr) {
+      m_server.adoptClient(client.m_proxy);
+    }
+    return client;
+  }
+
   //! The connection to \p client is gone: the server deletes its proxy.
   void disconnect(FakeClient &client)
   {
@@ -355,6 +391,18 @@ public:
   {
     IPrimaryComputer::WheelInfo wheel{0, distance};
     send(EventTypes::PrimaryComputerWheel, m_primaryClient.getEventTarget(), &wheel);
+  }
+
+  //! Scroll with the cursor on a client: \p event is the scroll as macOS made it
+  void scroll(deskflow::TrackpadEventData::Source source, const std::string &event, int32_t distance)
+  {
+    using Data = deskflow::TrackpadEventData;
+    const Event scrolled(
+        EventTypes::PrimaryComputerTrackpadEvent, m_primaryClient.getEventTarget(),
+        new Data(event, Data::Wheel{0, distance}, source)
+    );
+    m_events.dispatchEvent(scrolled);
+    Event::deleteData(scrolled);
   }
 
   void lockCursor(bool locked)

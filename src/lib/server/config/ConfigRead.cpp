@@ -14,6 +14,7 @@
 
 #include "base/Log.h"
 #include "base/String.h"
+#include "common/Settings.h"
 #include "deskflow/OptionTypes.h"
 #include "net/SocketException.h"
 #include "server/core/Server.h"

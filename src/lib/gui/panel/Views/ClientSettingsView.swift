@@ -14,8 +14,6 @@ struct ClientSettingsView: View {
         VStack(alignment: .leading, spacing: 8) {
             SectionTitle(title: "Options")
             SectionCard {
-                ScrollSpeedOption(model: model)
-                Divider()
                 OptionToggle(
                     title: "Animated menu bar icon",
                     detail: "Shows the connection state with color and movement",

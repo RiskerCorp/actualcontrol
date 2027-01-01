@@ -7,8 +7,6 @@
 struct ClientOptions: Equatable, Sendable {
     /// The server address this client connects to (host name or IP)
     var host = ""
-    /// How far this Mac scrolls with the server's mouse or trackpad; 1 is as far
-    var scrollSpeed = 1.0
     /// This Mac's password is stored: the server's Touch ID unlocks it
     var screenUnlock = false
     /// Why the password was not stored

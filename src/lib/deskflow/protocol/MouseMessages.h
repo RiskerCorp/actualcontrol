@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -213,6 +214,11 @@ extern const char *const kMsgDMouseWheel1_0;
  * two-finger swipes between pages). A secondary on the same platform posts it
  * unchanged; others ignore it. A secondary older than 1.10 gets the scrolls
  * as ordinary wheel messages instead.
+ *
+ * Since 1.14 the scrolls of a mouse wheel go this way too, so that they go as
+ * far on the secondary as on the primary: a wheel message has whole lines only,
+ * while macOS makes a tenth of a line of a slow notch. Older secondaries
+ * ignore such an event, and get a wheel message.
  *
  * @since Protocol version 1.10
  */

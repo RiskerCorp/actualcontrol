@@ -11,7 +11,6 @@
 #pragma once
 
 #include "common/Coordinate.h"
-#include "common/Settings.h"
 #include "deskflow/MouseTypes.h"
 
 //! Secondary computer interface
@@ -22,19 +21,8 @@ secondary computer implementations.
 class ISecondaryComputer
 {
 public:
-  ISecondaryComputer()
-  {
-    loadScrollSettings();
-  }
-
   virtual ~ISecondaryComputer() = default;
 
-  //! Reads the scroll scale settings again
-  void loadScrollSettings()
-  {
-    m_yScrollScale = std::clamp(Settings::value(Settings::Client::YScrollScale).toDouble(), 0.1, 10.0);
-    m_xScrollScale = std::clamp(Settings::value(Settings::Client::XScrollScale).toDouble(), 0.1, 10.0);
-  }
   //! @name accessors
   //@{
 
@@ -58,24 +46,9 @@ public:
 
   //! Fake mouse wheel
   /*!
-  Synthesize a mouse wheel event of \c delta, 120 for each notch, at the
-  scroll speed of this computer.
+  Synthesize a mouse wheel event of \c delta, 120 for each notch.
   */
   virtual void fakeMouseWheel(ScrollDelta delta) const = 0;
 
   //@}
-
-protected:
-  double xScrollScale() const
-  {
-    return m_xScrollScale;
-  }
-  double yScrollScale() const
-  {
-    return m_yScrollScale;
-  }
-
-private:
-  double m_xScrollScale = 1.0;
-  double m_yScrollScale = 1.0;
 };

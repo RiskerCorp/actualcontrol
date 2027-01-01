@@ -154,7 +154,7 @@ private:
   void onMediaKey(CGEventRef event);
   void onTrackpadGesture(CGEventType type, CGEventRef event);
   void sendTrackpadEvent(std::string bytes);
-  bool onTrackpadScroll(CGEventRef event, int32_t xDelta, int32_t yDelta);
+  bool onScrollAway(CGEventRef event, int32_t xDelta, int32_t yDelta);
 
   bool onHotKey(EventRef event) const;
 
@@ -175,9 +175,6 @@ private:
 
   // map mac scroll wheel value to a deskflow scroll wheel value
   int32_t mapScrollWheelToDeskflow(int32_t) const;
-
-  // get the current scroll wheel speed
-  double getScrollSpeed() const;
 
   // Resolution switch callback
   static void displayReconfigurationCallback(CGDirectDisplayID, CGDisplayChangeSummaryFlags, void *);

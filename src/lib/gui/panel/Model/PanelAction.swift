@@ -14,7 +14,6 @@ enum PanelAction: Sendable {
     case cancelConnectClient
     case moveComputer(from: GridCell, to: GridCell)
     case setDeadCorner(computer: String, ScreenCorner, Bool)
-    case setScrollSpeed(Double)
     case setScreenUnlockPassword(String)
     case removeScreenUnlockPassword
     case setAutomaticUpdates(Bool)

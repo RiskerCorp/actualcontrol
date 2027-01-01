@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "server/ClientProxyUnknown.h"
@@ -182,6 +183,10 @@ void ClientProxyUnknown::initProxy(const std::string &name, int major, int minor
 
     case 9:
       m_proxy = new ClientProxy1_9(name, m_stream, m_server, m_events);
+      break;
+
+    case 14:
+      m_proxy = new ClientProxy1_10(name, m_stream, m_server, m_events, true, true, true, true);
       break;
 
     case 13:

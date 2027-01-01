@@ -42,7 +42,7 @@ CGEventRef parse(const std::string &bytes)
 
 } // namespace
 
-TEST(trackpadScrollsAreForwarded)
+TEST(trackpadScrollsAreTold)
 {
   struct Case
   {
@@ -50,7 +50,7 @@ TEST(trackpadScrollsAreForwarded)
     bool continuous;
     int phase;
     int momentum;
-    bool forwarded;
+    bool trackpad;
   };
   const Case cases[] = {
       {"trackpad scroll began", true, int(kCGScrollPhaseBegan), 0, true},
@@ -59,22 +59,22 @@ TEST(trackpadScrollsAreForwarded)
       {"smooth mouse wheel, no phases", true, 0, 0, false},
       {"mouse wheel notch", false, 0, 0, false},
   };
-  for (const auto &[caseName, continuous, phase, momentum, forwarded] : cases) {
+  for (const auto &[caseName, continuous, phase, momentum, trackpad] : cases) {
     const test::Case named(caseName);
     CGEventRef event = scroll(continuous, phase, momentum);
-    CHECK_EQUAL(takeScroll(event).has_value(), forwarded);
+    CHECK_EQUAL(isTrackpadScroll(event), trackpad);
     CFRelease(event);
   }
 }
 
-TEST(forwardedScrollKeepsItsPhases)
+TEST(trackpadScrollKeepsItsPhases)
 {
   CGEventRef event = scroll(true, kCGScrollPhaseChanged, 0);
   const auto bytes = takeScroll(event);
   CFRelease(event);
   CHECK(bytes.has_value());
 
-  CGEventRef received = parse(*bytes);
+  CGEventRef received = createReceived(*bytes, 0);
   CHECK(received != nullptr);
   CHECK_EQUAL(CGEventGetType(received), kCGEventScrollWheel);
   CHECK_EQUAL(CGEventGetIntegerValueField(received, kCGScrollWheelEventScrollPhase), int64_t(kCGScrollPhaseChanged));
@@ -84,26 +84,26 @@ TEST(forwardedScrollKeepsItsPhases)
   CFRelease(received);
 }
 
-TEST(scaleScrollScalesEachAxis)
+TEST(mouseWheelScrollsAsFarAsOnThePrimary)
 {
-  CGEventRef event = scroll(true, kCGScrollPhaseChanged, 0);
-  const auto y = CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1);
-  const auto x = CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis2);
-  const auto fixedY = CGEventGetDoubleValueField(event, kCGScrollWheelEventFixedPtDeltaAxis1);
-  const auto lineY = CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis1);
-
-  scaleScroll(event, 1, 1);
-  CHECK_EQUAL(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1), y);
-
-  // doubled horizontal, tripled vertical
-  scaleScroll(event, 2, 3);
-  CHECK_EQUAL(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1), 3 * y);
-  CHECK_EQUAL(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis2), 2 * x);
-  CHECK_EQUAL(CGEventGetDoubleValueField(event, kCGScrollWheelEventFixedPtDeltaAxis1), 3 * fixedY);
-  CHECK_EQUAL(CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis1), 3 * lineY);
-  // the phase is what makes it a trackpad scroll; it stays
-  CHECK_EQUAL(CGEventGetIntegerValueField(event, kCGScrollWheelEventScrollPhase), int64_t(kCGScrollPhaseChanged));
+  // a slow notch: macOS calls it a line, but makes it a tenth of one
+  CGEventRef event = CGEventCreateScrollWheelEvent(nullptr, kCGScrollEventUnitLine, 2, 1, 0);
+  CGEventSetDoubleValueField(event, kCGScrollWheelEventFixedPtDeltaAxis1, 0.125);
+  CGEventSetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1, 1);
+  CGEventSetFlags(event, kCGEventFlagMaskCommand);
+  const auto bytes = takeScroll(event);
   CFRelease(event);
+  CHECK(bytes.has_value());
+
+  CGEventRef received = createReceived(*bytes, kCGEventFlagMaskShift);
+  CHECK(received != nullptr);
+  CHECK_EQUAL(CGEventGetIntegerValueField(received, kCGScrollWheelEventDeltaAxis1), int64_t(1));
+  CHECK_EQUAL(CGEventGetDoubleValueField(received, kCGScrollWheelEventFixedPtDeltaAxis1), 0.125);
+  CHECK_EQUAL(CGEventGetIntegerValueField(received, kCGScrollWheelEventPointDeltaAxis1), int64_t(1));
+  CHECK_EQUAL(CGEventGetIntegerValueField(received, kCGScrollWheelEventIsContinuous), int64_t(0));
+  // the keys held down are those of the secondary
+  CHECK_EQUAL(uint64_t(CGEventGetFlags(received)), uint64_t(kCGEventFlagMaskShift));
+  CFRelease(received);
 }
 
 TEST(gesturesAreSelected)
@@ -139,7 +139,7 @@ TEST(gesturesAreSelected)
     CFRelease(event);
     CHECK_EQUAL(taken.size(), forwarded ? size_t(1) : size_t(0));
     if (!forwarded) {
-      return;
+      continue;
     }
 
     // what the secondary reads back is the same gesture

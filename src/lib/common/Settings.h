@@ -29,8 +29,6 @@ public:
   struct Client
   {
     static constexpr std::string_view DynamicConnectionRetry = "client/dynamicConnectionInterval";
-    static constexpr std::string_view YScrollScale = "client/yScrollScale";
-    static constexpr std::string_view XScrollScale = "client/xScrollScale";
     static constexpr std::string_view LanguageSync = "client/languageSync";
     static constexpr std::string_view RemoteHost = "client/remoteHost";
   };
@@ -122,7 +120,6 @@ public:
     Value(const char *text);
     Value(bool value);
     Value(int value);
-    Value(double value);
     Value(const std::vector<std::string> &texts);
     //! @p text as it is in the file
     static Value written(const std::string &text);
@@ -131,7 +128,6 @@ public:
     //! False for nothing, "0" and "false"
     bool toBool() const;
     int toInt() const;
-    double toDouble() const;
     std::vector<std::string> toStringList() const;
 
     //! As it goes in the file

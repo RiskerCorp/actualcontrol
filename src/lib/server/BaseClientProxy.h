@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -137,6 +138,12 @@ public:
 
   //! True if trackpadEvent() reaches the client
   virtual bool supportsTrackpadEvents() const
+  {
+    return false;
+  }
+
+  //! True if trackpadEvent() may have the scroll of a mouse wheel (1.14+)
+  virtual bool supportsMouseWheelEvents() const
   {
     return false;
   }

@@ -51,11 +51,9 @@ NS_SWIFT_NAME(SettingsFile)
 + (NSString *)stringForKey:(NSString *)key;
 + (BOOL)boolForKey:(NSString *)key;
 + (NSInteger)integerForKey:(NSString *)key;
-+ (double)doubleForKey:(NSString *)key;
 + (void)setString:(NSString *)value forKey:(NSString *)key;
 + (void)setBool:(BOOL)value forKey:(NSString *)key;
 + (void)setInteger:(NSInteger)value forKey:(NSString *)key;
-+ (void)setDouble:(double)value forKey:(NSString *)key;
 //! Whether the settings file may have @p key
 + (BOOL)isKnownKey:(NSString *)key NS_SWIFT_NAME(isKnown(_:));
 

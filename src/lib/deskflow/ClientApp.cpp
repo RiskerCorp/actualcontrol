@@ -270,9 +270,6 @@ int ClientApp::mainLoop()
   // apply them without disconnecting from the server
   getEvents()->addHandler(EventTypes::ServerAppReloadConfig, getEvents()->getSystemTarget(), [this](const auto &) {
     Settings::reload(); // the gui changed them
-    if (m_clientComputer != nullptr) {
-      m_clientComputer->getPlatformComputer()->loadScrollSettings();
-    }
     LOG_INFO("reloaded client options");
   });
 

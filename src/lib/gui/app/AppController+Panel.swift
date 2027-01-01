@@ -37,7 +37,6 @@ extension AppController {
         )
         state.client = ClientOptions(
             host: serverAddress,
-            scrollSpeed: SettingsFile.double(.scrollSpeedVertical),
             screenUnlock: ScreenUnlockPassword.isStored,
             screenUnlockError: screenUnlockError
         )
@@ -97,12 +96,6 @@ extension AppController {
         case .setDeadCorner(let computer, let corner, let isDead):
             guard arrangement.setDeadCorner(corner, of: computer, isDead) else { return }
             arrangementChanged()
-        case .setScrollSpeed(let speed):
-            guard speed > 0 else { return }
-            SettingsFile.set(.scrollSpeedVertical, speed)
-            SettingsFile.set(.scrollSpeedHorizontal, speed)
-            updatePanel()
-            core.reload()
         case .setScreenUnlockPassword(let password):
             // the client types it into its lock screen after Touch ID on the server
             screenUnlockError = nil

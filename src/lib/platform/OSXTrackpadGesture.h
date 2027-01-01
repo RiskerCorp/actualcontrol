@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -36,26 +37,23 @@ public:
   std::vector<std::string> take(CGEventType type, CGEventRef event);
 };
 
-//! Serializes a trackpad scroll: continuous, in a scroll or momentum phase
-//! (trackpads and Magic Mouse). AppKit and browsers need the phases for
-//! smooth scrolling, rubber-banding and two-finger swipes between pages.
-//! Other scroll events have no such data and travel as wheel deltas.
+//! Whether a scroll is of a trackpad or Magic Mouse: continuous, in a scroll
+//! or momentum phase. AppKit and browsers need the phases for smooth
+//! scrolling, rubber-banding and two-finger swipes between pages.
+bool isTrackpadScroll(CGEventRef event);
+
+//! Serializes a scroll, of a trackpad or a mouse wheel. macOS has put the
+//! speed and direction set on this Mac in it already, in parts of a line
 std::optional<std::string> takeScroll(CGEventRef event);
 
-//! How the secondary adjusts posted scrolls
-struct PostOptions
-{
-  double scrollScaleX = 1; //!< the client's scroll scale settings
-  double scrollScaleY = 1;
-  CGEventFlags flags = 0; //!< the secondary's modifier keys
-};
-
-//! Multiplies the deltas of a scroll event
-void scaleScroll(CGEventRef event, double x, double y);
+//! The event to replay for a supported serialized one, at the cursor of this
+//! Mac; null if there is none. A scroll goes as far as on the primary, and
+//! gets \p flags, the secondary's modifier keys
+CGEventRef createReceived(const std::string &bytes, CGEventFlags flags);
 
 //! Replays a supported serialized event. Gestures go to the session event tap
 //! with the embedded gesture payload preserved for the receiving Dock; scrolls
 //! go to the HID event tap like the client's other scrolls.
-bool post(const std::string &bytes, const PostOptions &options = {});
+bool post(const std::string &bytes, CGEventFlags flags);
 
 } // namespace deskflow::osx::gesture

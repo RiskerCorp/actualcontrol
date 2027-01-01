@@ -236,22 +236,26 @@ void OSXComputer::onTrackpadGesture(CGEventType type, CGEventRef event)
   }
 }
 
-bool OSXComputer::onTrackpadScroll(CGEventRef event, int32_t xDelta, int32_t yDelta)
+bool OSXComputer::onScrollAway(CGEventRef event, int32_t xDelta, int32_t yDelta)
 {
-  if (!m_trackpadGestures) {
+  const bool isTrackpad = deskflow::osx::gesture::isTrackpadScroll(event);
+  if (isTrackpad && !m_trackpadGestures) {
     return false;
   }
-  // a trackpad scroll goes whole, so the client scrolls like a local
-  // trackpad and can swipe between pages; the server falls back to the
+  // a scroll goes whole, so the client scrolls as far as this Mac would and,
+  // with a trackpad, can swipe between pages; the server falls back to the
   // wheel deltas for clients that cannot post it
   auto bytes = deskflow::osx::gesture::takeScroll(event);
   if (!bytes.has_value()) {
     return false;
   }
-  LOG_VERBOSE("event: trackpad scroll delta=%+d,%+d", xDelta, yDelta);
+  LOG_VERBOSE("event: %s scroll delta=%+d,%+d", isTrackpad ? "trackpad" : "mouse wheel", xDelta, yDelta);
+  using Data = deskflow::TrackpadEventData;
   m_events->addEvent(Event(
       EventTypes::PrimaryComputerTrackpadEvent, getEventTarget(),
-      new deskflow::TrackpadEventData(std::move(*bytes), deskflow::TrackpadEventData::Wheel{xDelta, yDelta})
+      new Data(
+          std::move(*bytes), Data::Wheel{xDelta, yDelta}, isTrackpad ? Data::Source::Trackpad : Data::Source::MouseWheel
+      )
   ));
   return true;
 }
@@ -310,33 +314,8 @@ ButtonID OSXComputer::mapMacButtonToDeskflow(uint16_t macButton) const
 
 int32_t OSXComputer::mapScrollWheelToDeskflow(int32_t x) const
 {
-  // return accelerated scrolling
-  double d = (1.0 + getScrollSpeed()) * x;
-  return static_cast<int32_t>(120.0 * d);
-}
-
-double OSXComputer::getScrollSpeed() const
-{
-  double scaling = 0.0;
-
-  CFPropertyListRef pref = ::CFPreferencesCopyValue(
-      CFSTR("com.apple.scrollwheel.scaling"), kCFPreferencesAnyApplication, kCFPreferencesCurrentUser,
-      kCFPreferencesAnyHost
-  );
-  if (pref != nullptr) {
-    CFTypeID id = CFGetTypeID(pref);
-    if (id == CFNumberGetTypeID()) {
-      CFNumberRef value = static_cast<CFNumberRef>(pref);
-      if (CFNumberGetValue(value, kCFNumberDoubleType, &scaling)) {
-        if (scaling < 0.0) {
-          scaling = 0.0;
-        }
-      }
-    }
-    CFRelease(pref);
-  }
-
-  return scaling;
+  // macOS has put the scroll speed of this Mac in the lines already
+  return 120 * x;
 }
 
 void OSXComputer::updateButtons()
@@ -425,7 +404,7 @@ CGEventRef OSXComputer::handleCGInputEvent(CGEventTapProxy proxy, CGEventType ty
         computer->mapScrollWheelToDeskflow(CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis2));
     const auto y =
         computer->mapScrollWheelToDeskflow(CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis1));
-    if (!computer->m_isOnComputer && computer->onTrackpadScroll(event, x, y)) {
+    if (!computer->m_isOnComputer && computer->onScrollAway(event, x, y)) {
       break;
     }
     computer->onMouseWheel(x, y);

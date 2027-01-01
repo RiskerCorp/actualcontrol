@@ -38,8 +38,6 @@ const std::vector<std::string_view> kValidKeys = {
     Settings::Client::DynamicConnectionRetry,
     Settings::Client::LanguageSync,
     Settings::Client::RemoteHost,
-    Settings::Client::YScrollScale,
-    Settings::Client::XScrollScale,
     Settings::Core::CoreMode,
     Settings::Core::Interface,
     Settings::Core::LastVersion,
@@ -332,13 +330,6 @@ Settings::Value::Value(int value) : m_written(std::to_string(value))
   // do nothing
 }
 
-Settings::Value::Value(double value)
-{
-  char text[32];
-  const auto result = std::to_chars(std::begin(text), std::end(text), value);
-  m_written = std::string(text, result.ptr);
-}
-
 Settings::Value::Value(const std::vector<std::string> &texts) : m_written(IniFile::encodeList(texts))
 {
   // do nothing
@@ -374,15 +365,6 @@ int Settings::Value::toInt() const
   int value = 0;
   const auto result = std::from_chars(text.data(), text.data() + text.size(), value);
   return result.ptr == text.data() + text.size() ? value : 0;
-}
-
-double Settings::Value::toDouble() const
-{
-  const auto text = toString();
-  char *end = nullptr;
-  // the C locale: a program only gets the one of the user when it asks for it
-  const double value = std::strtod(text.c_str(), &end);
-  return end == text.c_str() + text.size() ? value : 0;
 }
 
 //
@@ -538,9 +520,6 @@ Settings::Value Settings::defaultValue(std::string_view key)
   // a client: a new install joins a server, making this computer the server is a choice
   if (key == Core::CoreMode)
     return 1;
-
-  if (key == Client::YScrollScale || key == Client::XScrollScale)
-    return 1.0;
 
   if (key == Server::Protocol)
     return networkProtocolToOption(NetworkProtocol::Barrier);
