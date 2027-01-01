@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2015 - 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 // SecureSocket: certificates, trust and the TLS handshake
@@ -20,6 +20,7 @@
 #include "net/TSocketMultiplexerMethodJob.h"
 #include <net/SslLogger.h>
 
+#include <filesystem>
 #include <memory>
 #include <openssl/ssl.h>
 
@@ -39,30 +40,28 @@ void SecureSocket::initSsl(bool server)
   initContext(server);
 }
 
-bool SecureSocket::loadCertificate(const QString &filename)
+bool SecureSocket::loadCertificate(const std::string &filename)
 {
   std::scoped_lock ssl_lock{ssl_mutex_};
 
-  if (filename.isEmpty()) {
+  if (filename.empty()) {
     SslLogger::logError("tls certificate is not specified");
     return false;
   }
 
-  if (!QFile::exists(filename)) {
+  if (!std::filesystem::exists(filename)) {
     std::string errorMsg("tls certificate doesn't exist: ");
-    errorMsg.append(filename.toStdString());
+    errorMsg.append(filename);
     SslLogger::logError(errorMsg);
     return false;
   }
 
-  const auto fName = filename.toStdString();
-
-  if (SSL_CTX_use_certificate_file(m_ssl->m_context, fName.c_str(), SSL_FILETYPE_PEM) <= 0) {
+  if (SSL_CTX_use_certificate_file(m_ssl->m_context, filename.c_str(), SSL_FILETYPE_PEM) <= 0) {
     SslLogger::logError("could not use tls certificate");
     return false;
   }
 
-  if (SSL_CTX_use_PrivateKey_file(m_ssl->m_context, fName.c_str(), SSL_FILETYPE_PEM) <= 0) {
+  if (SSL_CTX_use_PrivateKey_file(m_ssl->m_context, filename.c_str(), SSL_FILETYPE_PEM) <= 0) {
     SslLogger::logError("could not use tls private key");
     return false;
   }
@@ -275,10 +274,10 @@ bool SecureSocket::showCertificate() const
   return true;
 }
 
-bool SecureSocket::verifyCertFingerprint(const QString &FingerprintDatabasePath) const
+bool SecureSocket::verifyCertFingerprint(const std::string &FingerprintDatabasePath) const
 {
   const auto cert = SSL_get_peer_certificate(m_ssl->m_ssl);
-  const auto sha256 = deskflow::sslCertFingerprint(cert, QCryptographicHash::Sha256);
+  const auto sha256 = deskflow::sslCertFingerprint(cert, Fingerprint::Type::Sha256);
   const auto peerName = deskflow::sslCertComputerName(cert);
 
   if (cert)
@@ -287,25 +286,23 @@ bool SecureSocket::verifyCertFingerprint(const QString &FingerprintDatabasePath)
   if (!sha256.isValid())
     return false;
 
-  const auto fingerprint = deskflow::formatSSLFingerprint(sha256.data, false);
-  LOG_DEBUG("peer fingerprint: %s", qPrintable(fingerprint));
+  const auto fingerprint = toHex(sha256.data);
+  LOG_DEBUG("peer fingerprint: %s", fingerprint.c_str());
   // the gui asks whether to trust the peer by its name: "<fingerprint> <name>"
-  ipcSendToClient("peerFingerprint", peerName.isEmpty() ? fingerprint : fingerprint + ' ' + peerName);
-
-  QFile file(FingerprintDatabasePath);
+  ipcSendToClient("peerFingerprint", peerName.empty() ? fingerprint : fingerprint + ' ' + peerName);
 
   FingerprintDatabase db;
   db.read(FingerprintDatabasePath);
   const bool emptyDB = db.fingerprints().empty();
 
   const auto &path = FingerprintDatabasePath;
-  if (file.exists() && emptyDB) {
-    LOG_ERR("failed to open trusted fingerprints file: %s", qPrintable(path));
+  if (emptyDB && std::filesystem::exists(path)) {
+    LOG_ERR("failed to open trusted fingerprints file: %s", path.c_str());
     return false;
   }
 
   if (!emptyDB) {
-    LOG_DEBUG("read %d fingerprint(s) from file: %s", db.fingerprints().size(), qPrintable(path));
+    LOG_DEBUG("read %zu fingerprint(s) from file: %s", db.fingerprints().size(), path.c_str());
   }
 
   if (!db.isTrusted(sha256)) {

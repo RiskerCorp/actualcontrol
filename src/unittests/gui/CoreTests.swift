@@ -1,0 +1,80 @@
+// SPDX-FileCopyrightText: (C) 2027 A. Ichou
+// SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+// Actual Control file added: 2027-01-01 by A. Ichou; see NOTICE.md.
+
+import ActualControlBridge
+@testable import ActualControlApp
+import Foundation
+
+/// A program that stands in for the core; it notes each start in `starts`
+@MainActor
+private final class FakeCore {
+    let process = CoreProcess()
+    private let notes: URL
+
+    init(_ name: String, _ script: String) throws {
+        notes = testFolder.appendingPathComponent(name + ".starts")
+        let program = testFolder.appendingPathComponent(name)
+        try "#!/bin/sh\necho start >> '\(notes.path)'\n\(script)\n".write(to: program, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: program.path)
+        process.executable = program
+        process.mode = .client
+    }
+
+    var starts: Int {
+        (try? String(contentsOf: notes, encoding: .utf8))?.split(separator: "\n").count ?? 0
+    }
+}
+
+@MainActor
+func coreTests() async {
+    await Test("a core that ends by itself starts again") {
+        let core = try FakeCore("ends", "sleep 0.1")
+        core.process.start()
+        expect(core.process.state, .started)
+        try await until("it waits to start again") { core.process.state == .retryPending }
+        try await until("it started again") { core.starts == 2 }
+        await core.process.end()
+        expect(core.process.state, .stopped)
+    }
+
+    await Test("a core that fails stays away") {
+        let core = try FakeCore("fails", "exit 4")
+        core.process.start()
+        try await until("it has stopped") { core.process.state == .stopped }
+        try await Task.sleep(for: .seconds(1.2))
+        expect(core.starts, 1)
+    }
+
+    await Test("restarting waits for the end of the last one") {
+        let core = try FakeCore("restarts", "trap 'sleep 0.3; exit 0' TERM; while :; do sleep 0.05; done")
+        core.process.start()
+        try await until("it started") { core.starts == 1 }
+        core.process.restart()
+        expect(core.process.state, .stopping)
+        try await until("it started again") { core.starts == 2 }
+        expect(core.process.state, .started)
+        await core.process.end()
+        expect(core.process.state, .stopped)
+    }
+
+    await Test("a core that is not there") {
+        let core = CoreProcess()
+        core.executable = testFolder.appendingPathComponent("nothing")
+        core.mode = .client
+        var failures = 0
+        core.onStartFailed = { failures += 1 }
+        core.start()
+        expect(failures, 1)
+        expect(core.state, .stopped)
+    }
+
+    await Test("messages of the core") {
+        expect(CoreMessage(command: "connectedClients", arguments: ""), .connectedClients([]))
+        expect(CoreMessage(command: "connectedClients", arguments: "mini,book"), .connectedClients(["mini", "book"]))
+        expect(CoreMessage(command: "peerFingerprint", arguments: "AB:01 Mac mini"), .peerFingerprint(hex: "AB01", name: "Mac mini"))
+        expect(CoreMessage(command: "peerFingerprint", arguments: "ab01"), .peerFingerprint(hex: "ab01", name: ""))
+        expect(CoreMessage(command: "touchIdRequest", arguments: "7:unlock: mini"), .touchIdRequest(nonce: "7", reason: "unlock: mini"))
+        expect(CoreMessage(command: "connectionState", arguments: "Listening"), .connectionState(.listening))
+    }
+}

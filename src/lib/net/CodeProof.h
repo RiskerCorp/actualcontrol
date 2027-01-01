@@ -7,8 +7,7 @@
 
 #pragma once
 
-#include <QByteArray>
-#include <QString>
+#include <string>
 
 //! Proves to another computer that this one knows the same short code
 /*!
@@ -29,30 +28,30 @@ public:
   };
 
   //! @p asking and @p asked: the fingerprints of the certificates of both sides
-  CodeProof(Side side, const QString &code, const QByteArray &asking, const QByteArray &asked);
+  CodeProof(Side side, const std::string &code, const std::string &asking, const std::string &asked);
 
-  QByteArray share() const
+  std::string share() const
   {
     return m_share;
   }
   //! Takes the share of the other side; false if it is not a valid one
-  bool setOtherShare(const QByteArray &share);
+  bool setOtherShare(const std::string &share);
 
   //! For the other side; empty before setOtherShare()
-  QByteArray proof() const
+  std::string proof() const
   {
     return m_proof;
   }
   //! Whether @p proof shows that the other side knows the code too
-  bool accepts(const QByteArray &proof) const;
+  bool accepts(const std::string &proof) const;
 
 private:
   Side m_side;
-  QByteArray m_asking;
-  QByteArray m_asked;
-  QByteArray m_code;   // the code as a number on the curve
-  QByteArray m_secret; // of this side, for this try
-  QByteArray m_share;
-  QByteArray m_proof;
-  QByteArray m_otherProof;
+  std::string m_asking;
+  std::string m_asked;
+  std::string m_code;   // the code as a number on the curve
+  std::string m_secret; // of this side, for this try
+  std::string m_share;
+  std::string m_proof;
+  std::string m_otherProof;
 };

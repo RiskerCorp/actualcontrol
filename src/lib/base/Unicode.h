@@ -3,13 +3,14 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 //! Unicode utility functions
 /*!
@@ -36,6 +37,9 @@ public:
   Decoding errors do not set *errors.
   */
   static std::string UTF8ToUTF16(const std::string &, bool *errors = nullptr);
+
+  //! Convert from UTF-8 to a number for each character
+  static std::vector<uint32_t> UTF8ToUTF32(const std::string &);
 
   //! Convert from UTF-16 to UTF-8
   /*!

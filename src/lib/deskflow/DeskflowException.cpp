@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/DeskflowException.h"
@@ -14,7 +14,7 @@
 // BadClientException
 //
 
-QString BadClientException::getWhat() const throw()
+std::string BadClientException::getWhat() const throw()
 {
   return "BadClientException";
 }
@@ -23,7 +23,7 @@ QString BadClientException::getWhat() const throw()
 // InvalidProtocolException
 //
 
-QString InvalidProtocolException::getWhat() const throw()
+std::string InvalidProtocolException::getWhat() const throw()
 {
   return "InvalidProtocolException; Check the options section of the server "
          "configuration file has a valid protocol defined.\nProtocol must be barrier (default) or synergy."
@@ -49,7 +49,7 @@ int IncompatibleClientException::getMinor() const noexcept
   return m_minor;
 }
 
-QString IncompatibleClientException::getWhat() const throw()
+std::string IncompatibleClientException::getWhat() const throw()
 {
   return format(
       "IncompatibleClientException", "incompatible client %{1}.%{2}", deskflow::string::sprintf("%d", m_major).c_str(),
@@ -71,7 +71,7 @@ int ExitAppException::getCode() const noexcept
   return m_code;
 }
 
-QString ExitAppException::getWhat() const throw()
+std::string ExitAppException::getWhat() const throw()
 {
   return format("ExitAppException", "exiting with code %{1}", deskflow::string::sprintf("%d", m_code).c_str());
 }

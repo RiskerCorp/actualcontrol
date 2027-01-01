@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "platform/computer/OSXComputer.h"
@@ -305,7 +305,7 @@ void OSXComputer::enable()
     m_eventTapRLSR = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, m_eventTapPort, 0);
     if (m_eventTapRLSR) {
       // Run the event tap on a dedicated thread with its own CFRunLoop so it fires
-      // independently of whatever event loop the calling thread runs (e.g. QCoreApplication).
+      // independently of whatever event loop the calling thread runs.
       // Use a semaphore to ensure m_eventTapRunLoop is set before enable() returns.
       auto sem = dispatch_semaphore_create(0);
       m_eventTapThread = std::thread([this, sem]() {

@@ -2,10 +2,11 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "ServerProxyTests.h"
+#include "../Test.h"
+#include "base/Log.h"
 
 #include "base/Event.h"
 #include "base/IEventQueue.h"
@@ -15,8 +16,6 @@
 #include "deskflow/ProtocolTypes.h"
 #include "io/IStream.h"
 
-#include <QTest>
-
 #include <algorithm>
 #include <cstdint>
 #include <cstring>
@@ -25,6 +24,12 @@
 #include <map>
 #include <string>
 #include <vector>
+
+namespace {
+
+Log s_log;
+
+} // namespace
 
 namespace {
 
@@ -265,63 +270,61 @@ const Client::DisconnectRequest *disconnectRequest(const RecordingEventQueue &ev
 
 } // namespace
 
-void ServerProxyTests::initTestCase()
+SETUP()
 {
   (void)testAppUtil();
-  m_log.setFilter(LogLevel::Level::Debug);
+  s_log.setFilter(LogLevel::Level::Debug);
 }
 
-void ServerProxyTests::handleKeepAliveAlarm_timeout_queuesDisconnectRequest()
+TEST(handleKeepAliveAlarm_timeout_queuesDisconnectRequest)
 {
   RecordingEventQueue events;
   FakeStream stream;
   ServerProxy proxy(undereferenceableClient(), &stream, &events);
 
-  QVERIFY(events.dispatchEvent(Event(EventTypes::Timer, events.timer())));
+  CHECK(events.dispatchEvent(Event(EventTypes::Timer, events.timer())));
 
-  QCOMPARE(events.addedEvents().size(), static_cast<size_t>(1));
+  CHECK_EQUAL(events.addedEvents().size(), static_cast<size_t>(1));
   const auto &event = events.addedEvents().front();
-  QVERIFY(event.getType() == EventTypes::ClientDisconnectRequested);
-  QCOMPARE(event.getTarget(), stream.getEventTarget());
+  CHECK(event.getType() == EventTypes::ClientDisconnectRequested);
+  CHECK_EQUAL(event.getTarget(), stream.getEventTarget());
 
   const auto *request = disconnectRequest(events);
-  QVERIFY(request != nullptr);
-  QVERIFY(request->kind() == Client::DisconnectRequest::Kind::Disconnect);
-  QCOMPARE(QString::fromUtf8(request->message()), QStringLiteral("server is not responding"));
+  CHECK(request != nullptr);
+  CHECK(request->kind() == Client::DisconnectRequest::Kind::Disconnect);
+  CHECK_EQUAL(request->message(), "server is not responding");
 }
 
-void ServerProxyTests::handleData_incompleteMessage_queuesDisconnectRequest()
+TEST(handleData_incompleteMessage_queuesDisconnectRequest)
 {
   RecordingEventQueue events;
   FakeStream stream;
   stream.push("DF");
   ServerProxy proxy(undereferenceableClient(), &stream, &events);
 
-  QVERIFY(events.dispatchEvent(Event(EventTypes::StreamInputReady, stream.getEventTarget())));
+  CHECK(events.dispatchEvent(Event(EventTypes::StreamInputReady, stream.getEventTarget())));
 
-  QCOMPARE(events.addedEvents().size(), static_cast<size_t>(1));
+  CHECK_EQUAL(events.addedEvents().size(), static_cast<size_t>(1));
   const auto &event = events.addedEvents().front();
-  QVERIFY(event.getType() == EventTypes::ClientDisconnectRequested);
-  QCOMPARE(event.getTarget(), stream.getEventTarget());
+  CHECK(event.getType() == EventTypes::ClientDisconnectRequested);
+  CHECK_EQUAL(event.getTarget(), stream.getEventTarget());
 
   const auto *request = disconnectRequest(events);
-  QVERIFY(request != nullptr);
-  QVERIFY(request->kind() == Client::DisconnectRequest::Kind::Disconnect);
-  QCOMPARE(QString::fromUtf8(request->message()), QStringLiteral("incomplete message from server"));
+  CHECK(request != nullptr);
+  CHECK(request->kind() == Client::DisconnectRequest::Kind::Disconnect);
+  CHECK_EQUAL(request->message(), "incomplete message from server");
 }
 
-void ServerProxyTests::parseHandshakeMessage_protocolError_queuesRefusalRequest()
+TEST(parseHandshakeMessage_protocolError_queuesRefusalRequest)
 {
   RecordingEventQueue events;
   FakeStream stream;
   TestServerProxy proxy(undereferenceableClient(), &stream, &events);
 
-  QVERIFY(proxy.parseHandshakeMessageReturnsDisconnect(reinterpret_cast<const uint8_t *>(kMsgEBad)));
-  QCOMPARE(events.addedEvents().size(), static_cast<size_t>(1));
+  CHECK(proxy.parseHandshakeMessageReturnsDisconnect(reinterpret_cast<const uint8_t *>(kMsgEBad)));
+  CHECK_EQUAL(events.addedEvents().size(), static_cast<size_t>(1));
   const auto *request = disconnectRequest(events);
-  QVERIFY(request != nullptr);
-  QVERIFY(request->kind() == Client::DisconnectRequest::Kind::Refuse);
-  QCOMPARE(QString::fromUtf8(request->message()), QStringLiteral("server reported a protocol error"));
+  CHECK(request != nullptr);
+  CHECK(request->kind() == Client::DisconnectRequest::Kind::Refuse);
+  CHECK_EQUAL(request->message(), "server reported a protocol error");
 }
-
-QTEST_MAIN(ServerProxyTests)

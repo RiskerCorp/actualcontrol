@@ -2,15 +2,16 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2015 - 2022 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "SslLogger.h"
 #include <iterator>
 #include <sstream>
+#include <vector>
 
 #include <base/Log.h>
-#include <deskflow/ipc/CoreIpc.h>
+#include <base/String.h>
 #include <openssl/err.h>
 #include <openssl/ssl.h>
 
@@ -85,7 +86,7 @@ void SslLogger::logSecureConnectInfo(const SSL *ssl)
     if (cipher) {
       char msg[128] = {0};
       SSL_CIPHER_description(cipher, msg, sizeof(msg));
-      LOG_DEBUG("openssl cipher: %s", QString(msg).trimmed().toStdString().c_str());
+      LOG_DEBUG("openssl cipher: %s", deskflow::string::trimmed(msg).c_str());
 
       // For some reason SSL_get_version is return mismatching information to
       // SSL_CIPHER_description

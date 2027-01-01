@@ -2,78 +2,63 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2026 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "FileLogOutputterTests.h"
+#include "../Test.h"
+#include "base/LogOutputters.h"
 
-#include <QFile>
-#include <QFileInfo>
-#include <QTest>
+namespace {
 
-void FileLogOutputterTests::init()
+struct LogFile
 {
-  QVERIFY(m_dir.isValid());
-  m_fileName = m_dir.filePath(QStringLiteral("deskflow.log"));
-  QFile::remove(m_fileName);
-  QFile::remove(rotatedFileName());
-}
+  const test::TempFolder folder;
+  const std::string path = folder / "test.log";
+  const std::string rotated = path + ".1";
+  FileLogOutputter outputter{path};
+};
 
-QString FileLogOutputterTests::rotatedFileName() const
+void growPastSizeLimit(LogFile &log, const std::string &marker)
 {
-  return QStringLiteral("%1.1").arg(m_fileName);
-}
-
-QString FileLogOutputterTests::readAll(const QString &fileName)
-{
-  QFile file(fileName);
-  if (!file.open(QFile::ReadOnly))
-    return {};
-  return QString::fromUtf8(file.readAll());
-}
-
-void FileLogOutputterTests::growLogPastSizeLimit(FileLogOutputter &outputter, const QString &marker)
-{
-  const QString padding(s_paddingSize, QLatin1Char('x'));
-
-  QVERIFY(outputter.write(LogLevel::Level::Info, marker));
-
+  const std::string padding(64 * 1024, 'x');
+  CHECK(log.outputter.write(LogLevel::Level::Info, marker));
   // rotating renames the live log away, so its absence is what ends the loop
-  for (int i = 0; i < s_maxPaddingWrites && QFileInfo::exists(m_fileName); ++i)
-    QVERIFY(outputter.write(LogLevel::Level::Info, padding));
+  for (int i = 0; i < 64 && std::filesystem::exists(log.path); ++i)
+    CHECK(log.outputter.write(LogLevel::Level::Info, padding));
 }
 
-void FileLogOutputterTests::write_multipleMessages_appendsEachLine()
+} // namespace
+
+TEST(write_multipleMessages_appendsEachLine)
 {
-  FileLogOutputter outputter(m_fileName);
+  LogFile log;
 
-  QVERIFY(outputter.write(LogLevel::Level::Info, QStringLiteral("first")));
-  QVERIFY(outputter.write(LogLevel::Level::Info, QStringLiteral("second")));
+  CHECK(log.outputter.write(LogLevel::Level::Info, "first"));
+  CHECK(log.outputter.write(LogLevel::Level::Info, "second"));
 
-  QCOMPARE(readAll(m_fileName), QStringLiteral("first\nsecond\n"));
+  CHECK_EQUAL(test::readFile(log.path), "first\nsecond\n");
 }
 
-void FileLogOutputterTests::write_sizeLimitExceeded_preservesPreviousLog()
+TEST(write_sizeLimitExceeded_preservesPreviousLog)
 {
-  FileLogOutputter outputter(m_fileName);
+  LogFile log;
 
-  growLogPastSizeLimit(outputter, QStringLiteral("oldest entry"));
+  growPastSizeLimit(log, "oldest entry");
 
-  QVERIFY2(QFileInfo::exists(rotatedFileName()), "log was discarded instead of rotated");
-  QVERIFY(readAll(rotatedFileName()).startsWith(QStringLiteral("oldest entry\n")));
+  CHECK(std::filesystem::exists(log.rotated));
+  CHECK(test::readFile(log.rotated).starts_with("oldest entry\n"));
 
-  QVERIFY(outputter.write(LogLevel::Level::Info, QStringLiteral("after rotating")));
-  QCOMPARE(readAll(m_fileName), QStringLiteral("after rotating\n"));
+  CHECK(log.outputter.write(LogLevel::Level::Info, "after rotating"));
+  CHECK_EQUAL(test::readFile(log.path), "after rotating\n");
 }
 
-void FileLogOutputterTests::write_rotatedLogExists_replacesIt()
+TEST(write_rotatedLogExists_replacesIt)
 {
-  FileLogOutputter outputter(m_fileName);
+  LogFile log;
 
-  growLogPastSizeLimit(outputter, QStringLiteral("first batch"));
-  QVERIFY(readAll(rotatedFileName()).startsWith(QStringLiteral("first batch\n")));
+  growPastSizeLimit(log, "first batch");
+  CHECK(test::readFile(log.rotated).starts_with("first batch\n"));
 
-  growLogPastSizeLimit(outputter, QStringLiteral("second batch"));
-  QVERIFY(readAll(rotatedFileName()).startsWith(QStringLiteral("second batch\n")));
+  growPastSizeLimit(log, "second batch");
+  CHECK(test::readFile(log.rotated).starts_with("second batch\n"));
 }
-
-QTEST_MAIN(FileLogOutputterTests)

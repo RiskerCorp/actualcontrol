@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux -->
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md. -->
-<!-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md. -->
+<!-- Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md. -->
 
 <p align="center"><img src="docs/images/actualcontrol-icon.png" width="128" alt="Actual Control icon"></p>
 
@@ -61,7 +61,5 @@ GNU General Public License, version 2 only, with the OpenSSL exception
 ([LICENSE](LICENSE), [LICENSES](LICENSES)). Actual Control is based on Orbit and
 [Deskflow](https://github.com/deskflow/deskflow) and is not affiliated with
 them, or with Apple; the authors and changes are in [NOTICE.md](NOTICE.md).
-Each release includes `ActualControl-sources-macos-arm64.tar.gz` with the
-matching source of Actual Control and its bundled libraries
-([source distribution](docs/source-distribution.md),
-[third-party notices](THIRD_PARTY_NOTICES.md)).
+The source of a release is this repository at the tag of that release; see also
+the [third-party notices](THIRD_PARTY_NOTICES.md).

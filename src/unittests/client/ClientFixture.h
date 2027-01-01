@@ -22,7 +22,7 @@
 #include "net/ISocketFactory.h"
 #include "net/NetworkAddress.h"
 
-#include <QScopeGuard>
+#include "base/FinalAction.h"
 
 #include <algorithm>
 #include <cstring>
@@ -356,7 +356,7 @@ public:
     const double end = Arch::time() + 1.2;
     while (Arch::time() < end && platform().m_typedKeys.size() < keys) {
       m_events.fireTimers();
-      QTest::qSleep(5);
+      test::wait(std::chrono::milliseconds(5));
     }
   }
 

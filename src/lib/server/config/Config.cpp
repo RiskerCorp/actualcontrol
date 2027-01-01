@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "server/config/Config.h"
@@ -42,70 +42,46 @@ bool Config::addComputer(const std::string &name)
   // add name
   m_nameToCanonicalName.try_emplace(name, name);
 
-  const auto computer = QString::fromStdString(name);
+  using Computer = Settings::Computer;
+  const auto setting = [&name](std::string_view key) { return Settings::value(Computer::key(name, key)); };
+
   // add aliases
-  const auto aliases = Settings::value(Settings::Computer::Aliases.arg(computer)).toStringList();
-  for (const auto &alias : aliases)
-    m_nameToCanonicalName.try_emplace(alias.toStdString(), name);
+  for (const auto &alias : setting(Computer::Aliases).toStringList())
+    m_nameToCanonicalName.try_emplace(alias, name);
 
-  addOption(
-      name, kOptionHalfDuplexCapsLock, Settings::value(Settings::Computer::HalfDuplexCapsLock.arg(computer)).toBool()
-  );
-  addOption(
-      name, kOptionHalfDuplexNumLock, Settings::value(Settings::Computer::HalfDuplexNumLock.arg(computer)).toBool()
-  );
-  addOption(
-      name, kOptionHalfDuplexScrollLock,
-      Settings::value(Settings::Computer::HalfDuplexScrollLock.arg(computer)).toBool()
-  );
-  addOption(
-      name, kOptionComputerSwitchCornerSize, Settings::value(Settings::Computer::SwitchCornerSize.arg(computer)).toInt()
-  );
+  addOption(name, kOptionHalfDuplexCapsLock, setting(Computer::HalfDuplexCapsLock).toBool());
+  addOption(name, kOptionHalfDuplexNumLock, setting(Computer::HalfDuplexNumLock).toBool());
+  addOption(name, kOptionHalfDuplexScrollLock, setting(Computer::HalfDuplexScrollLock).toBool());
+  addOption(name, kOptionComputerSwitchCornerSize, setting(Computer::SwitchCornerSize).toInt());
 
-  OptionValue cornerValue = s_noCornerMask;
-  if (Settings::value(Settings::Computer::SwitchCornerTopLeft.arg(computer)).toBool()) {
-    cornerValue = cornerValue | s_topLeftCornerMask;
+  OptionValue corners = s_noCornerMask;
+  for (const auto &[key, mask] : {
+           std::pair(Computer::SwitchCornerTopLeft, s_topLeftCornerMask),
+           std::pair(Computer::SwitchCornerTopRight, s_topRightCornerMask),
+           std::pair(Computer::SwitchCornerBottomLeft, s_bottomLeftCornerMask),
+           std::pair(Computer::SwitchCornerBottomRight, s_bottomRightCornerMask),
+       }) {
+    if (setting(key).toBool())
+      corners |= mask;
   }
-  if (Settings::value(Settings::Computer::SwitchCornerTopRight.arg(computer)).toBool()) {
-    cornerValue = cornerValue | s_topRightCornerMask;
+  addOption(name, kOptionComputerSwitchCorners, corners);
+
+  for (const auto &[key, option] : {
+           std::pair(Computer::ModifierAlt, kOptionModifierMapForAlt),
+           std::pair(Computer::ModifierAltGr, kOptionModifierMapForAltGr),
+           std::pair(Computer::ModifierCtrl, kOptionModifierMapForControl),
+           std::pair(Computer::ModifierMeta, kOptionModifierMapForMeta),
+           std::pair(Computer::ModifierShift, kOptionModifierMapForShift),
+           std::pair(Computer::ModifierSuper, kOptionModifierMapForSuper),
+       }) {
+    const auto modifier = setting(key).toString();
+    addOption(
+        name, option,
+        modifierIDValueFromString(
+            modifier.empty() ? Settings::defaultValue(Computer::key(name, key)).toString() : modifier
+        )
+    );
   }
-  if (Settings::value(Settings::Computer::SwitchCornerBottomLeft.arg(computer)).toBool()) {
-    cornerValue = cornerValue | s_bottomLeftCornerMask;
-  }
-  if (Settings::value(Settings::Computer::SwitchCornerBottomRight.arg(computer)).toBool()) {
-    cornerValue = cornerValue | s_bottomRightCornerMask;
-  }
-  addOption(name, kOptionComputerSwitchCorners, cornerValue);
-
-  auto altModifier = Settings::value(Settings::Computer::ModifierAlt.arg(computer)).toString();
-  if (altModifier.isEmpty())
-    altModifier = kModifierNameAlt;
-  addOption(name, kOptionModifierMapForAlt, modifierIDValueFromString(altModifier));
-
-  auto altgrModifier = Settings::value(Settings::Computer::ModifierAltGr.arg(computer)).toString();
-  if (altgrModifier.isEmpty())
-    altgrModifier = kModifierNameAltGr;
-  addOption(name, kOptionModifierMapForAltGr, modifierIDValueFromString(altgrModifier));
-
-  auto ctrlModifier = Settings::value(Settings::Computer::ModifierCtrl.arg(computer)).toString();
-  if (ctrlModifier.isEmpty())
-    ctrlModifier = kModifierNameCtrl;
-  addOption(name, kOptionModifierMapForControl, modifierIDValueFromString(ctrlModifier));
-
-  auto metaModifier = Settings::value(Settings::Computer::ModifierMeta.arg(computer)).toString();
-  if (metaModifier.isEmpty())
-    metaModifier = kModifierNameMeta;
-  addOption(name, kOptionModifierMapForMeta, modifierIDValueFromString(metaModifier));
-
-  auto shiftModifier = Settings::value(Settings::Computer::ModifierShift.arg(computer)).toString();
-  if (shiftModifier.isEmpty())
-    shiftModifier = kModifierNameShift;
-  addOption(name, kOptionModifierMapForShift, modifierIDValueFromString(shiftModifier));
-
-  auto superModifier = Settings::value(Settings::Computer::ModifierSuper.arg(computer)).toString();
-  if (superModifier.isEmpty())
-    superModifier = kModifierNameSuper;
-  addOption(name, kOptionModifierMapForSuper, modifierIDValueFromString(superModifier));
 
   return true;
 }

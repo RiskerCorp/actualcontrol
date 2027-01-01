@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2025 Chris Rizzitello <sithlord48@gmail.com>
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 version = 1
 SPDX-PackageName = "Actual Control"
@@ -19,7 +19,6 @@ path = [
  , "docs/**"
  , "src/apps/res/deskflow.plist.in"
  , "src/apps/res/entitlements-dev.plist"
- , "translations/*.ts"
 ]
 SPDX-FileCopyrightText = "Deskflow Developers"
 SPDX-License-Identifier = "MIT"

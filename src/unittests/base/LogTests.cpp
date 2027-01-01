@@ -3,121 +3,130 @@
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-FileCopyrightText: (C) 2024 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "LogTests.h"
+#include "../Test.h"
+#include "base/Log.h"
 #include <clocale>
 #include <iostream>
 #include <sstream>
+
+namespace {
+
+Log s_log;
+
+} // namespace
 
 #define LEVEL_PRINT "%z\057"
 #define LEVEL_ERR "%z\061"
 #define LEVEL_INFO "%z\063"
 
-QString sanitizeBuffer(const std::stringstream &in)
+//! The words in @p in, without the time
+std::string sanitizeBuffer(std::stringstream &in)
 {
-  static QRegularExpression timestampRegex("\\[\\S+\\] ");
-  QString rtn = QString::fromStdString(in.str()).simplified();
-  rtn.remove(timestampRegex);
-  return rtn;
+  std::string text;
+  for (std::string word; in >> word;) {
+    if (!word.starts_with('['))
+      text += (text.empty() ? "" : " ") + word;
+  }
+  return text;
 }
 
-void LogTests::initTestCase()
+SETUP()
 {
   std::setlocale(LC_NUMERIC, "C");
-  m_log.setFilter(LogLevel::Level::Debug);
+  s_log.setFilter(LogLevel::Level::Debug);
 }
 
-void LogTests::printWithErrorValidOutput()
+TEST(printWithErrorValidOutput)
 {
   std::stringstream buffer;
   std::streambuf *old = std::cerr.rdbuf(buffer.rdbuf());
 
-  m_log.print(nullptr, 0, LEVEL_ERR "test message");
+  s_log.print(nullptr, 0, LEVEL_ERR "test message");
 
   auto string = sanitizeBuffer(buffer);
   std::cerr.rdbuf(old);
 
-  QCOMPARE(string, "ERROR: test message");
+  CHECK_EQUAL(string, "ERROR: test message");
 }
 
-void LogTests::printTestPrintLevel()
+TEST(printTestPrintLevel)
 {
   std::stringstream buffer;
   std::streambuf *old = std::cout.rdbuf(buffer.rdbuf());
 
-  m_log.print(nullptr, 0, LEVEL_PRINT "test message");
+  s_log.print(nullptr, 0, LEVEL_PRINT "test message");
 
   auto string = sanitizeBuffer(buffer);
   std::cout.rdbuf(old);
 
-  QCOMPARE(string, "test message");
+  CHECK_EQUAL(string, "test message");
 }
 
-void LogTests::printTestWithArgs()
+TEST(printTestWithArgs)
 {
   std::stringstream buffer;
   std::streambuf *old = std::cout.rdbuf(buffer.rdbuf());
 
-  m_log.print(nullptr, 0, LEVEL_INFO "test %s", "IamARG");
+  s_log.print(nullptr, 0, LEVEL_INFO "test %s", "IamARG");
 
   auto string = sanitizeBuffer(buffer);
   std::cout.rdbuf(old);
 
-  QCOMPARE(string, "INFO: test IamARG");
+  CHECK_EQUAL(string, "INFO: test IamARG");
 }
 
-void LogTests::printTestLogString()
+TEST(printTestLogString)
 {
   std::stringstream buffer;
   std::streambuf *old = std::cout.rdbuf(buffer.rdbuf());
 
-  auto longString = QString(10000, 'a');
-  m_log.print(nullptr, 0, LEVEL_INFO "%s", qPrintable(longString));
+  const std::string longString(10000, 'a');
+  s_log.print(nullptr, 0, LEVEL_INFO "%s", longString.c_str());
 
   auto string = sanitizeBuffer(buffer);
   std::cout.rdbuf(old);
 
-  QCOMPARE(string, QString("INFO: %1").arg(longString));
+  CHECK_EQUAL(string, "INFO: " + longString);
 }
 
-void LogTests::printLevelToHigh()
+TEST(printLevelToHigh)
 {
   std::stringstream buffer;
   std::streambuf *old = std::cout.rdbuf(buffer.rdbuf());
 
-  m_log.print(CLOG_VERBOSE "test message");
+  s_log.print(CLOG_VERBOSE "test message");
 
   auto string = sanitizeBuffer(buffer);
   std::cout.rdbuf(old);
 
-  QCOMPARE(string, QString{});
+  CHECK_EQUAL(string, "");
 }
 
-void LogTests::printInfoWithFileAndLine()
+TEST(printInfoWithFileAndLine)
 {
   std::stringstream buffer;
   std::streambuf *old = std::cout.rdbuf(buffer.rdbuf());
 
-  m_log.print("test file", 123, LEVEL_INFO "test message");
+  s_log.print("test file", 123, LEVEL_INFO "test message");
 
   auto string = sanitizeBuffer(buffer);
   std::cout.rdbuf(old);
 
-  QCOMPARE(string, "INFO: test message test file:123");
+  CHECK_EQUAL(string, "INFO: test message test file:123");
 }
 
-void LogTests::printErrWithFileAndLine()
+TEST(printErrWithFileAndLine)
 {
   std::stringstream buffer;
   std::streambuf *old = std::cerr.rdbuf(buffer.rdbuf());
 
-  m_log.print("test file", 123, LEVEL_ERR "test message");
+  s_log.print("test file", 123, LEVEL_ERR "test message");
 
   auto string = sanitizeBuffer(buffer);
   std::cerr.rdbuf(old);
 
-  QCOMPARE(string, "ERROR: test message test file:123");
+  CHECK_EQUAL(string, "ERROR: test message test file:123");
 }
-
-QTEST_MAIN(LogTests)

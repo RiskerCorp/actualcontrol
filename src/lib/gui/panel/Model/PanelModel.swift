@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+// Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 import Foundation
 import Observation
@@ -23,14 +23,13 @@ final class PanelModel {
     /// above it
     var maxHeight: CGFloat = 10_000
 
-    /// Replaces the state with the JSON Actual Control sent
-    func apply(json: String) {
-        guard let decoded = try? JSONDecoder().decode(PanelState.self, from: Data(json.utf8)) else { return }
-        guard decoded != state else { return }
-        if decoded.keyboardSource != state.keyboardSource || decoded.connectedMacs.isEmpty {
+    /// Replaces the state
+    func apply(_ new: PanelState) {
+        guard new != state else { return }
+        if new.keyboardSource != state.keyboardSource || new.connectedMacs.isEmpty {
             pendingSource = nil // the question is about what was there before
         }
-        state = decoded
+        state = new
     }
 
     /// Chosen while Macs are connected, waiting for the user to confirm: the
@@ -77,12 +76,12 @@ final class PanelModel {
     }
 
     /// A switch bound to a server or client option; Actual Control applies and saves it
-    func option(_ key: String, _ path: WritableKeyPath<PanelState, Bool>) -> Binding<Bool> {
+    func option(_ option: Setting, _ path: WritableKeyPath<PanelState, Bool>) -> Binding<Bool> {
         Binding(
             get: { self.state[keyPath: path] },
             set: { value in
                 self.state[keyPath: path] = value
-                self.send(.setOption(key, value))
+                self.send(.setOption(option, value))
             }
         )
     }

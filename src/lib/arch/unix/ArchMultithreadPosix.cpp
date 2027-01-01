@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "arch/unix/ArchMultithreadPosix.h"
@@ -49,7 +49,7 @@ public:
 
 namespace {
 
-//! Lets go of the entry of a thread we did not start (Qt, std::thread) when it
+//! Lets go of the entry of a thread we did not start (std::thread) when it
 //! ends. Otherwise the entry stays, and a later thread that gets the same
 //! pthread_t is taken for the old one: cancelling or waking it goes wrong.
 struct ForeignThread
@@ -108,14 +108,13 @@ ArchMultithreadPosix::ArchMultithreadPosix()
   sigaction(SIGWAKEUP, &act, nullptr);
 
   // set desired signal dispositions.  let SIGWAKEUP through but
-  // ignore SIGPIPE (we'll handle EPIPE).
+  // ignore SIGPIPE (we'll handle EPIPE), on every thread: SO_NOSIGPIPE can't
+  // be set on a socket whose other end is already closed.
   sigset_t sigset;
   sigemptyset(&sigset);
   sigaddset(&sigset, SIGWAKEUP);
   pthread_sigmask(SIG_UNBLOCK, &sigset, nullptr);
-  sigemptyset(&sigset);
-  sigaddset(&sigset, SIGPIPE);
-  pthread_sigmask(SIG_BLOCK, &sigset, nullptr);
+  signal(SIGPIPE, SIG_IGN);
 }
 
 ArchMultithreadPosix::~ArchMultithreadPosix()
@@ -395,7 +394,7 @@ ArchThreadImpl *ArchMultithreadPosix::findCurrentNoRef()
   if (impl == nullptr) {
     // create thread for calling thread which isn't in our list and
     // add it to the list. this can happen when a foreign thread
-    // (e.g. a Qt thread) calls into the arch layer.
+    // (e.g. a std::thread) calls into the arch layer.
     impl = new ArchThreadImpl;
     impl->m_thread = pthread_self();
     insert(impl);

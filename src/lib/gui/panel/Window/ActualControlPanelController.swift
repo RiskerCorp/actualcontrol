@@ -1,28 +1,26 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+// Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 import AppKit
 import LocalAuthentication
 import LocalAuthenticationEmbeddedUI
 import SwiftUI
 
-/// Shows the menu bar panel. Used from Objective-C++ (gui/ActualControlPanel.mm):
-/// Actual Control sends the state as JSON with `update(_:)`, and gets the panel's
-/// actions back through `onAction` as a name and JSON arguments.
+/// Shows the menu bar panel, with the state of `update(_:)`; what the user does
+/// there comes back through `onAction`
 @MainActor
-@objc(ActualControlPanelController)
-public final class ActualControlPanelController: NSObject {
-    @objc public var onAction: ((String, String) -> Void)?
+final class ActualControlPanelController: NSObject {
+    var onAction: ((PanelAction) -> Void)?
     /// The answer to `beginTouchId(_:reason:)`: its nonce, and whether the
     /// user touched Touch ID
-    @objc public var onTouchIdResult: ((String, Bool) -> Void)?
+    var onTouchIdResult: ((String, Bool) -> Void)?
     /// Instead of `onTouchIdResult`: neither the icon nor Control Center's is
     /// in sight, so nothing was asked (the core shows its own panel)
-    @objc public var onTouchIdNotShown: ((String) -> Void)?
+    var onTouchIdNotShown: ((String) -> Void)?
     /// The user closed the code of `showCode(_:computer:)`
-    @objc public var onCodeCancelled: (() -> Void)?
+    var onCodeCancelled: (() -> Void)?
 
     private let model = PanelModel()
     private var panel: ActualControlPanelWindow?
@@ -42,20 +40,20 @@ public final class ActualControlPanelController: NSObject {
     /// within this delay, the toggle doesn't reopen it
     private static let reopenDelay: TimeInterval = 0.3
 
-    @objc override public init() {
+    override init() {
         super.init()
         model.send = { [weak self] action in
-            self?.onAction?(action.name, action.argumentsJSON)
+            self?.onAction?(action)
         }
     }
 
-    @objc public func update(_ json: String) {
-        model.apply(json: json)
+    func update(_ state: PanelState) {
+        model.apply(state)
         refreshStatusItem()
     }
 
     /// Puts Actual Control's icon in the menu bar; clicking it opens the panel
-    @objc public func installStatusItem() {
+    func installStatusItem() {
         guard statusItem == nil else { return }
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         guard let button = item.button else { return }
@@ -85,8 +83,7 @@ public final class ActualControlPanelController: NSObject {
 
     /// Another Mac wants to connect for the first time: shows `code`, to type on
     /// `computer`, until `hideCode()`
-    @objc(showCode:computer:)
-    public func showCode(_ code: String, computer: String) {
+    func showCode(_ code: String, computer: String) {
         hideCode()
         let window = CodeWindow(code: code, computer: computer) { [weak self] in
             self?.hideCode()
@@ -96,7 +93,7 @@ public final class ActualControlPanelController: NSObject {
         window.show()
     }
 
-    @objc public func hideCode() {
+    func hideCode() {
         codeWindow?.orderOut(nil)
         codeWindow = nil
     }
@@ -104,8 +101,7 @@ public final class ActualControlPanelController: NSObject {
     /// The server asks to unlock a locked client: the menu bar icon becomes
     /// the Touch ID glyph until the user touches the sensor, or the request
     /// is cancelled (the cursor left that client)
-    @objc(beginTouchId:reason:)
-    public func beginTouchId(_ nonce: String, reason: String) {
+    func beginTouchId(_ nonce: String, reason: String) {
         endTouchId()
         removeLeavingGlyph()
         let context = LAContext()
@@ -202,8 +198,7 @@ public final class ActualControlPanelController: NSObject {
         }
     }
 
-    @objc(cancelTouchId:)
-    public func cancelTouchId(_ nonce: String) {
+    func cancelTouchId(_ nonce: String) {
         guard touchId?.nonce == nonce else { return }
         endTouchId()
     }
@@ -351,11 +346,11 @@ public final class ActualControlPanelController: NSObject {
             && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
-    @objc public var isShown: Bool {
+    var isShown: Bool {
         panel?.isVisible ?? false
     }
 
-    @objc public func toggle() {
+    func toggle() {
         if isShown {
             hide()
         } else if Date().timeIntervalSince(hiddenAt) > Self.reopenDelay {
@@ -366,7 +361,7 @@ public final class ActualControlPanelController: NSObject {
         }
     }
 
-    @objc public func show() {
+    func show() {
         // at most three quarters of the screen it opens on
         if let screen = statusItem?.button?.window?.screen ?? NSScreen.main {
             model.maxHeight = (screen.visibleFrame.height * 0.75).rounded()
@@ -385,7 +380,7 @@ public final class ActualControlPanelController: NSObject {
         watchForDismissal()
     }
 
-    @objc public func hide() {
+    func hide() {
         stopWatchingForDismissal()
         guard let panel, panel.isVisible else { return }
         panel.orderOut(nil)

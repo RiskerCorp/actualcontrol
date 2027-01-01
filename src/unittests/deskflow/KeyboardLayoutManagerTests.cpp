@@ -3,77 +3,83 @@
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-FileCopyrightText: (C) 2014 - 2024 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "KeyboardLayoutManagerTests.h"
+#include "../Test.h"
+#include "base/Log.h"
 
 #include "deskflow/KeyboardLayoutManager.h"
 
-void KeyboardLayoutManagerTests::initTestCase()
+namespace {
+
+Log s_log;
+
+} // namespace
+
+SETUP()
 {
-  m_log.setFilter(LogLevel::Level::Verbose);
+  s_log.setFilter(LogLevel::Level::Verbose);
 }
 
-void KeyboardLayoutManagerTests::remoteLayouts()
+TEST(remoteLayouts)
 {
   std::string remoteLayouts = "ruenuk";
   deskflow::KeyboardLayoutManager manager({"ru", "en", "uk"});
 
   manager.setRemoteLayouts(remoteLayouts);
-  QCOMPARE(manager.getRemoteLayouts(), (std::vector<std::string>{"ru", "en", "uk"}));
+  CHECK_EQUAL(manager.getRemoteLayouts(), (std::vector<std::string>{"ru", "en", "uk"}));
 
   manager.setRemoteLayouts(std::string());
-  QVERIFY(manager.getRemoteLayouts().empty());
+  CHECK(manager.getRemoteLayouts().empty());
 }
 
-void KeyboardLayoutManagerTests::remoteLayouts_tooShort_returnsEmpty()
+TEST(remoteLayouts_tooShort_returnsEmpty)
 {
   deskflow::KeyboardLayoutManager manager({"ru", "en", "uk"});
 
   manager.setRemoteLayouts("a");
-  QVERIFY(manager.getRemoteLayouts().empty());
+  CHECK(manager.getRemoteLayouts().empty());
 }
 
-void KeyboardLayoutManagerTests::remoteLayouts_oddLength_returnsEmpty()
+TEST(remoteLayouts_oddLength_returnsEmpty)
 {
   deskflow::KeyboardLayoutManager manager({"ru", "en", "uk"});
 
   manager.setRemoteLayouts("rue");
-  QVERIFY(manager.getRemoteLayouts().empty());
+  CHECK(manager.getRemoteLayouts().empty());
 }
 
-void KeyboardLayoutManagerTests::localLayout()
+TEST(localLayout)
 {
   std::vector<std::string> localLayouts = {"ru", "en", "uk"};
   deskflow::KeyboardLayoutManager manager(localLayouts);
-  QCOMPARE(manager.getLocalLayouts(), (std::vector<std::string>{"ru", "en", "uk"}));
+  CHECK_EQUAL(manager.getLocalLayouts(), (std::vector<std::string>{"ru", "en", "uk"}));
 }
 
-void KeyboardLayoutManagerTests::missedLayout()
+TEST(missedLayout)
 {
   std::string remoteLayouts = "ruenuk";
   std::vector<std::string> localLayouts = {"en"};
   deskflow::KeyboardLayoutManager manager(localLayouts);
 
   manager.setRemoteLayouts(remoteLayouts);
-  QCOMPARE(manager.getMissedLayouts(), "ru, uk");
+  CHECK_EQUAL(manager.getMissedLayouts(), "ru, uk");
 }
 
-void KeyboardLayoutManagerTests::layoutInstall()
+TEST(layoutInstall)
 {
   std::vector<std::string> localLayouts = {"ru", "en", "uk"};
   deskflow::KeyboardLayoutManager manager(localLayouts);
 
-  QVERIFY(!manager.isLayoutInstalled("us"));
-  QVERIFY(manager.isLayoutInstalled("en"));
+  CHECK(!manager.isLayoutInstalled("us"));
+  CHECK(manager.isLayoutInstalled("en"));
 }
 
-void KeyboardLayoutManagerTests::serializeLocalLayouts()
+TEST(serializeLocalLayouts)
 {
   std::vector<std::string> localLayouts = {"ru", "en", "uk"};
   deskflow::KeyboardLayoutManager manager(localLayouts);
 
-  QCOMPARE(manager.getSerializedLocalLayouts(), "ruenuk");
+  CHECK_EQUAL(manager.getSerializedLocalLayouts(), "ruenuk");
 }
-
-QTEST_MAIN(KeyboardLayoutManagerTests)

@@ -4,343 +4,173 @@
  * SPDX-FileCopyrightText: (C) 2016 - 2025 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
 
-#include <QSettings>
-
-#include <QDir>
-
-#include "common/Constants.h"
+#include "common/IniFile.h"
 #include "common/NetworkProtocol.h"
-#include "common/QSettingsProxy.h"
 
-class QFileSystemWatcher;
-class Settings : public QObject
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+//! The settings of the user, shared by the app and the core
+/*!
+Each of them has the whole file in memory. What one of them sets goes to the
+file at once; the other one sees it after reload().
+*/
+class Settings
 {
-  Q_OBJECT
 public:
-  inline const static auto UserDir = QStringLiteral("%1/Library/%2").arg(QDir::homePath(), kAppName);
-  inline const static auto SystemDir = QStringLiteral("/Library/%1").arg(kAppName);
-
-  inline const static auto UserSettingFile = QStringLiteral("%1/%2.conf").arg(UserDir, kAppName);
-  inline const static auto SystemSettingFile = QStringLiteral("%1/%2.conf").arg(SystemDir, kAppName);
-
   struct Client
   {
-    inline static const auto DynamicConnectionRetry = QStringLiteral("client/dynamicConnectionInterval");
-    inline static const auto YScrollScale = QStringLiteral("client/yScrollScale");
-    inline static const auto XScrollScale = QStringLiteral("client/xScrollScale");
-    inline static const auto LanguageSync = QStringLiteral("client/languageSync");
-    inline static const auto RemoteHost = QStringLiteral("client/remoteHost");
+    static constexpr std::string_view DynamicConnectionRetry = "client/dynamicConnectionInterval";
+    static constexpr std::string_view YScrollScale = "client/yScrollScale";
+    static constexpr std::string_view XScrollScale = "client/xScrollScale";
+    static constexpr std::string_view LanguageSync = "client/languageSync";
+    static constexpr std::string_view RemoteHost = "client/remoteHost";
   };
   struct Core
   {
-    inline static const auto CoreMode = QStringLiteral("core/coreMode");
-    inline static const auto Interface = QStringLiteral("core/interface");
-    inline static const auto LastVersion = QStringLiteral("core/lastVersion");
-    inline static const auto Port = QStringLiteral("core/port");
-    inline static const auto PreventSleep = QStringLiteral("core/preventSleep");
-    inline static const auto ComputerName = QStringLiteral("core/computerName");
-    inline static const auto Language = QStringLiteral("core/language");
-    inline static const auto EnableEnterCommand = QStringLiteral("core/enableEnterCommand");
-    inline static const auto ComputerEnterCommand = QStringLiteral("core/enterCommand");
-    inline static const auto EnableExitCommand = QStringLiteral("core/enableExitCommand");
-    inline static const auto ComputerExitCommand = QStringLiteral("core/exitCommand");
+    static constexpr std::string_view CoreMode = "core/coreMode";
+    static constexpr std::string_view Interface = "core/interface";
+    static constexpr std::string_view LastVersion = "core/lastVersion";
+    static constexpr std::string_view Port = "core/port";
+    static constexpr std::string_view PreventSleep = "core/preventSleep";
+    static constexpr std::string_view ComputerName = "core/computerName";
+    static constexpr std::string_view EnableEnterCommand = "core/enableEnterCommand";
+    static constexpr std::string_view ComputerEnterCommand = "core/enterCommand";
+    static constexpr std::string_view EnableExitCommand = "core/enableExitCommand";
+    static constexpr std::string_view ComputerExitCommand = "core/exitCommand";
   };
   struct Gui
   {
-    inline static const auto AnimatedMenuBarIcon = QStringLiteral("gui/animatedMenuBarIcon");
-    inline static const auto IgnoreMissingKeyboardLayouts = QStringLiteral("gui/ignoreMissingKeyboardLayouts");
+    static constexpr std::string_view AnimatedMenuBarIcon = "gui/animatedMenuBarIcon";
+    static constexpr std::string_view IgnoreMissingKeyboardLayouts = "gui/ignoreMissingKeyboardLayouts";
   };
   struct Log
   {
-    inline static const auto File = QStringLiteral("log/file");
-    inline static const auto Level = QStringLiteral("log/level");
-    inline static const auto ToFile = QStringLiteral("log/toFile");
-    inline static const auto GuiDebug = QStringLiteral("log/guiDebug");
+    static constexpr std::string_view File = "log/file";
+    static constexpr std::string_view Level = "log/level";
+    static constexpr std::string_view ToFile = "log/toFile";
+    static constexpr std::string_view GuiDebug = "log/guiDebug";
   };
   struct Security
   {
-    inline static const auto CheckPeers = QStringLiteral("security/checkPeerFingerprints");
-    inline static const auto Certificate = QStringLiteral("security/certificate");
-    inline static const auto KeySize = QStringLiteral("security/keySize");
-    inline static const auto TlsEnabled = QStringLiteral("security/tlsEnabled");
+    static constexpr std::string_view CheckPeers = "security/checkPeerFingerprints";
+    static constexpr std::string_view Certificate = "security/certificate";
+    static constexpr std::string_view KeySize = "security/keySize";
+    static constexpr std::string_view TlsEnabled = "security/tlsEnabled";
   };
   struct Server
   {
-    inline static const auto ClipboardSize = QStringLiteral("server/clipboardSize");
-    inline static const auto DefaultLockToComputerState = QStringLiteral("server/defaultLockToComputerState");
-    inline static const auto DisableLockToComputer = QStringLiteral("server/disableLockToComputer");
-    inline static const auto EnableClipboard = QStringLiteral("server/enableClipboard");
-    inline static const auto EnableFileDragDrop = QStringLiteral("server/enableFileDragDrop");
-    inline static const auto EnableHeartbeat = QStringLiteral("server/enableHeartbeat");
-    inline static const auto EnableSwitchDelay = QStringLiteral("server/enableSwitchDelay");
-    inline static const auto EnableSwitchDoubleTap = QStringLiteral("server/enableSwitchDoubleTap");
-    inline static const auto ExternalConfig = QStringLiteral("server/externalConfig");
-    inline static const auto ExternalConfigFile = QStringLiteral("server/externalConfigFile");
-    inline static const auto GridHeight = QStringLiteral("server/gridHeight");
-    inline static const auto GridWidth = QStringLiteral("server/gridWidth");
-    inline static const auto Heartbeat = QStringLiteral("server/heartbeat");
-    inline static const auto Protocol = QStringLiteral("server/protocol");
-    inline static const auto RelativeMouseMoves = QStringLiteral("server/relativeMouseMoves");
-    inline static const auto SwitchDelay = QStringLiteral("server/switchDelay");
-    inline static const auto SwitchDoubleTap = QStringLiteral("server/switchDoubleTap");
-    inline static const auto TrackpadGestures = QStringLiteral("server/trackpadGestures");
-    inline static const auto TouchIdInMenuBar = QStringLiteral("server/touchIdInMenuBar");
+    static constexpr std::string_view ClipboardSize = "server/clipboardSize";
+    static constexpr std::string_view DefaultLockToComputerState = "server/defaultLockToComputerState";
+    static constexpr std::string_view DisableLockToComputer = "server/disableLockToComputer";
+    static constexpr std::string_view EnableClipboard = "server/enableClipboard";
+    static constexpr std::string_view EnableFileDragDrop = "server/enableFileDragDrop";
+    static constexpr std::string_view EnableHeartbeat = "server/enableHeartbeat";
+    static constexpr std::string_view EnableSwitchDelay = "server/enableSwitchDelay";
+    static constexpr std::string_view EnableSwitchDoubleTap = "server/enableSwitchDoubleTap";
+    static constexpr std::string_view ExternalConfig = "server/externalConfig";
+    static constexpr std::string_view ExternalConfigFile = "server/externalConfigFile";
+    static constexpr std::string_view GridHeight = "server/gridHeight";
+    static constexpr std::string_view GridWidth = "server/gridWidth";
+    static constexpr std::string_view Heartbeat = "server/heartbeat";
+    static constexpr std::string_view Protocol = "server/protocol";
+    static constexpr std::string_view RelativeMouseMoves = "server/relativeMouseMoves";
+    static constexpr std::string_view SwitchDelay = "server/switchDelay";
+    static constexpr std::string_view SwitchDoubleTap = "server/switchDoubleTap";
+    static constexpr std::string_view TrackpadGestures = "server/trackpadGestures";
+    static constexpr std::string_view TouchIdInMenuBar = "server/touchIdInMenuBar";
   };
 
+  //! Each computer has these, in a section of its own: see key()
   struct Computer
   {
-    inline static const auto Aliases = QStringLiteral("computer_%1/aliases");
-    inline static const auto Name = QStringLiteral("computer_%1/name");
-    inline static const auto HalfDuplexCapsLock = QStringLiteral("computer_%1/halfDuplexCapsLock");
-    inline static const auto HalfDuplexNumLock = QStringLiteral("computer_%1/halfDuplexNumLock");
-    inline static const auto HalfDuplexScrollLock = QStringLiteral("computer_%1/halfDuplexScrollLock");
-    inline static const auto ModifierAlt = QStringLiteral("computer_%1/modifierAlt");
-    inline static const auto ModifierAltGr = QStringLiteral("computer_%1/modifierAltGr");
-    inline static const auto ModifierCtrl = QStringLiteral("computer_%1/modifierCtrl");
-    inline static const auto ModifierMeta = QStringLiteral("computer_%1/modifierMeta");
-    inline static const auto ModifierShift = QStringLiteral("computer_%1/modifierShift");
-    inline static const auto ModifierSuper = QStringLiteral("computer_%1/modifierSuper");
-    inline static const auto SwitchCornerSize = QStringLiteral("computer_%1/switchCornerSize");
-    inline static const auto SwitchCornerTopLeft = QStringLiteral("computer_%1/switchCornerTopLeft");
-    inline static const auto SwitchCornerTopRight = QStringLiteral("computer_%1/switchCornerTopRight");
-    inline static const auto SwitchCornerBottomLeft = QStringLiteral("computer_%1/switchCornerBottomLeft");
-    inline static const auto SwitchCornerBottomRight = QStringLiteral("computer_%1/switchCornerBottomRight");
+    static constexpr std::string_view Aliases = "aliases";
+    static constexpr std::string_view Name = "name";
+    static constexpr std::string_view HalfDuplexCapsLock = "halfDuplexCapsLock";
+    static constexpr std::string_view HalfDuplexNumLock = "halfDuplexNumLock";
+    static constexpr std::string_view HalfDuplexScrollLock = "halfDuplexScrollLock";
+    static constexpr std::string_view ModifierAlt = "modifierAlt";
+    static constexpr std::string_view ModifierAltGr = "modifierAltGr";
+    static constexpr std::string_view ModifierCtrl = "modifierCtrl";
+    static constexpr std::string_view ModifierMeta = "modifierMeta";
+    static constexpr std::string_view ModifierShift = "modifierShift";
+    static constexpr std::string_view ModifierSuper = "modifierSuper";
+    static constexpr std::string_view SwitchCornerSize = "switchCornerSize";
+    static constexpr std::string_view SwitchCornerTopLeft = "switchCornerTopLeft";
+    static constexpr std::string_view SwitchCornerTopRight = "switchCornerTopRight";
+    static constexpr std::string_view SwitchCornerBottomLeft = "switchCornerBottomLeft";
+    static constexpr std::string_view SwitchCornerBottomRight = "switchCornerBottomRight";
+
+    static std::string key(std::string_view computer, std::string_view setting);
   };
 
-  // Track Removed keys to make upgrading config easier
-  // REMOVE FOR 2.0
-  struct InternalConfig
+  //! What a setting is set to, as the kind of value that is asked for
+  class Value
   {
-    inline static const auto NumRows = QStringLiteral("internalConfig/numRows");
-    inline static const auto NumColumns = QStringLiteral("internalConfig/numColumns");
-    inline static const auto ClipboardSharing = QStringLiteral("internalConfig/clipboardSharing");
-    inline static const auto Heartbeat = QStringLiteral("internalConfig/heartbeat");
-    inline static const auto SwitchDelay = QStringLiteral("internalConfig/switchDelay");
-    inline static const auto HasHeartbeat = QStringLiteral("internalConfig/hasHeartbeat");
-    inline static const auto HasSwitchDelay = QStringLiteral("internalConfig/hasSwitchDelay");
-    inline static const auto HasSwitchDoubleTap = QStringLiteral("internalConfig/hasSwitchDoubleTap");
-    inline static const auto DefaultLockToScreenState = QStringLiteral("internalConfig/defaultLockToScreenState");
-    inline static const auto DisableLockToScreen = QStringLiteral("internalConfig/disableLockToScreen");
-    inline static const auto SwitchDoubleTapDelay = QStringLiteral("internalConfig/switchDoubleTap");
-    inline static const auto Win32KeepForeground = QStringLiteral("internalConfig/win32KeepForeground");
-    inline static const auto RelativeMouseMoves = QStringLiteral("internalConfig/relativeMouseMoves");
-    inline static const auto Protocol = QStringLiteral("internalConfig/protocol");
-    inline static const auto ClipboardSharingSize = QStringLiteral("internalConfig/clipboardSharingSize");
+  public:
+    //! Nothing
+    Value() = default;
+    Value(const std::string &text);
+    Value(const char *text);
+    Value(bool value);
+    Value(int value);
+    Value(double value);
+    Value(const std::vector<std::string> &texts);
+    //! @p text as it is in the file
+    static Value written(const std::string &text);
+
+    std::string toString() const;
+    //! False for nothing, "0" and "false"
+    bool toBool() const;
+    int toInt() const;
+    double toDouble() const;
+    std::vector<std::string> toStringList() const;
+
+    //! As it goes in the file
+    const std::optional<std::string> &written() const
+    {
+      return m_written;
+    }
+    bool operator==(const Value &) const = default;
+
+  private:
+    std::optional<std::string> m_written;
   };
 
-  // Enums types used in settings
-  // The use of enum classes is not use for these
-  // enum classes are more specific when used with QVariant
-  // This leads longer function calls in code
-  // and longer more cryptic output in the settings file
-  // The using of standard enum will just write ints
-  // and we can read / write them as if they were ints
-  enum CoreMode
-  {
-    None,
-    Client,
-    Server
-  };
-  Q_ENUM(CoreMode)
+  static void setSettingsFile(const std::string &settingsFile);
+  //! Takes what the other program set
+  static void reload();
 
-  static Settings *instance();
-  static void setSettingsFile(const QString &settingsFile = QString());
-  static void setValue(const QString &key = QString(), const QVariant &value = QVariant());
-  static QVariant value(const QString &key = QString());
-  static QVariant defaultValue(const QString &key);
-  static bool isServerConfigFileReadable();
-  static bool isWritable();
-  static QString settingsFile();
-  static QString settingsPath();
-  static QString serverConfigFile();
-  static QString tlsDir();
-  static QString tlsTrustedServersDb();
-  static QString tlsTrustedClientsDb();
-  static QString logLevelText();
-  static QSettingsProxy &proxy();
+  //! The default value if it is not set
+  static Value value(std::string_view key);
+  static Value defaultValue(std::string_view key);
+  //! Goes back to the default without a @p value
+  static void setValue(std::string_view key, const Value &value = {});
+  //! Everything under @p group becomes @p values, which have their keys without it
+  static void replaceGroup(std::string_view group, const std::map<std::string, Value> &values);
+  static void clear();
+
+  static const std::vector<std::string_view> &validKeys();
+  //! The names of those with settings of their own
+  static std::vector<std::string> knownComputers();
   static NetworkProtocol networkProtocol();
-  static void save(bool emitSaving = true);
-  static QStringList validKeys();
-  static QStringList validGroups();
-  static void removeUnknownComputers(const QStringList &knownComputers);
-  static QVariant computerDefaults(const QString &key);
-  static QStringList knownComputers();
 
-Q_SIGNALS:
-  void settingsChanged(const QString key);
-  void settingsWritableChanged(bool writable);
-  void serverSettingsChanged();
+  static std::string settingsFile();
+  static std::string settingsPath();
+  static std::string serverConfigFile();
+  static std::string tlsDir();
+  static std::string tlsTrustedServersDb();
+  static std::string tlsTrustedClientsDb();
 
 private:
-  explicit Settings(QObject *parent = nullptr);
-  Settings *operator=(Settings &other) = delete;
-  Settings(const Settings &other) = delete;
-  ~Settings() override = default;
-
-  /**
-   * @brief This method uses the Settings::m_upgradeMap, keys are upgraded if the oldkey is found and the newKey is not
-   * This method is run when settings is created before cleaning the settings and when you change settings files
-   * It does not remove any keys, only copies the old value to the new setings key
-   */
-  void upgradeSettings();
-  void cleanSettings();
-
-  /**
-   * @brief write an initial computer name
-   */
-  void setupComputerName();
-
-  /**
-   * @brief cleanComputerName ensure a valid computerName from the provided one
-   * @param name any string to be used as the computerName
-   * @return a valid computerName
-   */
-  static QString cleanComputerName(const QString &name);
-
-  /**
-   * @brief checkIfSettingsWritableChange
-   * Checks if the changed settings is now read only
-   */
-  void checkIfSettingsWritableChange();
-
-  QSettings *m_settings = nullptr;
-  bool m_settingsWritable;
-  QFileSystemWatcher *m_settingsWatcher = nullptr;
-  std::shared_ptr<QSettingsProxy> m_settingsProxy;
-
-  // clang-format off
-  inline static const QStringList m_validGroup = {
-      QStringLiteral("client")
-    , QStringLiteral("core")
-    , QStringLiteral("daemon") // no longer used: its old keys are cleaned up
-    , QStringLiteral("gui")
-    , QStringLiteral("log")
-    , QStringLiteral("security")
-    , QStringLiteral("server")
-    , QStringLiteral("internalConfig")
-  };
-
-  inline static const QStringList m_validKeys = {
-      Client::DynamicConnectionRetry
-    , Client::LanguageSync
-    , Client::RemoteHost
-    , Client::YScrollScale
-    , Client::XScrollScale
-    , Core::CoreMode
-    , Core::Interface
-    , Core::LastVersion
-    , Core::Port
-    , Core::PreventSleep
-    , Core::EnableEnterCommand
-    , Core::EnableExitCommand
-    , Core::ComputerEnterCommand
-    , Core::ComputerExitCommand
-    , Core::ComputerName
-    , Core::Language
-    , Log::File
-    , Log::Level
-    , Log::ToFile
-    , Log::GuiDebug
-    , Gui::AnimatedMenuBarIcon
-    , Gui::IgnoreMissingKeyboardLayouts
-    , Security::Certificate
-    , Security::CheckPeers
-    , Security::KeySize
-    , Security::TlsEnabled
-    , Server::ClipboardSize
-    , Server::DefaultLockToComputerState
-    , Server::DisableLockToComputer
-    , Server::EnableClipboard
-    , Server::EnableFileDragDrop
-    , Server::EnableHeartbeat
-    , Server::EnableSwitchDelay
-    , Server::EnableSwitchDoubleTap
-    , Server::ExternalConfig
-    , Server::ExternalConfigFile
-    , Server::GridHeight
-    , Server::GridWidth
-    , Server::Heartbeat
-    , Server::Protocol
-    , Server::RelativeMouseMoves
-    , Server::SwitchDelay
-    , Server::SwitchDoubleTap
-    , Server::TrackpadGestures
-    , Server::TouchIdInMenuBar
-  };
-
-  // When checking the default values this list contains the ones that default to false.
-  inline static const QStringList m_defaultFalseValues = {
-      Gui::AnimatedMenuBarIcon
-    , Gui::IgnoreMissingKeyboardLayouts
-    , Core::PreventSleep
-    , Core::EnableEnterCommand
-    , Core::EnableExitCommand
-    , Client::DynamicConnectionRetry
-    , Client::LanguageSync
-    , Log::ToFile
-    , Log::GuiDebug
-    , Server::DefaultLockToComputerState
-    , Server::DisableLockToComputer
-    , Server::EnableHeartbeat
-    , Server::EnableSwitchDelay
-    , Server::EnableSwitchDoubleTap
-    , Server::ExternalConfig
-    , Server::RelativeMouseMoves
-    , Server::TouchIdInMenuBar
-  };
-
-  // When checking the default values this list contains the ones that default to true.
-  inline static const QStringList m_defaultTrueValues = {
-      Security::TlsEnabled
-    , Security::CheckPeers
-    , Server::EnableClipboard
-    , Server::EnableFileDragDrop
-    , Server::TrackpadGestures
-  };
-
-  // Contains settings keys to be upgraded.
-  inline static const QMap<QString, QString> m_upgradedMap = {
-    /*             OLD KEY                        NEW KEY          */
-      {QStringLiteral("core/screenName"), Core::ComputerName}
-    , {InternalConfig::NumColumns, Server::GridWidth}
-    , {InternalConfig::NumRows, Server::GridHeight}
-    , {InternalConfig::Heartbeat, Server::Heartbeat}
-    , {InternalConfig::SwitchDelay, Server::SwitchDelay}
-    , {InternalConfig::HasHeartbeat, Server::EnableHeartbeat}
-    , {InternalConfig::HasSwitchDelay, Server::EnableSwitchDelay}
-    , {InternalConfig::HasSwitchDoubleTap, Server::EnableSwitchDoubleTap}
-    , {InternalConfig::ClipboardSharing, Server::EnableClipboard}
-    , {InternalConfig::DisableLockToScreen, Server::DisableLockToComputer}
-    , {InternalConfig::DefaultLockToScreenState, Server::DefaultLockToComputerState}
-    , {InternalConfig::SwitchDoubleTapDelay, Server::SwitchDoubleTap}
-    , {InternalConfig::RelativeMouseMoves, Server::RelativeMouseMoves}
-    , {InternalConfig::Protocol, Server::Protocol}
-    , {InternalConfig::ClipboardSharingSize, Server::ClipboardSize}
-  };
-
-// Contains settings removed from server-configuration file
-  inline static const QStringList m_oldServerConfigKeys = {
-      InternalConfig::DefaultLockToScreenState
-    , InternalConfig::DisableLockToScreen
-    , InternalConfig::ClipboardSharing
-    , InternalConfig::ClipboardSharingSize
-    , InternalConfig::HasHeartbeat
-    , InternalConfig::HasSwitchDelay
-    , InternalConfig::HasSwitchDoubleTap
-    , InternalConfig::Heartbeat
-    , InternalConfig::NumColumns
-    , InternalConfig::NumRows
-    , InternalConfig::RelativeMouseMoves
-    , InternalConfig::SwitchDelay
-    , InternalConfig::SwitchDoubleTapDelay
-    , InternalConfig::Win32KeepForeground
-    , InternalConfig::Protocol
-    , QStringLiteral("internalConfig/switchCorner")
-  };
-  // clang-format on
+  class Store;
+  static Store &store();
 };

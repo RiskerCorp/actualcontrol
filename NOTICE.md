@@ -97,13 +97,15 @@ December 2026, A. Ichou:
   computer that does not answer holds up the mouse for two seconds at most.
 - **Inverted scrolling removed**: scrolling follows the direction of the Mac
   with the mouse. The scroll scale settings stay.
+- **Without Qt**: the app is in Swift and its engine in C++, with only macOS and
+  OpenSSL under it. The translations of the old windows are gone.
 - **New logo**: a mouse pointer that leaves a screen, made from the Nucleo icon
   "square-pointer". It replaces Orbit's rings in the app icon and the menu bar,
   where the pointer moves instead of the rings turning. The panel shows it once,
   at the top.
 
 Third-party libraries and artwork retain their respective licenses and
-ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/macos-arm64/`.
+ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/`.
 The macOS app includes these documents in `Contents/Resources/Legal/`.
 
 The Buy Me a Coffee button in About uses the service's official yellow

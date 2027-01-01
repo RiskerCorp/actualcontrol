@@ -5,7 +5,9 @@
  * Actual Control file added: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
-#include "ProtocolUtilTests.h"
+#include "../Test.h"
+#include "arch/Arch.h"
+#include "base/Log.h"
 
 #include "deskflow/DeskflowException.h"
 #include "deskflow/ProtocolTypes.h"
@@ -15,6 +17,13 @@
 #include <algorithm>
 #include <cstring>
 #include <string>
+
+namespace {
+
+Arch s_arch;
+Log s_log;
+
+} // namespace
 
 namespace {
 
@@ -77,37 +86,38 @@ std::string stringLength(uint32_t length)
 
 } // namespace
 
-void ProtocolUtilTests::initTestCase()
+SETUP()
 {
-  m_arch.init();
+  s_arch.init();
 }
 
-void ProtocolUtilTests::readf_stringAtLimit_isRead()
+TEST(readf_stringAtLimit_isRead)
 {
   const std::string text(PROTOCOL_MAX_STRING_LENGTH, 'x');
   StringStream stream(stringLength(PROTOCOL_MAX_STRING_LENGTH) + text);
 
   std::string result;
-  QVERIFY(ProtocolUtil::readf(&stream, "%s", &result));
-  QVERIFY(result == text);
+  CHECK(ProtocolUtil::readf(&stream, "%s", &result));
+  CHECK(result == text);
 }
 
-void ProtocolUtilTests::readf_stringBeyondLimit_isRefused_data()
+TEST(readf_stringBeyondLimit_isRefused)
 {
-  QTest::addColumn<uint32_t>("length");
-  QTest::newRow("one byte over") << PROTOCOL_MAX_STRING_LENGTH + 1;
-  QTest::newRow("largest") << UINT32_MAX;
+  struct Case
+  {
+    const char *name;
+    uint32_t length;
+  };
+  const Case cases[] = {
+      {"one byte over", PROTOCOL_MAX_STRING_LENGTH + 1},
+      {"largest", UINT32_MAX},
+  };
+  for (const auto &[caseName, length] : cases) {
+    const test::Case named(caseName);
+    // refused on its length alone, before room is made for the text
+    StringStream stream(stringLength(length) + "text");
+    std::string result;
+    CHECK_THROWS(BadClientException, ProtocolUtil::readf(&stream, "%s", &result));
+    CHECK_EQUAL(stream.getSize(), 4u);
+  }
 }
-
-void ProtocolUtilTests::readf_stringBeyondLimit_isRefused()
-{
-  QFETCH(uint32_t, length);
-
-  // refused on its length alone, before room is made for the text
-  StringStream stream(stringLength(length) + "text");
-  std::string result;
-  QVERIFY_THROWS_EXCEPTION(BadClientException, ProtocolUtil::readf(&stream, "%s", &result));
-  QCOMPARE(stream.getSize(), 4u);
-}
-
-QTEST_MAIN(ProtocolUtilTests)

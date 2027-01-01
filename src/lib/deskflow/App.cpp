@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2026 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/App.h"
@@ -28,7 +28,7 @@ App *App::s_instance = nullptr;
 // App
 //
 
-App::App(IEventQueue *events, const QString &processName)
+App::App(IEventQueue *events, const std::string &processName)
     : m_bye(&exit),
       m_events(events),
       m_appUtil(events),
@@ -43,67 +43,53 @@ App::~App()
   s_instance = nullptr;
 }
 
-void App::run(QThread &coreThread)
+void App::run()
 {
   LOG_INFO("starting core");
 
-  // Important: Move the app to the core thread before creating any more Qt objects
-  // owned by the app, as they will be created on that thread.
-  moveToThread(&coreThread);
-
-  connect(&coreThread, &QThread::started, this, [this, &coreThread]() {
-    LOG_DEBUG("core thread started");
-
-    // no icon in the Dock
-    ProcessSerialNumber psn = {0, kCurrentProcess};
+  // no icon in the Dock
+  ProcessSerialNumber psn = {0, kCurrentProcess};
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-    GetCurrentProcess(&psn);
+  GetCurrentProcess(&psn);
 #pragma GCC diagnostic pop
 
-    TransformProcessType(&psn, kProcessTransformToBackgroundApplication);
+  TransformProcessType(&psn, kProcessTransformToBackgroundApplication);
 
-    // install application in to arch
-    appUtil().adoptApp(this);
+  // install application in to arch
+  appUtil().adoptApp(this);
 
-    // HACK: fail by default (saves us setting result in each catch)
-    int result = s_exitFailed;
+  // HACK: fail by default (saves us setting result in each catch)
+  int result = s_exitFailed;
 
-    try {
-      result = appUtil().run();
-    } catch (ExitAppException &e) {
-      // instead of showing a nasty error, just exit with the error code.
-      // not sure if i like this behaviour, but it's probably better than
-      // using the exit(int) function!
-      result = e.getCode();
-    } catch (DisplayInvalidException &die) {
-      LOG_CRIT("a display invalid exception error occurred: %s\n", die.what());
-      // display invalid exceptions can occur when going to sleep. When this
-      // process exits, the UI will restart us instantly. We don't really want
-      // that behevior, so we quies for a bit
-      Arch::sleep(10);
-    } catch (std::runtime_error &re) {
-      LOG_CRIT("a runtime error occurred: %s\n", re.what());
-    } catch (std::exception &e) {
-      LOG_CRIT("an error occurred: %s\n", e.what());
-    } catch (...) {
-      LOG_CRIT("an unknown error occurred\n");
-    }
+  try {
+    result = appUtil().run();
+  } catch (ExitAppException &e) {
+    // instead of showing a nasty error, just exit with the error code.
+    // not sure if i like this behaviour, but it's probably better than
+    // using the exit(int) function!
+    result = e.getCode();
+  } catch (DisplayInvalidException &die) {
+    LOG_CRIT("a display invalid exception error occurred: %s\n", die.what());
+    // display invalid exceptions can occur when going to sleep. When this
+    // process exits, the UI will restart us instantly. We don't really want
+    // that behevior, so we quies for a bit
+    Arch::sleep(10);
+  } catch (std::runtime_error &re) {
+    LOG_CRIT("a runtime error occurred: %s\n", re.what());
+  } catch (std::exception &e) {
+    LOG_CRIT("an error occurred: %s\n", e.what());
+  } catch (...) {
+    LOG_CRIT("an unknown error occurred\n");
+  }
 
-    if (result == s_exitSuccess) {
-      LOG_INFO("core stopped successfully");
-    } else {
-      updateExitCode(result);
-      LOG_ERR("core stopped with error code: %d", result);
-    }
-
-    coreThread.quit();
-    LOG_DEBUG("core thread finished");
-  });
-
-  LOG_DEBUG("starting core thread");
-  coreThread.start();
+  if (result == s_exitSuccess) {
+    LOG_INFO("core stopped successfully");
+  } else {
+    updateExitCode(result);
+    LOG_ERR("core stopped with error code: %d", result);
+  }
 }
 
 void App::setupFileLogging()
@@ -112,7 +98,7 @@ void App::setupFileLogging()
     const auto file = Settings::value(Settings::Log::File).toString();
     m_fileLog = new FileLogOutputter(file); // NOSONAR - Adopted by `Log`
     CLOG->insert(m_fileLog);
-    LOG_VERBOSE("logging to file (%s) enabled", qPrintable(file));
+    LOG_VERBOSE("logging to file (%s) enabled", file.c_str());
   }
 }
 
@@ -121,7 +107,7 @@ void App::loggingFilterWarning() const
   if ((CLOG->getFilter() > CLOG->getConsoleMaxLevel()) && (Settings::value(Settings::Log::ToFile).toBool())) {
     LOG_WARN(
         "log messages above %s are NOT sent to console (use file logging)",
-        qPrintable(LogLevel::toOption(CLOG->getConsoleMaxLevel()))
+        LogLevel::toOption(CLOG->getConsoleMaxLevel()).c_str()
     );
   }
 }
@@ -131,11 +117,8 @@ void App::initApp()
   parseArgs();
 
   // set log filter
-  if (const auto logLevel = Settings::logLevelText(); !CLOG->setFilter(logLevel)) {
-    LOG_CRIT(
-        "%s: unrecognized log level `%s'" BYE, qPrintable(processName()), qPrintable(logLevel),
-        qPrintable(processName())
-    );
+  if (const auto logLevel = Settings::value(Settings::Log::Level).toString(); !CLOG->setFilter(logLevel)) {
+    LOG_CRIT("%s: unrecognized log level `%s'" BYE, processName().c_str(), logLevel.c_str(), processName().c_str());
     m_bye(s_exitArgs);
   }
   loggingFilterWarning();

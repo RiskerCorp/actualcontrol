@@ -2,73 +2,37 @@
 # SPDX-FileCopyrightText: (C) 2024 Symless Ltd
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
-set(target gui)
-
-set(CMAKE_INCLUDE_CURRENT_DIR ON)
-
-set (platform_sources
-  Alert.h
-  Alert.mm
-  OSXHelpers.h
-  OSXHelpers.mm
-  ActualControlPanel.h
-  ActualControlPanel.mm
-  OSXScreenUnlockPassword.h
-  OSXScreenUnlockPassword.mm
+# What the app shares with the core, for Swift (module ActualControlBridge)
+add_library(actualcontrol_bridge STATIC
+  bridge/ActualControlBridge.h
+  bridge/ActualControlBridge.mm
 )
-add_subdirectory(panel)
+target_include_directories(actualcontrol_bridge PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/bridge")
+target_link_libraries(actualcontrol_bridge PRIVATE base common net "-framework Foundation")
 
-add_library(${target} STATIC
-  ${platform_sources}
-  controller/AppController.cpp
-  controller/AppController.h
-  controller/AppControllerCore.cpp
-  controller/AppControllerModes.cpp
-  controller/AppControllerPanel.cpp
-  controller/AppControllerSecurity.cpp
-  Diagnostic.cpp
-  Diagnostic.h
-  ActualControlDiscovery.cpp
-  ActualControlDiscovery.h
-  ActualControlRemoteControl.cpp
-  ActualControlRemoteControl.h
-  Messages.cpp
-  Messages.h
-  TlsUtility.cpp
-  TlsUtility.h
-  config/ComputerConfig.h
-  config/Computer.cpp
-  config/Computer.h
-  config/ComputerList.cpp
-  config/ComputerList.h
-  config/ServerConfig.cpp
-  config/ServerConfig.h
-  core/ConnectionStatus.cpp
-  core/ConnectionStatus.h
-  core/CoreProcess.cpp
-  core/CoreProcess.h
-  core/CoreProcessControl.cpp
-  ipc/IpcClient.cpp
-  ipc/IpcClient.h
-  ipc/CoreIpcClient.cpp
-  ipc/CoreIpcClient.h
+# The app itself, in Swift
+file(GLOB_RECURSE app_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/*.swift")
+add_library(gui STATIC ${app_sources})
+set_target_properties(gui PROPERTIES
+  Swift_MODULE_NAME ActualControlApp
+  Swift_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/modules"
 )
+target_compile_options(gui PRIVATE "$<$<COMPILE_LANGUAGE:Swift>:SHELL:-swift-version 6>")
+if(BUILD_TESTS)
+  # the tests see everything in the module
+  target_compile_options(gui PRIVATE "$<$<COMPILE_LANGUAGE:Swift>:-enable-testing>")
+endif()
+target_include_directories(gui INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/modules")
+target_link_libraries(gui PUBLIC actualcontrol_bridge)
 
-target_link_libraries(${target}
-  PUBLIC
-    common
-    platform
-    net
-    Qt6::Gui
-    Qt6::Network
+# Programs with it are linked with clang, as they hold C++ too: tell the linker
+# where the Swift runtime is (it ships with macOS; the objects ask for it)
+execute_process(COMMAND xcrun --show-sdk-path OUTPUT_VARIABLE sdk_path OUTPUT_STRIP_TRAILING_WHITESPACE)
+execute_process(COMMAND xcrun --find swiftc OUTPUT_VARIABLE swiftc_path OUTPUT_STRIP_TRAILING_WHITESPACE)
+get_filename_component(swift_toolchain "${swiftc_path}" DIRECTORY)
+target_link_directories(gui INTERFACE
+  "${sdk_path}/usr/lib/swift"
+  "${swift_toolchain}/../lib/swift/macosx"
 )
-
-target_link_libraries(${target} PRIVATE actualcontrol_panel)
-add_dependencies(${target} actualcontrol_panel_header)
-set_source_files_properties(ActualControlPanel.mm Alert.mm OSXScreenUnlockPassword.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-find_library(OPEN_DIRECTORY_LIBRARY OpenDirectory)
-find_library(SECURITY_LIBRARY Security)
-find_library(SYSTEM_CONFIGURATION_LIBRARY SystemConfiguration)
-target_link_libraries(${target} PRIVATE ${OPEN_DIRECTORY_LIBRARY} ${SECURITY_LIBRARY} ${SYSTEM_CONFIGURATION_LIBRARY})

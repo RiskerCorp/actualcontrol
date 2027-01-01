@@ -4,15 +4,15 @@
  * SPDX-FileCopyrightText: (C) 2010 - 2018, 2024 - 2025 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 - 2007 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
 
-#include <QObject>
+#include <cstdint>
 
 namespace deskflow::client {
-Q_NAMESPACE
+
 enum class ErrorType : uint8_t
 {
   NoError,
@@ -20,21 +20,10 @@ enum class ErrorType : uint8_t
   HostnameError,
   GenericError
 };
-Q_ENUM_NS(ErrorType)
+
 } // namespace deskflow::client
 
 namespace deskflow::core {
-Q_NAMESPACE
-
-enum class ProcessState
-{
-  Starting,
-  Started,
-  Stopping,
-  Stopped,
-  RetryPending
-};
-Q_ENUM_NS(ProcessState)
 
 enum class ConnectionState
 {
@@ -43,6 +32,5 @@ enum class ConnectionState
   Connected,
   Listening
 };
-Q_ENUM_NS(ConnectionState)
 
 } // namespace deskflow::core

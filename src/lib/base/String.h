@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -60,5 +61,8 @@ public:
   //! Returns true iff \c a is lexicographically less than \c b
   static bool cmpLess(const std::string::value_type &a, const std::string::value_type &b);
 };
+
+//! Without the white space around it
+std::string trimmed(const std::string &text);
 
 } // namespace deskflow::string

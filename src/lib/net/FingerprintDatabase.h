@@ -3,32 +3,31 @@
  * SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
  * SPDX-FileCopyrightText: (C) 2021 Barrier Contributors
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
 
 #include "Fingerprint.h"
 
-#include <QList>
+#include <string>
+#include <vector>
 
+//! The computers the user trusts, in a file with a line for each
 class FingerprintDatabase
 {
 public:
-  void read(const QString &path);
-  bool write(const QString &path);
+  void read(const std::string &path);
+  bool write(const std::string &path) const;
 
-  void readStream(QTextStream &in);
-  bool writeStream(QTextStream &out);
-
-  void clear();
   void addTrusted(const Fingerprint &fingerprint);
   bool isTrusted(const Fingerprint &fingerprint) const;
 
-  const QList<Fingerprint> &fingerprints() const
+  const std::vector<Fingerprint> &fingerprints() const
   {
     return m_fingerprints;
   }
 
 private:
-  QList<Fingerprint> m_fingerprints;
+  std::vector<Fingerprint> m_fingerprints;
 };

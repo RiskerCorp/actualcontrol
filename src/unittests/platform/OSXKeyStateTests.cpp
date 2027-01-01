@@ -4,14 +4,22 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2011 Nick Bolton
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "OSXKeyStateTests.h"
+#include "../Test.h"
+#include "arch/Arch.h"
+#include "base/Log.h"
+#include "platform/keyboard/OSXKeyState.h"
 
 #include "base/EventQueue.h"
 
-#include <QStringList>
+namespace {
+
+Arch s_arch;
+Log s_log;
+
+} // namespace
 
 namespace {
 
@@ -22,11 +30,9 @@ public:
   using OSXKeyState::OSXKeyState;
 
   //! The presses (+) and releases (-) since the last call, as "+57 +1"
-  QString takeKeys()
+  std::string takeKeys()
   {
-    QStringList keys;
-    keys.swap(m_keys);
-    return keys.join(' ');
+    return std::exchange(m_keys, {});
   }
 
 protected:
@@ -34,23 +40,23 @@ protected:
   {
     if (keystroke.m_type == Keystroke::KeyType::Button) {
       const auto &button = keystroke.m_data.m_button;
-      m_keys.append((button.m_press ? "+" : "-") + QString::number(button.m_button));
+      m_keys += (m_keys.empty() ? "" : " ") + std::string(button.m_press ? "+" : "-") + std::to_string(button.m_button);
     }
   }
 
 private:
-  QStringList m_keys;
+  std::string m_keys;
 };
 
 } // namespace
 
-void OSXKeyStateTests::initTestCase()
+SETUP()
 {
-  m_arch.init();
-  m_log.setFilter(LogLevel::Level::Verbose);
+  s_arch.init();
+  s_log.setFilter(LogLevel::Level::Verbose);
 }
 
-void OSXKeyStateTests::mapModifiersFromOSX_OSXMask()
+TEST(mapModifiersFromOSX_OSXMask)
 {
   deskflow::KeyMap keyMap;
   EventQueue eventQueue;
@@ -60,63 +66,62 @@ void OSXKeyStateTests::mapModifiersFromOSX_OSXMask()
 
   uint32_t shiftMask = 0 | kCGEventFlagMaskShift;
   outMask = keyState.mapModifiersFromOSX(shiftMask);
-  QCOMPARE(outMask, KeyModifierShift);
+  CHECK_EQUAL(outMask, KeyModifierShift);
 
   uint32_t ctrlMask = 0 | kCGEventFlagMaskControl;
   outMask = keyState.mapModifiersFromOSX(ctrlMask);
-  QCOMPARE(outMask, KeyModifierControl);
+  CHECK_EQUAL(outMask, KeyModifierControl);
 
   uint32_t altMask = 0 | kCGEventFlagMaskAlternate;
   outMask = keyState.mapModifiersFromOSX(altMask);
-  QCOMPARE(outMask, KeyModifierAlt);
+  CHECK_EQUAL(outMask, KeyModifierAlt);
 
   uint32_t cmdMask = 0 | kCGEventFlagMaskCommand;
   outMask = keyState.mapModifiersFromOSX(cmdMask);
-  QCOMPARE(outMask, KeyModifierSuper);
+  CHECK_EQUAL(outMask, KeyModifierSuper);
 
   uint32_t capsMask = 0 | kCGEventFlagMaskAlphaShift;
   outMask = keyState.mapModifiersFromOSX(capsMask);
-  QCOMPARE(outMask, KeyModifierCapsLock);
+  CHECK_EQUAL(outMask, KeyModifierCapsLock);
 
   uint32_t numMask = 0 | kCGEventFlagMaskNumericPad;
   outMask = keyState.mapModifiersFromOSX(numMask);
-  QCOMPARE(outMask, KeyModifierNumLock);
+  CHECK_EQUAL(outMask, KeyModifierNumLock);
 }
 
-void OSXKeyStateTests::fakeKey_pressesAndReleasesButtons_data()
+TEST(fakeKey_pressesAndReleasesButtons)
 {
-  QTest::addColumn<int>("key");
-  QTest::addColumn<int>("modifiers");
-  QTest::addColumn<QString>("down");
-  QTest::addColumn<QString>("up");
-
-  QTest::newRow("left shift") << int(kKeyShift_L) << 0 << "+57" << "-57";
-  QTest::newRow("right shift") << int(kKeyShift_R) << 0 << "+61" << "-61";
-  QTest::newRow("a") << int('a') << 0 << "+1" << "-1";
   // no shift is down here: it is pressed for this key only
-  QTest::newRow("A") << int('A') << int(KeyModifierShift) << "+57 +1 -57" << "-1";
+  struct Case
+  {
+    const char *name;
+    int key;
+    int modifiers;
+    const char *down;
+    const char *up;
+  };
+  const Case cases[] = {
+      {"left shift", int(kKeyShift_L), 0, "+57", "-57"},
+      {"right shift", int(kKeyShift_R), 0, "+61", "-61"},
+      {"a", int('a'), 0, "+1", "-1"},
+      {"A", int('A'), int(KeyModifierShift), "+57 +1 -57", "-1"},
+  };
+  for (const auto &[caseName, key, modifiers, down, up] : cases) {
+    const test::Case named(caseName);
+    deskflow::KeyMap keyMap;
+    EventQueue eventQueue;
+    RecordingKeyState keyState(&eventQueue, keyMap, {"en"}, true);
+    keyState.updateKeyMap();
+
+    keyState.fakeKeyDown(key, modifiers, 1, "en");
+    CHECK_EQUAL(keyState.takeKeys(), down);
+
+    keyState.fakeKeyUp(1);
+    CHECK_EQUAL(keyState.takeKeys(), up);
+  }
 }
 
-void OSXKeyStateTests::fakeKey_pressesAndReleasesButtons()
-{
-  QFETCH(int, key);
-  QFETCH(int, modifiers);
-  QFETCH(QString, down);
-  QFETCH(QString, up);
-
-  deskflow::KeyMap keyMap;
-  EventQueue eventQueue;
-  RecordingKeyState keyState(&eventQueue, keyMap, {"en"}, true);
-  keyState.updateKeyMap();
-
-  keyState.fakeKeyDown(key, modifiers, 1, "en");
-  QCOMPARE(keyState.takeKeys(), down);
-
-  keyState.fakeKeyUp(1);
-  QCOMPARE(keyState.takeKeys(), up);
-}
-
-void OSXKeyStateTests::fakeKey_shiftHeld_isNotPressedAgain()
+TEST(fakeKey_shiftHeld_isNotPressedAgain)
 {
   deskflow::KeyMap keyMap;
   EventQueue eventQueue;
@@ -128,7 +133,5 @@ void OSXKeyStateTests::fakeKey_shiftHeld_isNotPressedAgain()
   keyState.fakeKeyUp(2);
   keyState.fakeKeyUp(1);
 
-  QCOMPARE(keyState.takeKeys(), "+57 +1 -1 -57");
+  CHECK_EQUAL(keyState.takeKeys(), "+57 +1 -1 -57");
 }
-
-QTEST_MAIN(OSXKeyStateTests)

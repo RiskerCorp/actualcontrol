@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "base/String.h"
@@ -162,6 +163,13 @@ bool CaselessCmp::cmpLess(const std::string::value_type &a, const std::string::v
 {
   // should use std::tolower but not in all versions of libstdc++ have it
   return tolower(a) < tolower(b);
+}
+
+std::string trimmed(const std::string &text)
+{
+  constexpr auto kSpaces = " \t\n\v\f\r";
+  const auto first = text.find_first_not_of(kSpaces);
+  return first == std::string::npos ? "" : text.substr(first, text.find_last_not_of(kSpaces) - first + 1);
 }
 
 } // namespace deskflow::string

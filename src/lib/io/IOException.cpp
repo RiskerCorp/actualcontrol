@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "io/IOException.h"
@@ -13,7 +13,7 @@
 // IOClosedException
 //
 
-QString IOClosedException::getWhat() const throw()
+std::string IOClosedException::getWhat() const throw()
 {
   return format("IOClosedException", "already closed");
 }
@@ -22,7 +22,7 @@ QString IOClosedException::getWhat() const throw()
 // IOEndOfStreamException
 //
 
-QString IOEndOfStreamException::getWhat() const throw()
+std::string IOEndOfStreamException::getWhat() const throw()
 {
   return format("IOEndOfStreamException", "reached end of stream");
 }

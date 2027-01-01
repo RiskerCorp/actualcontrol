@@ -1,0 +1,4 @@
+module ActualControlBridge {
+  header "ActualControlBridge.h"
+  export *
+}

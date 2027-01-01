@@ -3,11 +3,19 @@
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "OSXTrackpadGestureTests.h"
+#include "../Test.h"
+#include "base/Log.h"
 
 #include "platform/OSXTrackpadGesture.h"
+
+namespace {
+
+Log s_log;
+
+} // namespace
 
 using namespace deskflow::osx::gesture;
 
@@ -24,8 +32,9 @@ CGEventRef scroll(bool continuous, int64_t phase, int64_t momentum)
 
 CGEventRef parse(const std::string &bytes)
 {
-  CFDataRef data =
-      CFDataCreate(kCFAllocatorDefault, reinterpret_cast<const UInt8 *>(bytes.data()), static_cast<CFIndex>(bytes.size()));
+  CFDataRef data = CFDataCreate(
+      kCFAllocatorDefault, reinterpret_cast<const UInt8 *>(bytes.data()), static_cast<CFIndex>(bytes.size())
+  );
   CGEventRef event = CGEventCreateFromData(kCFAllocatorDefault, data);
   CFRelease(data);
   return event;
@@ -33,50 +42,49 @@ CGEventRef parse(const std::string &bytes)
 
 } // namespace
 
-void OSXTrackpadGestureTests::trackpadScrollsAreForwarded_data()
+TEST(trackpadScrollsAreForwarded)
 {
-  QTest::addColumn<bool>("continuous");
-  QTest::addColumn<int>("phase");
-  QTest::addColumn<int>("momentum");
-  QTest::addColumn<bool>("forwarded");
-
-  QTest::newRow("trackpad scroll began") << true << int(kCGScrollPhaseBegan) << 0 << true;
-  QTest::newRow("trackpad may begin") << true << int(kCGScrollPhaseMayBegin) << 0 << true;
-  QTest::newRow("momentum") << true << 0 << int(kCGMomentumScrollPhaseContinue) << true;
-  QTest::newRow("smooth mouse wheel, no phases") << true << 0 << 0 << false;
-  QTest::newRow("mouse wheel notch") << false << 0 << 0 << false;
+  struct Case
+  {
+    const char *name;
+    bool continuous;
+    int phase;
+    int momentum;
+    bool forwarded;
+  };
+  const Case cases[] = {
+      {"trackpad scroll began", true, int(kCGScrollPhaseBegan), 0, true},
+      {"trackpad may begin", true, int(kCGScrollPhaseMayBegin), 0, true},
+      {"momentum", true, 0, int(kCGMomentumScrollPhaseContinue), true},
+      {"smooth mouse wheel, no phases", true, 0, 0, false},
+      {"mouse wheel notch", false, 0, 0, false},
+  };
+  for (const auto &[caseName, continuous, phase, momentum, forwarded] : cases) {
+    const test::Case named(caseName);
+    CGEventRef event = scroll(continuous, phase, momentum);
+    CHECK_EQUAL(takeScroll(event).has_value(), forwarded);
+    CFRelease(event);
+  }
 }
 
-void OSXTrackpadGestureTests::trackpadScrollsAreForwarded()
-{
-  QFETCH(bool, continuous);
-  QFETCH(int, phase);
-  QFETCH(int, momentum);
-  QFETCH(bool, forwarded);
-
-  CGEventRef event = scroll(continuous, phase, momentum);
-  QCOMPARE(takeScroll(event).has_value(), forwarded);
-  CFRelease(event);
-}
-
-void OSXTrackpadGestureTests::forwardedScrollKeepsItsPhases()
+TEST(forwardedScrollKeepsItsPhases)
 {
   CGEventRef event = scroll(true, kCGScrollPhaseChanged, 0);
   const auto bytes = takeScroll(event);
   CFRelease(event);
-  QVERIFY(bytes.has_value());
+  CHECK(bytes.has_value());
 
   CGEventRef received = parse(*bytes);
-  QVERIFY(received != nullptr);
-  QCOMPARE(CGEventGetType(received), kCGEventScrollWheel);
-  QCOMPARE(CGEventGetIntegerValueField(received, kCGScrollWheelEventScrollPhase), int64_t(kCGScrollPhaseChanged));
-  QCOMPARE(CGEventGetIntegerValueField(received, kCGScrollWheelEventIsContinuous), int64_t(1));
-  QCOMPARE(CGEventGetIntegerValueField(received, kCGScrollWheelEventPointDeltaAxis1), int64_t(-12));
-  QCOMPARE(CGEventGetIntegerValueField(received, kCGScrollWheelEventPointDeltaAxis2), int64_t(30));
+  CHECK(received != nullptr);
+  CHECK_EQUAL(CGEventGetType(received), kCGEventScrollWheel);
+  CHECK_EQUAL(CGEventGetIntegerValueField(received, kCGScrollWheelEventScrollPhase), int64_t(kCGScrollPhaseChanged));
+  CHECK_EQUAL(CGEventGetIntegerValueField(received, kCGScrollWheelEventIsContinuous), int64_t(1));
+  CHECK_EQUAL(CGEventGetIntegerValueField(received, kCGScrollWheelEventPointDeltaAxis1), int64_t(-12));
+  CHECK_EQUAL(CGEventGetIntegerValueField(received, kCGScrollWheelEventPointDeltaAxis2), int64_t(30));
   CFRelease(received);
 }
 
-void OSXTrackpadGestureTests::scaleScrollScalesEachAxis()
+TEST(scaleScrollScalesEachAxis)
 {
   CGEventRef event = scroll(true, kCGScrollPhaseChanged, 0);
   const auto y = CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1);
@@ -85,62 +93,60 @@ void OSXTrackpadGestureTests::scaleScrollScalesEachAxis()
   const auto lineY = CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis1);
 
   scaleScroll(event, 1, 1);
-  QCOMPARE(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1), y);
+  CHECK_EQUAL(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1), y);
 
   // doubled horizontal, tripled vertical
   scaleScroll(event, 2, 3);
-  QCOMPARE(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1), 3 * y);
-  QCOMPARE(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis2), 2 * x);
-  QCOMPARE(CGEventGetDoubleValueField(event, kCGScrollWheelEventFixedPtDeltaAxis1), 3 * fixedY);
-  QCOMPARE(CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis1), 3 * lineY);
+  CHECK_EQUAL(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis1), 3 * y);
+  CHECK_EQUAL(CGEventGetIntegerValueField(event, kCGScrollWheelEventPointDeltaAxis2), 2 * x);
+  CHECK_EQUAL(CGEventGetDoubleValueField(event, kCGScrollWheelEventFixedPtDeltaAxis1), 3 * fixedY);
+  CHECK_EQUAL(CGEventGetIntegerValueField(event, kCGScrollWheelEventDeltaAxis1), 3 * lineY);
   // the phase is what makes it a trackpad scroll; it stays
-  QCOMPARE(CGEventGetIntegerValueField(event, kCGScrollWheelEventScrollPhase), int64_t(kCGScrollPhaseChanged));
+  CHECK_EQUAL(CGEventGetIntegerValueField(event, kCGScrollWheelEventScrollPhase), int64_t(kCGScrollPhaseChanged));
   CFRelease(event);
 }
 
-void OSXTrackpadGestureTests::gesturesAreSelected_data()
+TEST(gesturesAreSelected)
 {
-  QTest::addColumn<int>("eventType");
-  QTest::addColumn<int>("hidType");
-  QTest::addColumn<bool>("forwarded");
+  struct Case
+  {
+    const char *name;
+    int eventType;
+    int hidType;
+    bool forwarded;
+  };
+  const Case cases[] = {
+      {"touch frame", kEventTypeGesture, 0, false},
+      {"rotation", kEventTypeGesture, 5, true},
+      {"pinch", kEventTypeGesture, 8, true},
+      {"smart zoom (two-finger double-tap)", kEventTypeGesture, 22, true},
+      {"force touch pressure", kEventTypeGesture, 32, false},
+      {"notification center edge swipe", kEventTypeFluidTouchGesture, 27, true},
+      {"other fluid event", kEventTypeFluidTouchGesture, 0, false},
+  };
+  for (const auto &[caseName, eventType, hidType, forwarded] : cases) {
+    const test::Case named(caseName);
+    // a gesture event as the trackpad driver makes it: a gesture event type
+    // with the IOHID event type of the gesture in field 110
+    CGEventRef event = CGEventCreate(nullptr);
+    CGEventSetType(event, static_cast<CGEventType>(eventType));
+    CGEventSetIntegerValueField(event, static_cast<CGEventField>(110), hidType);
+    CHECK_EQUAL(int(CGEventGetType(event)), eventType);
+    CHECK(isGestureEventType(CGEventGetType(event)));
 
-  QTest::newRow("touch frame") << kEventTypeGesture << 0 << false;
-  QTest::newRow("rotation") << kEventTypeGesture << 5 << true;
-  QTest::newRow("pinch") << kEventTypeGesture << 8 << true;
-  QTest::newRow("smart zoom (two-finger double-tap)") << kEventTypeGesture << 22 << true;
-  QTest::newRow("force touch pressure") << kEventTypeGesture << 32 << false;
-  QTest::newRow("notification center edge swipe") << kEventTypeFluidTouchGesture << 27 << true;
-  QTest::newRow("other fluid event") << kEventTypeFluidTouchGesture << 0 << false;
-}
+    Forwarder forwarder;
+    const auto taken = forwarder.take(CGEventGetType(event), event);
+    CFRelease(event);
+    CHECK_EQUAL(taken.size(), forwarded ? size_t(1) : size_t(0));
+    if (!forwarded) {
+      return;
+    }
 
-void OSXTrackpadGestureTests::gesturesAreSelected()
-{
-  QFETCH(int, eventType);
-  QFETCH(int, hidType);
-  QFETCH(bool, forwarded);
-
-  // a gesture event as the trackpad driver makes it: a gesture event type
-  // with the IOHID event type of the gesture in field 110
-  CGEventRef event = CGEventCreate(nullptr);
-  CGEventSetType(event, static_cast<CGEventType>(eventType));
-  CGEventSetIntegerValueField(event, static_cast<CGEventField>(110), hidType);
-  QCOMPARE(int(CGEventGetType(event)), eventType);
-  QVERIFY(isGestureEventType(CGEventGetType(event)));
-
-  Forwarder forwarder;
-  const auto taken = forwarder.take(CGEventGetType(event), event);
-  CFRelease(event);
-  QCOMPARE(taken.size(), forwarded ? size_t(1) : size_t(0));
-  if (!forwarded) {
-    return;
+    // what the secondary reads back is the same gesture
+    CGEventRef received = parse(taken.front());
+    CHECK(received != nullptr);
+    CHECK_EQUAL(int(CGEventGetType(received)), eventType);
+    CHECK_EQUAL(CGEventGetIntegerValueField(received, static_cast<CGEventField>(110)), int64_t(hidType));
+    CFRelease(received);
   }
-
-  // what the secondary reads back is the same gesture
-  CGEventRef received = parse(taken.front());
-  QVERIFY(received != nullptr);
-  QCOMPARE(int(CGEventGetType(received)), eventType);
-  QCOMPARE(CGEventGetIntegerValueField(received, static_cast<CGEventField>(110)), int64_t(hidType));
-  CFRelease(received);
 }
-
-QTEST_MAIN(OSXTrackpadGestureTests)

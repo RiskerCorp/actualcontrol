@@ -7,62 +7,63 @@
 
 #include "OrbitSettings.h"
 
+#include "base/Log.h"
 #include "common/Constants.h"
-
-#include <QFileInfo>
-#include <QMap>
-#include <QSettings>
+#include "common/IniFile.h"
 
 #include <filesystem>
+#include <map>
 #include <system_error>
 
 namespace fs = std::filesystem;
 
-bool importOrbitSettings(const QString &orbitDir, const QString &newDir)
+bool importOrbitSettings(const std::string &orbitDir, const std::string &newDir)
 {
-  if (QFileInfo::exists(newDir) || !QFileInfo::exists(QStringLiteral("%1/Orbit.conf").arg(orbitDir)))
+  if (fs::exists(newDir) || !fs::exists(orbitDir + "/Orbit.conf"))
     return false;
 
-  const auto settingsName = QStringLiteral("%1.conf").arg(kAppName);
-  const QMap<QString, QString> newNames = {
-      {QStringLiteral("Orbit.conf"), settingsName},
-      {QStringLiteral("orbit-server.conf"), QStringLiteral("%1-server.conf").arg(kAppId)},
-      {QStringLiteral("tls/orbit.pem"), QStringLiteral("tls/%1.pem").arg(kAppId)}
+  const auto settingsName = std::string(kAppName) + ".conf";
+  const std::map<std::string, std::string> newNames = {
+      {"Orbit.conf", settingsName},
+      {"orbit-server.conf", std::string(kAppId) + "-server.conf"},
+      {"tls/orbit.pem", std::string("tls/") + kAppId + ".pem"}
   };
 
   // Work in a folder next to it: newDir appears complete or not at all
-  const auto workDir = QStringLiteral("%1.import").arg(newDir);
-  const fs::path work = workDir.toStdString();
+  const fs::path work = newDir + ".import";
   std::error_code error;
   fs::remove_all(work, error);
-  fs::copy(orbitDir.toStdString(), work, fs::copy_options::recursive, error);
-  for (const auto [oldName, newName] : newNames.asKeyValueRange()) {
-    if (!error && fs::exists(work / oldName.toStdString()))
-      fs::rename(work / oldName.toStdString(), work / newName.toStdString(), error);
+  fs::copy(orbitDir, work, fs::copy_options::recursive, error);
+  for (const auto &[oldName, newName] : newNames) {
+    if (!error && fs::exists(work / oldName))
+      fs::rename(work / oldName, work / newName, error);
   }
 
   if (!error) {
     // settings that point to a file in the old folder
-    QSettings settings(QStringLiteral("%1/%2").arg(workDir, settingsName), QSettings::IniFormat);
-    const auto oldPrefix = QStringLiteral("%1/").arg(orbitDir);
-    const auto keys = settings.allKeys();
-    for (const auto &key : keys) {
-      const auto value = settings.value(key).toString();
-      if (!value.startsWith(oldPrefix))
+    const auto file = (work / settingsName).string();
+    const auto oldPrefix = orbitDir + "/";
+    auto entries = IniFile::read(file);
+    for (auto &[key, value] : entries) {
+      const auto texts = IniFile::decode(value);
+      if (texts.size() != 1 || !texts.front().starts_with(oldPrefix))
         continue;
-      const auto file = value.mid(oldPrefix.size());
-      settings.setValue(key, QStringLiteral("%1/%2").arg(newDir, newNames.value(file, file)));
+      const auto oldName = texts.front().substr(oldPrefix.size());
+      const auto newName = newNames.find(oldName);
+      value = IniFile::encode(newDir + "/" + (newName == newNames.end() ? oldName : newName->second));
     }
+    if (!IniFile::write(file, entries))
+      error = std::make_error_code(std::errc::io_error);
   }
 
   if (!error)
-    fs::rename(work, newDir.toStdString(), error);
+    fs::rename(work, newDir, error);
   if (error) {
-    qWarning("could not take over the settings of Orbit: %s", error.message().c_str());
+    LOG_WARN("could not take over the settings of Orbit: %s", error.message().c_str());
     fs::remove_all(work, error);
     return false;
   }
 
-  qInfo().noquote() << "took over the settings of Orbit from:" << orbitDir;
+  LOG_INFO("took over the settings of Orbit from: %s", orbitDir.c_str());
   return true;
 }

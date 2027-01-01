@@ -1,20 +1,22 @@
 # SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
-add_subdirectory(config)
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
 
-create_test(
-  NAME DiagnosticTests
-  DEPENDS gui
-  SOURCE DiagnosticTests.cpp
-  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/gui"
+# TestSettings.cpp keeps the test away from the settings of an installed Actual Control
+add_executable(AppTests
+  main.swift
+  ArrangementTests.swift
+  CoreTests.swift
+  RemoteControlTests.swift
+  SettingsTests.swift
+  Test.swift
+  ${CMAKE_SOURCE_DIR}/src/unittests/TestSettings.cpp
 )
-
-create_test(
-  NAME RemoteControlTests
-  DEPENDS gui
-  SOURCE RemoteControlTests.cpp
-  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/gui"
-)
+set_target_properties(AppTests PROPERTIES LINKER_LANGUAGE CXX)
+target_compile_options(AppTests PRIVATE "$<$<COMPILE_LANGUAGE:Swift>:SHELL:-swift-version 6>")
+target_link_libraries(AppTests PRIVATE gui)
+add_test(NAME AppTests COMMAND AppTests)
+set_property(GLOBAL APPEND PROPERTY ${CMAKE_PROJECT_NAME}_tests AppTests)

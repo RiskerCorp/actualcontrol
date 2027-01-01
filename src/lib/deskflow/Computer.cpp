@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2003 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/Computer.h"
@@ -12,20 +12,87 @@
 #include "base/Log.h"
 #include "deskflow/IPlatformComputer.h"
 
-#include <QProcess>
+#include <csignal>
+#include <memory>
+#include <thread>
+#include <vector>
+
+#include <crt_externs.h>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 namespace deskflow {
 
 namespace {
 
-bool runComputerCommand(const QString &commandLine)
+//! The program and its arguments. Quotes keep spaces; three of them are a quote.
+std::vector<std::string> splitCommand(const std::string &commandLine)
 {
-  auto args = QProcess::splitCommand(commandLine);
-  if (args.isEmpty()) {
+  std::vector<std::string> parts;
+  std::string part;
+  int quotes = 0;
+  bool isQuoted = false;
+  for (const char c : commandLine) {
+    if (c == '"') {
+      if (++quotes == 3) {
+        quotes = 0;
+        part += c;
+      }
+      continue;
+    }
+    if (quotes == 1)
+      isQuoted = !isQuoted;
+    quotes = 0;
+    if (isQuoted || std::isspace(static_cast<unsigned char>(c)) == 0) {
+      part += c;
+    } else if (!part.empty()) {
+      parts.push_back(std::exchange(part, {}));
+    }
+  }
+  if (!part.empty())
+    parts.push_back(part);
+  return parts;
+}
+
+//! Starts a program of the user, which goes on without us
+bool runComputerCommand(const std::string &commandLine)
+{
+  auto parts = splitCommand(commandLine);
+  if (parts.empty()) {
     return false;
   }
-  const auto program = args.takeFirst();
-  return QProcess::startDetached(program, args);
+  std::vector<char *> arguments;
+  for (auto &part : parts)
+    arguments.push_back(part.data());
+  arguments.push_back(nullptr);
+
+  // it gets none of our sockets, and not the signals our threads leave to another
+  posix_spawnattr_t attributes;
+  posix_spawnattr_init(&attributes);
+  posix_spawnattr_setflags(
+      &attributes, POSIX_SPAWN_SETSID | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_CLOEXEC_DEFAULT
+  );
+  sigset_t signals;
+  sigemptyset(&signals);
+  posix_spawnattr_setsigmask(&attributes, &signals);
+  sigaddset(&signals, SIGPIPE);
+  posix_spawnattr_setsigdefault(&attributes, &signals);
+  posix_spawn_file_actions_t files;
+  posix_spawn_file_actions_init(&files);
+  for (const int file : {STDIN_FILENO, STDOUT_FILENO, STDERR_FILENO})
+    posix_spawn_file_actions_addinherit_np(&files, file);
+
+  pid_t process = 0;
+  const int error = posix_spawnp(&process, arguments.front(), &files, &attributes, arguments.data(), *_NSGetEnviron());
+  posix_spawn_file_actions_destroy(&files);
+  posix_spawnattr_destroy(&attributes);
+  if (error != 0) {
+    return false;
+  }
+  // it stays in the list of processes until someone has seen it end
+  std::thread([process] { waitpid(process, nullptr, 0); }).detach();
+  return true;
 }
 
 } // namespace
@@ -140,7 +207,7 @@ void Computer::enter(KeyModifierMask toggleMask)
 
   if (Settings::value(Settings::Core::EnableEnterCommand).toBool()) {
     const auto commandLine = Settings::value(Settings::Core::ComputerEnterCommand).toString();
-    LOG_DEBUG("running computer enter command: %s", qPrintable(commandLine));
+    LOG_DEBUG("running computer enter command: %s", commandLine.c_str());
     if (!runComputerCommand(commandLine))
       LOG_ERR("failed to run computer enter command");
   }
@@ -167,7 +234,7 @@ bool Computer::leave()
   m_computer->leave();
   if (Settings::value(Settings::Core::EnableExitCommand).toBool()) {
     const auto commandLine = Settings::value(Settings::Core::ComputerExitCommand).toString();
-    LOG_DEBUG("running computer exit command: %s", qPrintable(commandLine));
+    LOG_DEBUG("running computer exit command: %s", commandLine.c_str());
     if (!runComputerCommand(commandLine))
       LOG_ERR("failed to run computer exit command");
   }
@@ -499,7 +566,6 @@ void Computer::trackpadEvent(const std::string &bytes)
   }
   m_computer->fakeTrackpadEvent(bytes);
 }
-
 
 uint32_t Computer::requestUserAuthentication(const std::string &reason)
 {

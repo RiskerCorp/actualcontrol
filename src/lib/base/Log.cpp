@@ -4,24 +4,23 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "base/Log.h"
 #include "base/LogOutputters.h"
-#include "common/Constants.h"
-#include "common/LogLevel.h"
 
+#include <cassert>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
+#include <vector>
 
 #if HAVE_FORMAT
 #include <format>
 #endif
-
-#include <QDateTime>
 
 const int kPriorityPrefixLength = 3;
 
@@ -52,17 +51,28 @@ LogLevel::Level getPriority(const char *&fmt)
   return static_cast<LogLevel::Level>(fmt[2] - '0');
 }
 
+//! As 2027-01-01T13:37:49.632
+std::string currentTime()
+{
+  timespec now{};
+  clock_gettime(CLOCK_REALTIME, &now);
+  tm parts{};
+  localtime_r(&now.tv_sec, &parts);
+  char text[32];
+  const auto length = strftime(text, sizeof(text), "%Y-%m-%dT%H:%M:%S", &parts);
+  snprintf(text + length, sizeof(text) - length, ".%03ld", now.tv_nsec / 1'000'000);
+  return text;
+}
+
 std::vector<char> makeMessage(const char *filename, int lineNumber, const char *message, LogLevel::Level priority)
 {
 
   // base size includes null terminator, colon, space, etc.
   const int baseSize = 10;
 
-  const auto currentPriority = static_cast<int>(priority);
+  auto timeStr = currentTime();
 
-  auto timeStr = QDateTime::currentDateTime().toString(Qt::ISODateWithMs).toStdString();
-
-  auto sectionName = LogLevel::toOption(priority).toStdString();
+  auto sectionName = LogLevel::toOption(priority);
 
   size_t messageLength = strnlen(message, SIZE_MAX);
   size_t bufferSize = baseSize + timeStr.length() + sectionName.length() + messageLength;
@@ -119,11 +129,6 @@ Log::Log(bool singleton)
   }
 }
 
-Log::Log(Log *src)
-{
-  s_log = src;
-}
-
 Log::~Log()
 {
   // clean up
@@ -137,8 +142,10 @@ Log::~Log()
 
 Log *Log::getInstance()
 {
-  assert(s_log != nullptr);
-  return s_log;
+  if (s_log != nullptr)
+    return s_log;
+  static Log console(false);
+  return &console;
 }
 
 void Log::print(const char *file, int line, const char *fmt, ...)
@@ -188,13 +195,11 @@ void Log::insert(ILogOutputter *adoptedOutputter, bool alwaysAtHead)
   } else {
     m_outputters.push_front(adoptedOutputter);
   }
-
-  adoptedOutputter->open(kAppName);
 }
 
-bool Log::setFilter(const QString &maxPriority)
+bool Log::setFilter(const std::string &maxPriority)
 {
-  if (maxPriority.isEmpty()) {
+  if (maxPriority.empty()) {
     return false;
   }
   setFilter(LogLevel::fromOption(maxPriority));

@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/ClientApp.h"
@@ -13,6 +13,7 @@
 #include "base/Event.h"
 #include "base/IEventQueue.h"
 #include "base/Log.h"
+#include "base/String.h"
 #include "client/core/Client.h"
 #include "common/ExitCodes.h"
 #include "common/Settings.h"
@@ -23,13 +24,13 @@
 #include "net/SocketMultiplexer.h"
 #include "net/TCPSocketFactory.h"
 
-#include <QFileInfo>
-
 #include "platform/computer/OSXComputer.h"
 
+#include <cmath>
 #include <memory>
+#include <sstream>
 
-ClientApp::ClientApp(IEventQueue *events, const QString &processName) : App(events, processName)
+ClientApp::ClientApp(IEventQueue *events, const std::string &processName) : App(events, processName)
 {
   // do nothing
 }
@@ -37,43 +38,43 @@ ClientApp::ClientApp(IEventQueue *events, const QString &processName) : App(even
 void ClientApp::parseArgs()
 {
   // save server addresses (comma-separated list supported)
-  if (const auto addressList = Settings::value(Settings::Client::RemoteHost).toString(); !addressList.isEmpty()) {
+  if (const auto addressList = Settings::value(Settings::Client::RemoteHost).toString(); !addressList.empty()) {
     const int port = Settings::value(Settings::Core::Port).toInt();
-    const QStringList addresses = addressList.split(',', Qt::SkipEmptyParts);
+    std::istringstream addresses(addressList);
 
-    for (const QString &addr : addresses) {
-      const QString trimmedAddr = addr.trimmed();
-      if (trimmedAddr.isEmpty()) {
+    for (std::string part; std::getline(addresses, part, ',');) {
+      const auto address = deskflow::string::trimmed(part);
+      if (address.empty()) {
         continue;
       }
 
       try {
-        NetworkAddress netAddr(trimmedAddr.toStdString(), port);
+        NetworkAddress netAddr(address, port);
         netAddr.resolve();
-        m_serverAddresses.append(netAddr);
-        LOG_DEBUG("added server address: %s", qPrintable(trimmedAddr));
+        m_serverAddresses.push_back(netAddr);
+        LOG_DEBUG("added server address: %s", address.c_str());
       } catch (SocketAddressException &e) {
         // allow an address that we can't look up if we're restartable.
         // we'll try to resolve the address each time we connect to the
         // server.  a bad port will never get better.
         if (e.getError() == SocketAddressException::SocketError::BadPort) {
-          LOG_CRIT("%s: %s" BYE, qPrintable(processName()), e.what(), qPrintable(processName()));
+          LOG_CRIT("%s: %s" BYE, processName().c_str(), e.what(), processName().c_str());
           bye(s_exitFailed);
         } else {
           // Still add it - we'll try to resolve later
-          NetworkAddress netAddr(trimmedAddr.toStdString(), port);
-          m_serverAddresses.append(netAddr);
-          LOG_WARN("could not resolve address '%s': %s (will retry later)", qPrintable(trimmedAddr), e.what());
+          NetworkAddress netAddr(address, port);
+          m_serverAddresses.push_back(netAddr);
+          LOG_WARN("could not resolve address '%s': %s (will retry later)", address.c_str(), e.what());
         }
       }
     }
 
-    if (m_serverAddresses.isEmpty()) {
-      LOG_CRIT("%s: no valid server addresses specified" BYE, qPrintable(processName()), qPrintable(processName()));
+    if (m_serverAddresses.empty()) {
+      LOG_CRIT("%s: no valid server addresses specified" BYE, processName().c_str(), processName().c_str());
       bye(s_exitFailed);
     }
 
-    LOG_INFO("configured %zu server address(es)", static_cast<size_t>(m_serverAddresses.size()));
+    LOG_INFO("configured %zu server address(es)", m_serverAddresses.size());
   }
 }
 
@@ -115,7 +116,7 @@ void ClientApp::handleClientRestart(const Event &, EventQueueTimer *timer)
 void ClientApp::scheduleClientRestart(double retryTime)
 {
   LOG_DEBUG("retry in %.0f seconds", retryTime);
-  ipcSendToClient("retryIn", QString::number(retryTime, 'f', 0));
+  ipcSendToClient("retryIn", std::to_string(std::lround(retryTime)));
   // install a timer and handler to retry later
   EventQueueTimer *timer = getEvents()->newOneShotTimer(retryTime, nullptr);
   getEvents()->addHandler(EventTypes::Timer, timer, [this, timer](const auto &e) { handleClientRestart(e, timer); });
@@ -136,7 +137,7 @@ void ClientApp::handleClientFailed(const Event &e)
     // Try next resolved address for current hostname
     std::unique_ptr<Client::FailInfo> info(static_cast<Client::FailInfo *>(e.getData()));
 
-    LOG_WARN("failed to connect to server=%s, trying next resolved address", qPrintable(info->m_what));
+    LOG_WARN("failed to connect to server=%s, trying next resolved address", info->m_what.c_str());
     if (!m_suspended) {
       scheduleClientRestart(retryTime());
     }
@@ -150,7 +151,7 @@ void ClientApp::handleClientFailed(const Event &e)
       handleClientRefused(e);
     } else {
       std::unique_ptr<Client::FailInfo> info(static_cast<Client::FailInfo *>(e.getData()));
-      LOG_WARN("failed to connect to server=%s, trying next server in list", qPrintable(info->m_what));
+      LOG_WARN("failed to connect to server=%s, trying next server in list", info->m_what.c_str());
       if (!m_suspended) {
         scheduleClientRestart(retryTime());
       }
@@ -163,10 +164,10 @@ void ClientApp::handleClientRefused(const Event &e)
   std::unique_ptr<Client::FailInfo> info(static_cast<Client::FailInfo *>(e.getData()));
 
   if (!info->m_retry) {
-    LOG_ERR("failed to connect to server: %s", qPrintable(info->m_what));
+    LOG_ERR("failed to connect to server: %s", info->m_what.c_str());
     getEvents()->addEvent(Event(EventTypes::Quit));
   } else {
-    LOG_WARN("failed to connect to server: %s", qPrintable(info->m_what));
+    LOG_WARN("failed to connect to server: %s", info->m_what.c_str());
     if (!m_suspended) {
       scheduleClientRestart(retryTime());
       m_retryCount++;
@@ -231,8 +232,7 @@ bool ClientApp::startClient()
     if (m_clientComputer == nullptr) {
       clientComputer = openClientComputer();
       m_client = openClient(
-          Settings::value(Settings::Core::ComputerName).toString().toStdString(), getCurrentServerAddress(),
-          clientComputer
+          Settings::value(Settings::Core::ComputerName).toString(), getCurrentServerAddress(), clientComputer
       );
       m_clientComputer = clientComputer;
       LOG_INFO("started client");
@@ -269,7 +269,7 @@ int ClientApp::mainLoop()
   // the gui asks for a reload (core ipc) when the client options change:
   // apply them without disconnecting from the server
   getEvents()->addHandler(EventTypes::ServerAppReloadConfig, getEvents()->getSystemTarget(), [this](const auto &) {
-    Settings::save(false); // read the settings the gui saved
+    Settings::reload(); // the gui changed them
     if (m_clientComputer != nullptr) {
       m_clientComputer->getPlatformComputer()->loadScrollSettings();
     }
@@ -311,7 +311,7 @@ int ClientApp::runInner(StartupFunc startup)
 
 NetworkAddress &ClientApp::getCurrentServerAddress()
 {
-  if (m_serverAddresses.isEmpty()) {
+  if (m_serverAddresses.empty()) {
     throw std::runtime_error("No server addresses configured");
   }
   return m_serverAddresses[m_currentServerIndex];

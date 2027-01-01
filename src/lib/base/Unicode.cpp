@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "base/Unicode.h"
@@ -98,6 +98,17 @@ std::string Unicode::UTF8ToUTF16(const std::string &src, bool *errors)
   }
 
   return dst;
+}
+
+std::vector<uint32_t> Unicode::UTF8ToUTF32(const std::string &src)
+{
+  std::vector<uint32_t> characters;
+  const auto *data = reinterpret_cast<const uint8_t *>(src.c_str());
+  for (auto n = static_cast<uint32_t>(src.size()); n > 0;) {
+    const auto c = fromUTF8(data, n);
+    characters.push_back(c == s_invalid ? s_replacement : c);
+  }
+  return characters;
 }
 
 std::string Unicode::UTF16ToUTF8(const std::string_view &src, bool *errors)

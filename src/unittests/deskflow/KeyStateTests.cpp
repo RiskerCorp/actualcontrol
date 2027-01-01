@@ -4,11 +4,13 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2011 Nick Bolton
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "KeyStateTests.h"
+#include "../Test.h"
+#include "arch/Arch.h"
 #include "base/EventQueue.h"
+#include "base/Log.h"
 #include "deskflow/keyboard/KeyMap.h"
 
 #include "MockEventQueue.h"
@@ -18,6 +20,18 @@
 #include <algorithm>
 #include <atomic>
 #include <thread>
+
+#include "arch/Arch.h"
+#include "base/Log.h"
+#include "deskflow/keyboard/KeyMap.h"
+
+namespace {
+
+Arch s_arch;
+Log s_log;
+deskflow::KeyMap s_keymap;
+
+} // namespace
 
 namespace {
 
@@ -91,12 +105,12 @@ constexpr KeyButton kSharedButton = 1;
 
 } // namespace
 
-void KeyStateTests::initTestCase()
+SETUP()
 {
-  m_arch.init();
+  s_arch.init();
 }
 
-void KeyStateTests::keyDown()
+TEST(keyDown)
 {
   deskflow::KeyMap keyMap;
   EventQueue eventQueue;
@@ -104,101 +118,101 @@ void KeyStateTests::keyDown()
 
   keyState.onKey(1, true, KeyModifierAlt);
 
-  QVERIFY(keyState.getKeyState(1));
+  CHECK(keyState.getKeyState(1));
 }
 
-void KeyStateTests::keyUp()
+TEST(keyUp)
 {
   MockEventQueue eventQueue;
-  MockKeyState keyState(eventQueue, m_keymap);
-  QVERIFY(!keyState.getKeyState(1));
+  MockKeyState keyState(eventQueue, s_keymap);
+  CHECK(!keyState.getKeyState(1));
 }
 
-void KeyStateTests::invalidKey()
+TEST(invalidKey)
 {
   MockEventQueue eventQueue;
-  MockKeyState keyState(eventQueue, m_keymap);
+  MockKeyState keyState(eventQueue, s_keymap);
 
   keyState.onKey(0, true, KeyModifierAlt);
 
-  QVERIFY(!keyState.getKeyState(0));
+  CHECK(!keyState.getKeyState(0));
 }
 
-void KeyStateTests::onKey_aKeyDown_keyStateOne()
+TEST(onKey_aKeyDown_keyStateOne)
 {
   MockEventQueue eventQueue;
-  MockKeyState keyState(eventQueue, m_keymap);
+  MockKeyState keyState(eventQueue, s_keymap);
 
   keyState.onKey(1, true, KeyModifierAlt);
 
-  QVERIFY(keyState.getKeyState(1));
+  CHECK(keyState.getKeyState(1));
 }
 
-void KeyStateTests::onKey_aKeyUp_keyStateZero()
+TEST(onKey_aKeyUp_keyStateZero)
 {
   MockEventQueue eventQueue;
-  MockKeyState keyState(eventQueue, m_keymap);
+  MockKeyState keyState(eventQueue, s_keymap);
 
   keyState.onKey(1, false, KeyModifierAlt);
 
-  QVERIFY(!keyState.getKeyState(1));
+  CHECK(!keyState.getKeyState(1));
 }
 
-void KeyStateTests::onKey_invalidKey_keyStateZero()
+TEST(onKey_invalidKey_keyStateZero)
 {
   MockEventQueue eventQueue;
-  MockKeyState keyState(eventQueue, m_keymap);
+  MockKeyState keyState(eventQueue, s_keymap);
 
   keyState.onKey(0, true, KeyModifierAlt);
 
-  QVERIFY(!keyState.getKeyState(0));
+  CHECK(!keyState.getKeyState(0));
 }
 
-void KeyStateTests::updateKeyState_pollDoesNothing_keyNotSet()
+TEST(updateKeyState_pollDoesNothing_keyNotSet)
 {
   MockEventQueue eventQueue;
-  MockKeyState keyState(eventQueue, m_keymap);
+  MockKeyState keyState(eventQueue, s_keymap);
 
   keyState.updateKeyState();
 
-  QVERIFY(!keyState.isKeyDown(1));
+  CHECK(!keyState.isKeyDown(1));
 }
 
-void KeyStateTests::updateKeyState_activeModifiers_maskNotSet()
+TEST(updateKeyState_activeModifiers_maskNotSet)
 {
   MockEventQueue eventQueue;
-  MockKeyState keyState(eventQueue, m_keymap);
+  MockKeyState keyState(eventQueue, s_keymap);
 
   keyState.updateKeyState();
 
-  QCOMPARE(0, keyState.getActiveModifiers());
+  CHECK_EQUAL(0, keyState.getActiveModifiers());
 }
 
-void KeyStateTests::fakeKeyRepeat_invalidKey_returnsFalse()
+TEST(fakeKeyRepeat_invalidKey_returnsFalse)
 {
   MockEventQueue eventQueue;
-  MockKeyState keyState(eventQueue, m_keymap);
+  MockKeyState keyState(eventQueue, s_keymap);
 
-  QVERIFY(!keyState.fakeKeyRepeat(0, 0, 0, 0, "en"));
+  CHECK(!keyState.fakeKeyRepeat(0, 0, 0, 0, "en"));
 }
 
-void KeyStateTests::fakeKeyUp_buttonNotDown_returnsFalse()
+TEST(fakeKeyUp_buttonNotDown_returnsFalse)
 {
   MockEventQueue eventQueue;
-  MockKeyState keyState(eventQueue, m_keymap);
+  MockKeyState keyState(eventQueue, s_keymap);
 
-  QVERIFY(!keyState.fakeKeyUp(0));
+  CHECK(!keyState.fakeKeyUp(0));
 }
 
-void KeyStateTests::isKeyDown_noKeysDown_returnsFalse()
+TEST(isKeyDown_noKeysDown_returnsFalse)
 {
   MockEventQueue eventQueue;
-  MockKeyState keyState(eventQueue, m_keymap);
+  MockKeyState keyState(eventQueue, s_keymap);
 
-  QVERIFY(!keyState.isKeyDown(1));
+  CHECK(!keyState.isKeyDown(1));
 }
 
-void KeyStateTests::isKeyDown_keyDown_retrunsTrue()
+TEST(isKeyDown_keyDown_retrunsTrue)
 {
   MockKeyMap keyMap;
   MockEventQueue eventQueue;
@@ -208,10 +222,10 @@ void KeyStateTests::isKeyDown_keyDown_retrunsTrue()
   key.m_button = 1;
   keyState.fakeKeyDown(1, 0, 1, "en");
 
-  QVERIFY(keyState.isKeyDown(1));
+  CHECK(keyState.isKeyDown(1));
 }
 
-void KeyStateTests::updateKeyState_pollInsertsSingleKey_keyIsDown()
+TEST(updateKeyState_pollInsertsSingleKey_keyIsDown)
 {
   MockKeyMap keyMap;
   MockEventQueue eventQueue;
@@ -222,10 +236,10 @@ void KeyStateTests::updateKeyState_pollInsertsSingleKey_keyIsDown()
   keyState.fakeKeyDown(1, 0, 1, "en");
 
   keyState.updateKeyState();
-  QVERIFY(keyState.isKeyDown(1));
+  CHECK(keyState.isKeyDown(1));
 }
 
-void KeyStateTests::fakeKeyDown_langSyncEnabled_switchesToServerGroup()
+TEST(fakeKeyDown_langSyncEnabled_switchesToServerGroup)
 {
   MockEventQueue eventQueue;
   deskflow::KeyMap keyMap;
@@ -234,14 +248,14 @@ void KeyStateTests::fakeKeyDown_langSyncEnabled_switchesToServerGroup()
   RecordingKeyState keyState(&eventQueue, keyMap, {"en", "th"}, true);
   keyState.fakeKeyDown(kThaiFoFan, 0, kSharedButton, "th");
 
-  QCOMPARE(keyState.countStrokes(deskflow::KeyMap::Keystroke::KeyType::Group), 1);
+  CHECK_EQUAL(keyState.countStrokes(deskflow::KeyMap::Keystroke::KeyType::Group), 1);
   const auto group = std::find_if(keyState.m_faked.begin(), keyState.m_faked.end(), [](const auto &k) {
     return k.m_type == deskflow::KeyMap::Keystroke::KeyType::Group;
   });
-  QCOMPARE(group->m_data.m_group.m_group, 1);
+  CHECK_EQUAL(group->m_data.m_group.m_group, 1);
 }
 
-void KeyStateTests::fakeKeyDown_langSyncDisabled_keepsLocalGroup()
+TEST(fakeKeyDown_langSyncDisabled_keepsLocalGroup)
 {
   MockEventQueue eventQueue;
   deskflow::KeyMap keyMap;
@@ -251,15 +265,15 @@ void KeyStateTests::fakeKeyDown_langSyncDisabled_keepsLocalGroup()
   keyState.fakeKeyDown(kThaiFoFan, 0, kSharedButton, "th");
 
   // the local layout must be left alone, but the key itself is still pressed by position
-  QCOMPARE(keyState.countStrokes(deskflow::KeyMap::Keystroke::KeyType::Group), 0);
-  QVERIFY(keyState.countStrokes(deskflow::KeyMap::Keystroke::KeyType::Button) > 0);
-  QCOMPARE(keyState.m_faked.front().m_data.m_button.m_button, kSharedButton);
+  CHECK_EQUAL(keyState.countStrokes(deskflow::KeyMap::Keystroke::KeyType::Group), 0);
+  CHECK(keyState.countStrokes(deskflow::KeyMap::Keystroke::KeyType::Button) > 0);
+  CHECK_EQUAL(keyState.m_faked.front().m_data.m_button.m_button, kSharedButton);
 }
 
 // On the server the keys come in on a thread of their own, while the event thread
 // takes the state anew each time the cursor leaves, and with each change of the
 // settings.
-void KeyStateTests::keys_whileOtherThreadUpdatesState_stayIntact()
+TEST(keys_whileOtherThreadUpdatesState_stayIntact)
 {
   MockEventQueue eventQueue;
   deskflow::KeyMap keyMap;
@@ -282,8 +296,6 @@ void KeyStateTests::keys_whileOtherThreadUpdatesState_stayIntact()
   keys.join();
 
   // the last key went up
-  QVERIFY(!keyState.isKeyDown(kSharedButton));
-  QCOMPARE(keyState.getActiveModifiers(), KeyModifierMask(0));
+  CHECK(!keyState.isKeyDown(kSharedButton));
+  CHECK_EQUAL(keyState.getActiveModifiers(), KeyModifierMask(0));
 }
-
-QTEST_MAIN(KeyStateTests)

@@ -10,14 +10,20 @@
 #include "deskflow/IClipboard.h"
 #include "deskflow/IPlatformComputer.h"
 
-#include <QRect>
-
 #include <algorithm>
 #include <string>
 #include <utility>
 #include <vector>
 
 //! A computer of 1000x800 that records input instead of making it
+struct Display
+{
+  int x;
+  int y;
+  int width;
+  int height;
+};
+
 class FakePlatformComputer : public IPlatformComputer
 {
 public:
@@ -25,7 +31,7 @@ public:
   {
   }
 
-  std::vector<QRect> m_displays{QRect(0, 0, 1000, 800)};
+  std::vector<Display> m_displays = {{0, 0, 1000, 800}};
   bool m_locked = false;
   std::string m_unlockPassword;
   std::vector<KeyID> m_typedKeys;
@@ -114,7 +120,9 @@ public:
   }
   bool isOnDisplay(int32_t x, int32_t y) const override
   {
-    return std::ranges::any_of(m_displays, [x, y](const QRect &display) { return display.contains(x, y); });
+    return std::ranges::any_of(m_displays, [x, y](const Display &display) {
+      return x >= display.x && x < display.x + display.width && y >= display.y && y < display.y + display.height;
+    });
   }
 
   // ISecondaryComputer overrides

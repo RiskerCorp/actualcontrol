@@ -3,13 +3,14 @@
  * SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-10-26 by Lucas Magotteaux, 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "EventQueueTests.h"
+#include "../Test.h"
+#include "arch/Arch.h"
+#include "base/Log.h"
 
 #include "base/EventQueue.h"
-
-#include <QTest>
 
 #include <array>
 #include <cstdlib>
@@ -17,29 +18,37 @@
 #include <thread>
 #include <vector>
 
-void EventQueueTests::initTestCase()
+namespace {
+
+Arch s_arch;
+Log s_log;    // loop() logs
+int s_target; // of the events
+
+} // namespace
+
+SETUP()
 {
-  m_arch.init();
+  s_arch.init();
 }
 
-void EventQueueTests::dispatchEvent_noHandler_returnsFalse()
+TEST(dispatchEvent_noHandler_returnsFalse)
 {
   EventQueue events;
 
-  QVERIFY(!events.dispatchEvent(Event(EventTypes::ClientDisconnected, this)));
+  CHECK(!events.dispatchEvent(Event(EventTypes::ClientDisconnected, &s_target)));
 }
 
-void EventQueueTests::dispatchEvent_noTypeHandler_dispatchesUnknownHandler()
+TEST(dispatchEvent_noTypeHandler_dispatchesUnknownHandler)
 {
   EventQueue events;
   bool fallbackCalled = false;
-  events.addHandler(EventTypes::Unknown, this, [&fallbackCalled](const Event &) { fallbackCalled = true; });
+  events.addHandler(EventTypes::Unknown, &s_target, [&fallbackCalled](const Event &) { fallbackCalled = true; });
 
-  QVERIFY(events.dispatchEvent(Event(EventTypes::ClientDisconnected, this)));
-  QVERIFY(fallbackCalled);
+  CHECK(events.dispatchEvent(Event(EventTypes::ClientDisconnected, &s_target)));
+  CHECK(fallbackCalled);
 }
 
-void EventQueueTests::dispatchEvent_handlerRemovesItself_keepsHandlerAliveUntilReturn()
+TEST(dispatchEvent_handlerRemovesItself_keepsHandlerAliveUntilReturn)
 {
   EventQueue events;
   auto handlerLifetime = std::make_shared<int>(1);
@@ -47,20 +56,20 @@ void EventQueueTests::dispatchEvent_handlerRemovesItself_keepsHandlerAliveUntilR
   bool handlerAliveAfterRemoval = false;
 
   events.addHandler(
-      EventTypes::ClientDisconnected, this,
-      [this, &events, &handlerLifetimeObserver, &handlerAliveAfterRemoval, handlerLifetime](const Event &) {
-        events.removeHandler(EventTypes::ClientDisconnected, this);
+      EventTypes::ClientDisconnected, &s_target,
+      [&events, &handlerLifetimeObserver, &handlerAliveAfterRemoval, handlerLifetime](const Event &) {
+        events.removeHandler(EventTypes::ClientDisconnected, &s_target);
         handlerAliveAfterRemoval = handlerLifetime != nullptr && !handlerLifetimeObserver.expired();
       }
   );
   handlerLifetime.reset();
 
-  QVERIFY(events.dispatchEvent(Event(EventTypes::ClientDisconnected, this)));
-  QVERIFY(handlerAliveAfterRemoval);
-  QVERIFY(handlerLifetimeObserver.expired());
+  CHECK(events.dispatchEvent(Event(EventTypes::ClientDisconnected, &s_target)));
+  CHECK(handlerAliveAfterRemoval);
+  CHECK(handlerLifetimeObserver.expired());
 }
 
-void EventQueueTests::addEvent_byThreadsWhileLoopStarts_allArriveInOrder()
+TEST(addEvent_byThreadsWhileLoopStarts_allArriveInOrder)
 {
   constexpr int kRounds = 20;
   constexpr int kEvents = 500;
@@ -100,10 +109,8 @@ void EventQueueTests::addEvent_byThreadsWhileLoopStarts_allArriveInOrder()
     events.deleteTimer(timeout);
 
     for (const int count : received) {
-      QCOMPARE(count, kEvents);
+      CHECK_EQUAL(count, kEvents);
     }
-    QCOMPARE(misplaced, 0);
+    CHECK_EQUAL(misplaced, 0);
   }
 }
-
-QTEST_MAIN(EventQueueTests)

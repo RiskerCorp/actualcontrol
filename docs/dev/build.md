@@ -1,12 +1,10 @@
-<!-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md. -->
+<!-- Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md. -->
 # Building Deskflow
 
-To build Deskflow you will a minimum of: 
-    - [cmake] 3.24+
-    - [Qt] 6.7.0+
+To build Deskflow you need at least:
+    - Xcode with Swift 6
+    - [cmake] 3.29+
     - [openssl] 3.0+
-
-> ^ Will be fetched if not found on the host system.
 
 By default a build of Deskflow will: 
      - The GUI application `deskflow`
@@ -23,7 +21,6 @@ Deskflow supports the following CMake options:
 | BUILD_OSX_BUNDLE         | Build an app bundle (macOS only)        | ON                 | |
 | ENABLE_COVERAGE          | Enable test coverage                    | OFF                | `gcov` |
 | SKIP_BUILD_TESTS         | Skip running of tests at build time     | OFF                | |
-| CLEAN_TRS                | Remove obsolete strings from tr files   | OFF                | |
 | APPLE_CODESIGN_DEV       | Apple codesign cert ID for development  | Not set            | | 
 
 Example cmake configuration:
@@ -58,6 +55,5 @@ After configuring you should be able to run make to build all targets.
 
  Running `cmake --install build` will install to the `CMAKE_INSTALL_PREFIX`
 
-[Qt]:https://www.qt.io
 [cmake]:https://cmake.org/
 [openssl]:https://www.openssl.org/

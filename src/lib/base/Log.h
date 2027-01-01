@@ -4,19 +4,18 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
 
-#include "common/LogLevel.h"
+#include "base/LogLevel.h"
 
 #include <list>
 #include <mutex>
+#include <string>
 
-#include <QString>
-
-#define CLOG (Log::getInstance())
+#define CLOG (::Log::getInstance())
 #define BYE "\nTry `%s --help' for more information."
 
 class ILogOutputter;
@@ -33,7 +32,6 @@ class Log
 {
 public:
   explicit Log(bool singleton = true);
-  explicit Log(Log *src);
   Log(Log const &) = delete;
   Log(Log &&) = delete;
   ~Log();
@@ -71,7 +69,7 @@ public:
   true if the priority \c name was recognized;  if \c name is nullptr
   then it simply returns true.
   */
-  bool setFilter(const QString &name);
+  bool setFilter(const std::string &name);
 
   //! Set the minimum priority filter (by ordinal).
   void setFilter(LogLevel::Level);
@@ -91,7 +89,8 @@ public:
   //! Get the minimum priority level.
   LogLevel::Level getFilter() const;
 
-  //! Get the singleton instance of the log
+  //! Get the singleton instance of the log; one that writes to the console
+  //! if the program has not made any
   static Log *getInstance();
 
   //! Get the console filter level (messages above this are not sent to

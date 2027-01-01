@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 set(PLATFORM_SOURCES
   OSXCursorHold.h
@@ -49,6 +49,8 @@ set(PLATFORM_SOURCES
   OSXEventQueueBuffer.h
   OSXKeyLayoutResource.cpp
   OSXKeyLayoutResource.h
+  OSXMainLoop.h
+  OSXMainLoop.mm
   OSXMediaKeySupport.h
   OSXMediaKeySupport.m
   OSXMissionControl.h

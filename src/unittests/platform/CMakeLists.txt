@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: (C) 2025 - 2026 Deskflow Developers
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 create_test(
   NAME OSXMouseButtonCaptureTests
@@ -27,7 +27,7 @@ create_test(
 create_test(
   NAME OSXClipboardTests
   DEPENDS platform
-  LIBS base arch Qt6::Gui
+  LIBS base arch
   SOURCE OSXClipboardTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
 )

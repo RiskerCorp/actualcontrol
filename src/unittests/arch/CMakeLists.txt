@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
 # SPDX-License-Identifier: MIT
-# Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 create_test(
   NAME ArchTests
@@ -21,7 +21,7 @@ create_test(
 create_test(
   NAME ArchNetworkTests
   DEPENDS arch
-  LIBS base Qt::Network
+  LIBS base
   SOURCE ArchNetworkTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/arch"
 )

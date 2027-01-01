@@ -3,13 +3,13 @@
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-FileCopyrightText: (C) 2014 - 2021 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "StringTests.h"
-
+#include "../Test.h"
 #include "base/String.h"
 
-void StringTests::formatWithArgs()
+TEST(formatWithArgs)
 {
   const char *format = "%%%{1}=%{2}";
   const char *arg1 = "answer";
@@ -17,10 +17,10 @@ void StringTests::formatWithArgs()
 
   std::string result = deskflow::string::format(format, arg1, arg2);
 
-  QCOMPARE(result, "%answer=42");
+  CHECK_EQUAL(result, "%answer=42");
 }
 
-void StringTests::formatedString()
+TEST(formatedString)
 {
   const char *format = "%s=%d";
   const char *arg1 = "answer";
@@ -28,7 +28,5 @@ void StringTests::formatedString()
 
   std::string result = deskflow::string::sprintf(format, arg1, arg2);
 
-  QCOMPARE("answer=42", result);
+  CHECK_EQUAL("answer=42", result);
 }
-
-QTEST_MAIN(StringTests)

@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: (C) 2024 Symless Ltd
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 # a target cannot have a space in its name; the app gets its real name below
 set(target ${CMAKE_PROJECT_NAME})
@@ -56,18 +56,17 @@ endif()
 
 add_executable(${target} MACOSX_BUNDLE
   ${platform_extra}
-  deskflow-gui.cpp
+  main.swift
 )
 
-set_target_properties(${target} PROPERTIES OUTPUT_NAME "${CMAKE_PROJECT_PROPER_NAME}")
+set_target_properties(${target} PROPERTIES
+  OUTPUT_NAME "${CMAKE_PROJECT_PROPER_NAME}"
+  Swift_MODULE_NAME ActualControlMain
+  LINKER_LANGUAGE CXX
+)
+target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:Swift>:SHELL:-swift-version 6>")
 
-target_link_libraries(
-  ${target}
-  gui
-  common
-  Qt6::Core
-  Qt6::Gui
-  Qt6::Network)
+target_link_libraries(${target} PRIVATE gui)
 
 install(
   TARGETS ${target}

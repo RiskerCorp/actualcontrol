@@ -2,7 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2026 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "client/proxy/ServerProxy1_8.h"
@@ -14,8 +14,6 @@
 
 #include <cstring>
 #include <string>
-
-#include <QString>
 
 ServerProxy1_8::ServerProxy1_8(Client *client, deskflow::IStream *stream, IEventQueue *events)
     : ServerProxy1_7(client, stream, events)
@@ -77,7 +75,7 @@ void ServerProxy1_8::setServerLayouts()
 
   if (const auto missingLayouts = m_layoutManager.getMissedLayouts(); !missingLayouts.empty()) {
     LOG_WARN("server layouts missing on this computer: %s", missingLayouts.c_str());
-    ipcSendToClient("missingKeyboardLayouts", QString::fromStdString(missingLayouts));
+    ipcSendToClient("missingKeyboardLayouts", missingLayouts);
   }
 }
 

@@ -1,6 +1,6 @@
 # SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
 # SPDX-License-Identifier: MIT
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 create_test(
   NAME StringTests
@@ -47,5 +47,12 @@ create_test(
   DEPENDS base
   LIBS arch mt
   SOURCE EventQueueTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/base"
+)
+
+create_test(
+  NAME LogLevelTests
+  DEPENDS base
+  SOURCE LogLevelTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/base"
 )

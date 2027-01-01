@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/ProtocolUtil.h"
@@ -13,6 +13,7 @@
 #include "deskflow/ProtocolTypes.h"
 #include "io/IStream.h"
 #include <array>
+#include <cassert>
 #include <iterator>
 
 #include <cstring>
@@ -568,7 +569,7 @@ void ProtocolUtil::readBytes(deskflow::IStream *stream, uint32_t len, std::strin
 // XIOReadMismatch
 //
 
-QString XIOReadMismatch::getWhat() const throw()
+std::string XIOReadMismatch::getWhat() const throw()
 {
   return format("XIOReadMismatch", "ProtocolUtil::readf() mismatch");
 }

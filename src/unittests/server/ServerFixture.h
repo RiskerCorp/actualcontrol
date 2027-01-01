@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-FileCopyrightText: (C) 2014 - 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -23,14 +23,14 @@
 #include "server/config/Config.h"
 #include "server/core/Server.h"
 
-#include <QPoint>
-#include <QScopeGuard>
-#include <QStringList>
+#include "base/FinalAction.h"
 
 #include <deque>
+#include <format>
 #include <functional>
 #include <set>
 #include <string>
+#include <utility>
 
 class TestAppUtil : public AppUtil
 {
@@ -67,14 +67,17 @@ struct FakeClient
   ClientProxy *m_proxy = nullptr;
 
   //! What the client was told to do since the last call, as "enter 0,500, key a"
-  QString takeLog()
+  std::string takeLog()
   {
-    QStringList log;
-    log.swap(m_log);
-    return log.join(", ");
+    return std::exchange(m_log, {});
   }
 
-  QStringList m_log;
+  void log(const std::string &message)
+  {
+    m_log += (m_log.empty() ? "" : ", ") + message;
+  }
+
+  std::string m_log;
 };
 
 class FakeStream : public deskflow::IStream
@@ -160,7 +163,7 @@ public:
   }
   void enter(int32_t x, int32_t y, uint32_t, KeyModifierMask, bool) override
   {
-    log(QString("enter %1,%2").arg(x).arg(y));
+    log(std::format("enter {},{}", x, y));
   }
   bool leave() override
   {
@@ -173,7 +176,7 @@ public:
     if (id == kClipboardClipboard && m_clipboardDirty && clipboard->open(0)) {
       m_clipboardDirty = false;
       if (clipboard->has(IClipboard::Format::Text)) {
-        log(QString("clipboard %1").arg(clipboard->get(IClipboard::Format::Text).size()));
+        log(std::format("clipboard {}", clipboard->get(IClipboard::Format::Text).size()));
       }
       clipboard->close();
     }
@@ -190,14 +193,14 @@ public:
   }
   void keyDown(KeyID id, KeyModifierMask, KeyButton, const std::string &) override
   {
-    log(QString("key %1").arg(QChar(static_cast<char16_t>(id))));
+    log(std::format("key {}", static_cast<char>(id)));
   }
   void keyRepeat(KeyID, KeyModifierMask, int32_t, KeyButton, const std::string &) override
   {
   }
   void keyUp(KeyID id, KeyModifierMask, KeyButton) override
   {
-    log(QString("key up %1").arg(QChar(static_cast<char16_t>(id))));
+    log(std::format("key up {}", static_cast<char>(id)));
   }
   void mouseDown(ButtonID) override
   {
@@ -208,15 +211,15 @@ public:
   }
   void mouseMove(int32_t x, int32_t y) override
   {
-    log(QString("move %1,%2").arg(x).arg(y));
+    log(std::format("move {},{}", x, y));
   }
   void mouseRelativeMove(int32_t x, int32_t y) override
   {
-    log(QString("move by %1,%2").arg(x).arg(y));
+    log(std::format("move by {},{}", x, y));
   }
   void mouseWheel(int32_t, int32_t yDelta) override
   {
-    log(QString("wheel %1").arg(yDelta));
+    log(std::format("wheel {}", yDelta));
   }
   void screensaver(bool) override
   {
@@ -246,13 +249,13 @@ public:
   }
   void unlockScreen(const std::string &token) override
   {
-    log(QString("unlock %1").arg(QString::fromStdString(token)));
+    log(std::format("unlock {}", token));
   }
 
 private:
-  void log(const QString &message)
+  void log(const std::string &message)
   {
-    m_client.m_log.append(message);
+    m_client.log(message);
   }
 
   FakeClient &m_client;
@@ -453,9 +456,9 @@ public:
   }
 
   //! Where the server put its own cursor, as "998,400"
-  QString cursor() const
+  std::string cursor() const
   {
-    return QString("%1,%2").arg(m_platform->m_cursor.first).arg(m_platform->m_cursor.second);
+    return std::format("{},{}", m_platform->m_cursor.first, m_platform->m_cursor.second);
   }
 
 private:

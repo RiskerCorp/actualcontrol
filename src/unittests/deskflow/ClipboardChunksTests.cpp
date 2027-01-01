@@ -3,9 +3,11 @@
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-FileCopyrightText: (C) 2015 - 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "ClipboardChunksTests.h"
+#include "../Test.h"
+#include "base/Log.h"
 
 #include "deskflow/ClipboardChunk.h"
 #include "deskflow/ProtocolTypes.h"
@@ -15,6 +17,12 @@
 #include <algorithm>
 #include <cstring>
 #include <deque>
+
+namespace {
+
+Log s_log;
+
+} // namespace
 
 namespace {
 
@@ -161,12 +169,12 @@ std::string encodeClipboardMsg(ClipboardID id, uint32_t seq, uint8_t mark, const
 
 } // namespace
 
-void ClipboardChunksTests::initTestCase()
+SETUP()
 {
-  m_log.setFilter(LogLevel::Level::Debug);
+  s_log.setFilter(LogLevel::Level::Debug);
 }
 
-void ClipboardChunksTests::startFormatData()
+TEST(startFormatData)
 {
   ClipboardID id = 0;
   uint32_t sequence = 0;
@@ -175,16 +183,16 @@ void ClipboardChunksTests::startFormatData()
   uint32_t temp_m_chunk;
   memcpy(&temp_m_chunk, &(chunk->m_chunk[1]), 4);
 
-  QCOMPARE(chunk->m_chunk[0], id);
-  QCOMPARE(temp_m_chunk, sequence);
-  QCOMPARE(chunk->m_chunk[5], ChunkType::DataStart);
-  QCOMPARE(chunk->m_chunk[6], '1');
-  QCOMPARE(chunk->m_chunk[7], '0');
-  QCOMPARE(chunk->m_chunk[8], '\0');
+  CHECK_EQUAL(chunk->m_chunk[0], id);
+  CHECK_EQUAL(temp_m_chunk, sequence);
+  CHECK_EQUAL(chunk->m_chunk[5], ChunkType::DataStart);
+  CHECK_EQUAL(chunk->m_chunk[6], '1');
+  CHECK_EQUAL(chunk->m_chunk[7], '0');
+  CHECK_EQUAL(chunk->m_chunk[8], '\0');
   delete chunk;
 }
 
-void ClipboardChunksTests::formatDataChunk()
+TEST(formatDataChunk)
 {
   ClipboardID id = 0;
   uint32_t sequence = 1;
@@ -193,24 +201,24 @@ void ClipboardChunksTests::formatDataChunk()
   ClipboardChunk *chunk = ClipboardChunk::data(id, sequence, mockData);
   memcpy(&temp_m_chunk, &chunk->m_chunk[1], 4);
 
-  QCOMPARE(chunk->m_chunk[0], id);
-  QCOMPARE(temp_m_chunk, sequence);
-  QCOMPARE(chunk->m_chunk[5], ChunkType::DataChunk);
-  QCOMPARE(chunk->m_chunk[6], 'm');
-  QCOMPARE(chunk->m_chunk[7], 'o');
-  QCOMPARE(chunk->m_chunk[8], 'c');
-  QCOMPARE(chunk->m_chunk[9], 'k');
-  QCOMPARE(chunk->m_chunk[10], ' ');
-  QCOMPARE(chunk->m_chunk[11], 'd');
-  QCOMPARE(chunk->m_chunk[12], 'a');
-  QCOMPARE(chunk->m_chunk[13], 't');
-  QCOMPARE(chunk->m_chunk[14], 'a');
-  QCOMPARE(chunk->m_chunk[15], '\0');
+  CHECK_EQUAL(chunk->m_chunk[0], id);
+  CHECK_EQUAL(temp_m_chunk, sequence);
+  CHECK_EQUAL(chunk->m_chunk[5], ChunkType::DataChunk);
+  CHECK_EQUAL(chunk->m_chunk[6], 'm');
+  CHECK_EQUAL(chunk->m_chunk[7], 'o');
+  CHECK_EQUAL(chunk->m_chunk[8], 'c');
+  CHECK_EQUAL(chunk->m_chunk[9], 'k');
+  CHECK_EQUAL(chunk->m_chunk[10], ' ');
+  CHECK_EQUAL(chunk->m_chunk[11], 'd');
+  CHECK_EQUAL(chunk->m_chunk[12], 'a');
+  CHECK_EQUAL(chunk->m_chunk[13], 't');
+  CHECK_EQUAL(chunk->m_chunk[14], 'a');
+  CHECK_EQUAL(chunk->m_chunk[15], '\0');
 
   delete chunk;
 }
 
-void ClipboardChunksTests::endFormatData()
+TEST(endFormatData)
 {
   ClipboardID id = 1;
   uint32_t sequence = 1;
@@ -218,15 +226,15 @@ void ClipboardChunksTests::endFormatData()
   ClipboardChunk *chunk = ClipboardChunk::end(id, sequence);
   memcpy(&temp_m_chunk, &chunk->m_chunk[1], 4);
 
-  QCOMPARE(chunk->m_chunk[0], id);
-  QCOMPARE(temp_m_chunk, sequence);
-  QCOMPARE(chunk->m_chunk[5], ChunkType::DataEnd);
-  QCOMPARE(chunk->m_chunk[6], '\0');
+  CHECK_EQUAL(chunk->m_chunk[0], id);
+  CHECK_EQUAL(temp_m_chunk, sequence);
+  CHECK_EQUAL(chunk->m_chunk[5], ChunkType::DataEnd);
+  CHECK_EQUAL(chunk->m_chunk[6], '\0');
 
   delete chunk;
 }
 
-void ClipboardChunksTests::assembleAllowsDataAtExpectedSizeAndLimit()
+TEST(assembleAllowsDataAtExpectedSizeAndLimit)
 {
   MemoryStream stream;
   stream.push(encodeClipboardMsg(0, 7, ChunkType::DataStart, "4"));
@@ -239,19 +247,19 @@ void ClipboardChunksTests::assembleAllowsDataAtExpectedSizeAndLimit()
   uint32_t seq = 0;
   ClipboardChunkAssemblyState state;
 
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Started);
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::InProgress);
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::InProgress);
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Finished);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Started);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::InProgress);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::InProgress);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Finished);
 
-  QCOMPARE(cached, std::string("ABCD"));
-  QCOMPARE(id, static_cast<ClipboardID>(0));
-  QCOMPARE(seq, static_cast<uint32_t>(7));
-  QCOMPARE(ClipboardChunk::getExpectedSize(state), static_cast<size_t>(4));
-  QVERIFY(!state.active);
+  CHECK_EQUAL(cached, std::string("ABCD"));
+  CHECK_EQUAL(id, static_cast<ClipboardID>(0));
+  CHECK_EQUAL(seq, static_cast<uint32_t>(7));
+  CHECK_EQUAL(ClipboardChunk::getExpectedSize(state), static_cast<size_t>(4));
+  CHECK(!state.active);
 }
 
-void ClipboardChunksTests::assembleRejectsDataBeyondExpectedSize()
+TEST(assembleRejectsDataBeyondExpectedSize)
 {
   MemoryStream stream;
   stream.push(encodeClipboardMsg(0, 7, ChunkType::DataStart, "1"));
@@ -262,14 +270,14 @@ void ClipboardChunksTests::assembleRejectsDataBeyondExpectedSize()
   uint32_t seq = 0;
   ClipboardChunkAssemblyState state;
 
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 1024), TransferState::Started);
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 1024), TransferState::Error);
-  QVERIFY(cached.empty());
-  QCOMPARE(ClipboardChunk::getExpectedSize(state), static_cast<size_t>(0));
-  QVERIFY(!state.active);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 1024), TransferState::Started);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 1024), TransferState::Error);
+  CHECK(cached.empty());
+  CHECK_EQUAL(ClipboardChunk::getExpectedSize(state), static_cast<size_t>(0));
+  CHECK(!state.active);
 }
 
-void ClipboardChunksTests::assembleRefusesExpectedSizeBeyondLimit()
+TEST(assembleRefusesExpectedSizeBeyondLimit)
 {
   MemoryStream stream;
   stream.push(encodeClipboardMsg(0, 7, ChunkType::DataStart, "8"));
@@ -279,11 +287,11 @@ void ClipboardChunksTests::assembleRefusesExpectedSizeBeyondLimit()
   uint32_t seq = 0;
   ClipboardChunkAssemblyState state;
 
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
-  QVERIFY(cached.empty());
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
+  CHECK(cached.empty());
 }
 
-void ClipboardChunksTests::assembleDiscardsOversizeTransferThenAcceptsNext()
+TEST(assembleDiscardsOversizeTransferThenAcceptsNext)
 {
   MemoryStream stream;
   stream.push(encodeClipboardMsg(0, 7, ChunkType::DataStart, "8"));
@@ -299,22 +307,22 @@ void ClipboardChunksTests::assembleDiscardsOversizeTransferThenAcceptsNext()
   uint32_t seq = 0;
   ClipboardChunkAssemblyState state;
 
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
-  QVERIFY(cached.empty());
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
-  QVERIFY(cached.empty());
-  QVERIFY(!state.active);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
+  CHECK(cached.empty());
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
+  CHECK(cached.empty());
+  CHECK(!state.active);
 
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Started);
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::InProgress);
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Finished);
-  QCOMPARE(cached, std::string("WXYZ"));
-  QCOMPARE(seq, static_cast<uint32_t>(8));
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Started);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::InProgress);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Finished);
+  CHECK_EQUAL(cached, std::string("WXYZ"));
+  CHECK_EQUAL(seq, static_cast<uint32_t>(8));
 }
 
-void ClipboardChunksTests::assembleAcceptsStartDuringOversizeTransfer()
+TEST(assembleAcceptsStartDuringOversizeTransfer)
 {
   MemoryStream stream;
   stream.push(encodeClipboardMsg(0, 7, ChunkType::DataStart, "8"));
@@ -328,12 +336,10 @@ void ClipboardChunksTests::assembleAcceptsStartDuringOversizeTransfer()
   uint32_t seq = 0;
   ClipboardChunkAssemblyState state;
 
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Started);
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::InProgress);
-  QCOMPARE(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Finished);
-  QCOMPARE(cached, std::string("WXYZ"));
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Oversize);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Started);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::InProgress);
+  CHECK_EQUAL(ClipboardChunk::assemble(&stream, cached, id, seq, state, 4), TransferState::Finished);
+  CHECK_EQUAL(cached, std::string("WXYZ"));
 }
-
-QTEST_MAIN(ClipboardChunksTests)

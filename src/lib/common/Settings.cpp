@@ -3,299 +3,525 @@
  * SPDX-FileCopyrightText: (C) 2025 - 2026 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "Settings.h"
 
-#include "LogLevel.h"
-#include "NetworkProtocol.h"
-#include "OrbitSettings.h"
-#include "UrlConstants.h"
+#include "base/Log.h"
+#include "base/LogLevel.h"
+#include "common/Constants.h"
+#include "common/HomePath.h"
 #include "common/KeyboardModifier.h"
+#include "common/OrbitSettings.h"
 
-#include <QFile>
-#include <QFileSystemWatcher>
-#include <QRect>
-#include <QRegularExpression>
+#include <algorithm>
+#include <charconv>
+#include <cstdlib>
+#include <filesystem>
+#include <mutex>
+#include <ranges>
+#include <set>
 
-Settings *Settings::instance()
+#include <sys/utsname.h>
+
+namespace fs = std::filesystem;
+using IniFile::Entries;
+
+namespace {
+
+const std::vector<std::string_view> kValidKeys = {
+    Settings::Client::DynamicConnectionRetry,
+    Settings::Client::LanguageSync,
+    Settings::Client::RemoteHost,
+    Settings::Client::YScrollScale,
+    Settings::Client::XScrollScale,
+    Settings::Core::CoreMode,
+    Settings::Core::Interface,
+    Settings::Core::LastVersion,
+    Settings::Core::Port,
+    Settings::Core::PreventSleep,
+    Settings::Core::EnableEnterCommand,
+    Settings::Core::EnableExitCommand,
+    Settings::Core::ComputerEnterCommand,
+    Settings::Core::ComputerExitCommand,
+    Settings::Core::ComputerName,
+    Settings::Log::File,
+    Settings::Log::Level,
+    Settings::Log::ToFile,
+    Settings::Log::GuiDebug,
+    Settings::Gui::AnimatedMenuBarIcon,
+    Settings::Gui::IgnoreMissingKeyboardLayouts,
+    Settings::Security::Certificate,
+    Settings::Security::CheckPeers,
+    Settings::Security::KeySize,
+    Settings::Security::TlsEnabled,
+    Settings::Server::ClipboardSize,
+    Settings::Server::DefaultLockToComputerState,
+    Settings::Server::DisableLockToComputer,
+    Settings::Server::EnableClipboard,
+    Settings::Server::EnableFileDragDrop,
+    Settings::Server::EnableHeartbeat,
+    Settings::Server::EnableSwitchDelay,
+    Settings::Server::EnableSwitchDoubleTap,
+    Settings::Server::ExternalConfig,
+    Settings::Server::ExternalConfigFile,
+    Settings::Server::GridHeight,
+    Settings::Server::GridWidth,
+    Settings::Server::Heartbeat,
+    Settings::Server::Protocol,
+    Settings::Server::RelativeMouseMoves,
+    Settings::Server::SwitchDelay,
+    Settings::Server::SwitchDoubleTap,
+    Settings::Server::TrackpadGestures,
+    Settings::Server::TouchIdInMenuBar,
+};
+
+// "daemon" is no longer used: its old keys are cleaned up
+const std::set<std::string_view> kGroups = {"client", "core", "daemon", "gui", "log", "security", "server"};
+
+// The other switches are off by default
+const std::set<std::string_view> kOnByDefault = {
+    Settings::Security::TlsEnabled,       Settings::Security::CheckPeers,     Settings::Server::EnableClipboard,
+    Settings::Server::EnableFileDragDrop, Settings::Server::TrackpadGestures,
+};
+
+// Settings that got another name in Deskflow, REMOVE FOR 2.0
+const std::map<std::string_view, std::string_view> kNewNames = {
+    {"core/screenName", Settings::Core::ComputerName},
+    {"internalConfig/numColumns", Settings::Server::GridWidth},
+    {"internalConfig/numRows", Settings::Server::GridHeight},
+    {"internalConfig/heartbeat", Settings::Server::Heartbeat},
+    {"internalConfig/switchDelay", Settings::Server::SwitchDelay},
+    {"internalConfig/hasHeartbeat", Settings::Server::EnableHeartbeat},
+    {"internalConfig/hasSwitchDelay", Settings::Server::EnableSwitchDelay},
+    {"internalConfig/hasSwitchDoubleTap", Settings::Server::EnableSwitchDoubleTap},
+    {"internalConfig/clipboardSharing", Settings::Server::EnableClipboard},
+    {"internalConfig/disableLockToScreen", Settings::Server::DisableLockToComputer},
+    {"internalConfig/defaultLockToScreenState", Settings::Server::DefaultLockToComputerState},
+    {"internalConfig/switchDoubleTap", Settings::Server::SwitchDoubleTap},
+    {"internalConfig/relativeMouseMoves", Settings::Server::RelativeMouseMoves},
+    {"internalConfig/protocol", Settings::Server::Protocol},
+    {"internalConfig/clipboardSharingSize", Settings::Server::ClipboardSize},
+    {"internalConfig/win32KeepForeground", ""}, // gone
+    {"internalConfig/switchCorner", ""},        // gone
+};
+
+constexpr std::string_view kComputerGroup = "computer_";
+constexpr std::string_view kOldComputerGroup = "screen_";
+
+using Value = Settings::Value;
+using Computer = Settings::Computer;
+
+bool isAsciiLetterOrDigit(char c)
 {
-  static Settings m;
-  return &m;
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
 }
 
-void Settings::setSettingsFile(const QString &settingsFile)
+//! A name that works in the configuration of the server and as a host name
+std::string cleanComputerName(const std::string &name)
 {
-  if (Settings::settingsFile() == settingsFile) {
-    qDebug("settings file already set, skipping");
-    return;
-  }
-
-  if (instance()->m_settings)
-    instance()->m_settings->deleteLater();
-
-  instance()->m_settingsWatcher->removePath(instance()->m_settings->fileName());
-  instance()->m_settings = new QSettings(settingsFile, QSettings::IniFormat, instance());
-  instance()->m_settingsWatcher->addPath(settingsFile);
-  instance()->m_settingsProxy->load(settingsFile);
-  qInfo().noquote() << "settings file changed:" << instance()->m_settings->fileName();
-
-  instance()->upgradeSettings();
-  instance()->cleanSettings();
-  instance()->setupComputerName();
-  instance()->checkIfSettingsWritableChange();
-}
-
-Settings::Settings(QObject *parent) : QObject(parent), m_settingsWatcher{new QFileSystemWatcher(this)}
-{
-  auto configHome = qEnvironmentVariable("XDG_CONFIG_HOME");
-  if (configHome.isEmpty())
-    configHome = QStringLiteral("%1/Library").arg(QDir::homePath());
-  importOrbitSettings(QStringLiteral("%1/Orbit").arg(configHome), QStringLiteral("%1/%2").arg(configHome, kAppName));
-
-  QString fileToLoad;
-  if (const auto xdgConfigHome = qEnvironmentVariable("XDG_CONFIG_HOME"); !xdgConfigHome.isEmpty())
-    fileToLoad = QStringLiteral("%1/%2/%2.conf").arg(xdgConfigHome, kAppName);
-  else if (QFile(UserSettingFile).exists())
-    fileToLoad = UserSettingFile;
-  else if (QFile(SystemSettingFile).exists())
-    fileToLoad = SystemSettingFile;
-  else
-    fileToLoad = UserSettingFile;
-
-  m_settings = new QSettings(fileToLoad, QSettings::IniFormat, this);
-  m_settingsWritable = m_settings->isWritable();
-  m_settingsWatcher->addPath(m_settings->fileName());
-  connect(m_settingsWatcher, &QFileSystemWatcher::fileChanged, this, &Settings::checkIfSettingsWritableChange);
-  m_settingsProxy = std::make_shared<QSettingsProxy>();
-  m_settingsProxy->load(fileToLoad);
-  qInfo().noquote() << "initial settings file:" << m_settings->fileName();
-
-  upgradeSettings();
-  cleanSettings();
-  setupComputerName();
-}
-
-void Settings::upgradeSettings()
-{
-  if (const auto logValue = m_settings->value(Settings::Log::Level).toString();
-      !LogLevel::logLevelOptions().contains(logValue, Qt::CaseInsensitive))
-    m_settings->setValue(Settings::Log::Level, defaultValue(Settings::Log::Level));
-  const auto screenKeys = m_settings->allKeys().filter("screen_");
-  for (const auto &key : screenKeys) {
-    auto newKey = key;
-    newKey.replace("screen_", "computer_");
-    m_settings->setValue(newKey, m_settings->value(key));
-  }
-  for (const auto [oldKey, newKey] : m_upgradedMap.asKeyValueRange()) {
-    if (m_settings->contains(newKey) || !m_settings->contains(oldKey))
+  std::string clean;
+  bool isAfterSpace = false;
+  for (const char c : name) {
+    if (c == ' ' || (c >= '\t' && c <= '\r')) {
+      isAfterSpace = true;
       continue;
-    if (oldKey == InternalConfig::Protocol) {
-      m_settings->setValue(newKey, networkProtocolToOption(NetworkProtocol(m_settings->value(oldKey).toInt())));
-    } else if (oldKey == InternalConfig::ClipboardSharingSize) {
-      m_settings->setValue(newKey, m_settings->value(oldKey).toUInt() / 1024);
-    } else {
-      m_settings->setValue(newKey, m_settings->value(oldKey));
     }
+    if (isAfterSpace)
+      clean += '_';
+    isAfterSpace = false;
+    if (isAsciiLetterOrDigit(c) || c == '_' || c == '-' || c == '.')
+      clean += c;
   }
+  const auto trim = [&clean] {
+    constexpr auto kMarks = "-_.";
+    clean.erase(0, clean.find_first_not_of(kMarks));
+    clean.erase(clean.find_last_not_of(kMarks) + 1);
+  };
+  trim();
+  if (clean.size() > 255) {
+    clean.resize(255);
+    trim();
+  }
+  return clean;
+}
 
-  // move to computers
+Value valueOf(const Entries &entries, const std::string &key)
+{
+  const auto entry = entries.find(key);
+  return entry == entries.end() ? Value() : Value::written(entry->second);
+}
 
-  m_settings->beginGroup("internalConfig");
-  const int screenArraySize = m_settings->beginReadArray("screens");
-  m_settings->endArray();
-  m_settings->endGroup();
+//! The parts of an array in @p entries, such as "screens", as the prefix of their keys
+std::vector<std::string> array(const Entries &entries, const std::string &name)
+{
+  std::vector<std::string> parts;
+  const int size = valueOf(entries, name + "/size").toInt();
+  for (int i = 1; i <= size; ++i)
+    parts.push_back(name + "/" + std::to_string(i) + "/");
+  return parts;
+}
 
-  for (int i = 1; i <= screenArraySize; i++) {
-    m_settings->beginGroup("internalConfig");
-    m_settings->beginReadArray("screens");
-    m_settings->setArrayIndex(i);
-    const auto name = m_settings->value("name", {}).toString();
+void setIfMissing(Entries &entries, const std::string &key, const Value &value)
+{
+  if (value.written())
+    entries.try_emplace(key, *value.written());
+}
 
-    if (name.isEmpty()) {
-      m_settings->endArray();
-      m_settings->endGroup();
+//! What belonged to a place in the arrangement is now kept by the name of the
+//! computer there, REMOVE FOR 2.0
+void moveToComputers(Entries &entries)
+{
+  for (const auto &place : array(entries, "internalConfig/screens")) {
+    const auto name = valueOf(entries, place + "name").toString();
+    if (name.empty())
       continue;
-    }
+    const auto set = [&entries, &name](std::string_view setting, const Value &value) {
+      setIfMissing(entries, Computer::key(name, setting), value);
+    };
+    set(Computer::Name, name);
+    set(Computer::SwitchCornerSize, valueOf(entries, place + "switchCornerSize"));
 
-    int switchCornerSize = 0;
-    if (m_settings->contains("switchCornerSize"))
-      switchCornerSize = m_settings->value("switchCornerSize", 0).toInt();
-
-    QList<bool> fixTemp;
-    if (m_settings->contains("fixArray/size")) {
-      int fixArraySize = m_settings->beginReadArray("fixArray");
-      for (int j = 0; j < fixArraySize; j++) {
-        m_settings->setArrayIndex(j);
-        fixTemp.append(m_settings->value("fix").toBool());
+    const auto move = [&](const std::string &list, const std::string &key, const auto &settings, const auto &convert) {
+      size_t i = 0;
+      for (const auto &part : array(entries, place + list)) {
+        if (i < settings.size())
+          set(settings[i], convert(valueOf(entries, part + key), i));
+        ++i;
       }
-      m_settings->endArray();
-    }
+    };
+    const auto flag = [](const Value &value, size_t) { return Value(value.toBool()); };
+    const auto modifier = [](const Value &value, size_t i) {
+      const int modifier = value.toInt();
+      return Value(valueToKeyboardModifierOption(modifier == -1 ? static_cast<int>(i) : modifier));
+    };
+    move(
+        "fixArray", "fix",
+        std::vector{Computer::HalfDuplexCapsLock, Computer::HalfDuplexNumLock, Computer::HalfDuplexScrollLock}, flag
+    );
+    move(
+        "switchCornerArray", "switchCorner",
+        std::vector{
+            Computer::SwitchCornerTopLeft, Computer::SwitchCornerTopRight, Computer::SwitchCornerBottomLeft,
+            Computer::SwitchCornerBottomRight
+        },
+        flag
+    );
+    move(
+        "modifierArray", "modifier",
+        std::vector{
+            Computer::ModifierShift, Computer::ModifierCtrl, Computer::ModifierAlt, Computer::ModifierMeta,
+            Computer::ModifierSuper, Computer::ModifierAltGr
+        },
+        modifier
+    );
 
-    QList<bool> cornerTemp;
-    if (m_settings->contains("switchCornerArray/size")) {
-      int cornerArraySize = m_settings->beginReadArray("switchCornerArray");
-      for (int j = 0; j < cornerArraySize; j++) {
-        m_settings->setArrayIndex(j);
-        cornerTemp.append(m_settings->value("switchCorner").toBool());
-      }
-      m_settings->endArray();
+    std::vector<std::string> aliases;
+    for (const auto &part : array(entries, place + "aliasArray")) {
+      const auto alias = valueOf(entries, part + "alias").toString();
+      if (std::ranges::find(aliases, alias) == aliases.end())
+        aliases.push_back(alias);
     }
-
-    QList<QString> modifierTemp;
-    if (m_settings->contains("modifierArray/size")) {
-      int modifierArraySize = m_settings->beginReadArray("modifierArray");
-      for (int j = 0; j < modifierArraySize; j++) {
-        m_settings->setArrayIndex(j);
-        auto modifier = m_settings->value("modifier").toInt();
-        modifierTemp.append(
-            modifier == -1 ? valueToKeyboardModifierOption(j) : valueToKeyboardModifierOption(modifier)
-        );
-      }
-      m_settings->endArray();
-    }
-
-    QStringList aliases;
-    if (m_settings->contains("aliasArray/size")) {
-      int aliasList = m_settings->beginReadArray("aliasArray");
-      for (int j = 0; j < aliasList; j++) {
-        m_settings->setArrayIndex(j);
-        aliases.append(m_settings->value("alias").toString());
-      }
-      m_settings->endArray();
-      aliases.removeDuplicates();
-    }
-    m_settings->endArray();
-    m_settings->endGroup();
-
-    // Write Settings
-    if (!m_settings->contains(Settings::Computer::Name.arg(name)))
-      m_settings->setValue(Settings::Computer::Name.arg(name), name);
-    if (!m_settings->contains(Settings::Computer::SwitchCornerSize.arg(name)))
-      m_settings->setValue(Settings::Computer::SwitchCornerSize.arg(name), switchCornerSize);
-    if (!m_settings->contains(Settings::Computer::HalfDuplexCapsLock.arg(name)))
-      m_settings->setValue(Settings::Computer::HalfDuplexCapsLock.arg(name), fixTemp.at(0));
-    if (!m_settings->contains(Settings::Computer::HalfDuplexNumLock.arg(name)))
-      m_settings->setValue(Settings::Computer::HalfDuplexNumLock.arg(name), fixTemp.at(1));
-    if (!m_settings->contains(Settings::Computer::HalfDuplexScrollLock.arg(name)))
-      m_settings->setValue(Settings::Computer::HalfDuplexScrollLock.arg(name), fixTemp.at(2));
-    if (!m_settings->contains(Settings::Computer::SwitchCornerTopLeft.arg(name)))
-      m_settings->setValue(Settings::Computer::SwitchCornerTopLeft.arg(name), cornerTemp.at(0));
-    if (!m_settings->contains(Settings::Computer::SwitchCornerTopRight.arg(name)))
-      m_settings->setValue(Settings::Computer::SwitchCornerTopRight.arg(name), cornerTemp.at(1));
-    if (!m_settings->contains(Settings::Computer::SwitchCornerBottomLeft.arg(name)))
-      m_settings->setValue(Settings::Computer::SwitchCornerBottomLeft.arg(name), cornerTemp.at(2));
-    if (!m_settings->contains(Settings::Computer::SwitchCornerBottomRight.arg(name)))
-      m_settings->setValue(Settings::Computer::SwitchCornerBottomRight.arg(name), cornerTemp.at(3));
-    if (!m_settings->contains(Settings::Computer::ModifierShift.arg(name)))
-      m_settings->setValue(Settings::Computer::ModifierShift.arg(name), modifierTemp.at(0));
-    if (!m_settings->contains(Settings::Computer::ModifierCtrl.arg(name)))
-      m_settings->setValue(Settings::Computer::ModifierCtrl.arg(name), modifierTemp.at(1));
-    if (!m_settings->contains(Settings::Computer::ModifierAlt.arg(name)))
-      m_settings->setValue(Settings::Computer::ModifierAlt.arg(name), modifierTemp.at(2));
-    if (!m_settings->contains(Settings::Computer::ModifierMeta.arg(name)))
-      m_settings->setValue(Settings::Computer::ModifierMeta.arg(name), modifierTemp.at(3));
-    if (!m_settings->contains(Settings::Computer::ModifierSuper.arg(name)))
-      m_settings->setValue(Settings::Computer::ModifierSuper.arg(name), modifierTemp.at(4));
-    if (!m_settings->contains(Settings::Computer::ModifierAltGr.arg(name)))
-      m_settings->setValue(Settings::Computer::ModifierAltGr.arg(name), modifierTemp.at(5));
-    if (!m_settings->contains(Settings::Computer::Aliases.arg(name))) {
-      m_settings->setValue(Settings::Computer::Aliases.arg(name), aliases);
-    }
+    if (!aliases.empty())
+      set(Computer::Aliases, aliases);
   }
 }
 
-void Settings::cleanSettings()
+//! The settings of older versions under their names of now
+void upgrade(Entries &entries)
 {
-  const QStringList keys = m_settings->allKeys();
-  for (const QString &key : keys) {
-    if (m_oldServerConfigKeys.contains(key) || key.startsWith("screen_"))
-      m_settings->remove(key);
-    if (key.startsWith(QStringLiteral("internalConfig")))
+  if (const std::string level(Settings::Log::Level); !LogLevel::isOption(valueOf(entries, level).toString()))
+    entries[level] = "Info";
+
+  for (const auto &[key, value] : Entries(entries)) {
+    if (key.starts_with(kOldComputerGroup))
+      entries[std::string(kComputerGroup) + key.substr(kOldComputerGroup.size())] = value;
+  }
+  for (const auto &[oldKey, newKey] : kNewNames) {
+    const auto value = valueOf(entries, std::string(oldKey));
+    if (newKey.empty() || !value.written())
       continue;
-    if (const auto group = key.mid(0, key.indexOf('/')); !m_validKeys.contains(key) && m_validGroup.contains(group))
-      m_settings->remove(key);
-    if (!m_settings->value(key).isValid())
-      m_settings->remove(key);
+    const std::string key(newKey);
+    if (newKey == Settings::Server::Protocol)
+      setIfMissing(entries, key, networkProtocolToOption(static_cast<NetworkProtocol>(value.toInt())));
+    else if (newKey == Settings::Server::ClipboardSize)
+      setIfMissing(entries, key, value.toInt() / 1024);
+    else
+      setIfMissing(entries, key, value);
   }
+  moveToComputers(entries);
 }
 
-void Settings::setupComputerName()
+//! Removes what this version has no use for
+void clean(Entries &entries)
 {
-  if (m_settings->value(Settings::Core::ComputerName).toString().isEmpty())
-    m_settings->setValue(Settings::Core::ComputerName, cleanComputerName(QSysInfo::machineHostName()));
+  std::erase_if(entries, [](const auto &entry) {
+    const auto &[key, value] = entry;
+    const auto group = std::string_view(key).substr(0, key.find('/'));
+    return kNewNames.contains(key) || key.starts_with(kOldComputerGroup) ||
+           (kGroups.contains(group) && std::ranges::find(kValidKeys, key) == kValidKeys.end()) ||
+           (group != "internalConfig" && value == IniFile::kNothing);
+  });
 }
 
-QString Settings::cleanComputerName(const QString &name)
+//! The settings file to start with
+std::string initialFile()
 {
-  static const auto hyphen = QStringLiteral("-");
-  static const auto space = QStringLiteral(" ");
-  static const auto underscore = QStringLiteral("_");
-  static const auto period = QStringLiteral(".");
-  static const auto nameRegex = QRegularExpression(QStringLiteral("[^\\w\\-\\.]"));
+  const auto *set = std::getenv("XDG_CONFIG_HOME");
+  const bool isSet = set != nullptr && *set != '\0';
+  const auto folder = isSet ? std::string(set) : homePath() + "/Library";
+  importOrbitSettings(folder + "/Orbit", folder + "/" + kAppName);
 
-  QString cleanName = name.simplified();
-  cleanName.replace(space, underscore);
-  cleanName.replace(nameRegex, {});
-  while (cleanName.startsWith(hyphen) || cleanName.startsWith(underscore) || cleanName.startsWith(period))
-    cleanName.removeFirst();
-  while (cleanName.endsWith(hyphen) || cleanName.endsWith(underscore) || cleanName.endsWith(period))
-    cleanName.removeLast();
-  if (cleanName.length() > 255) {
-    cleanName.truncate(255);
-    cleanName = cleanComputerName(cleanName);
-  }
-  return cleanName;
+  const auto inFolder = std::string("/") + kAppName + "/" + kAppName + ".conf";
+  const auto forAllUsers = "/Library" + inFolder;
+  if (!isSet && !fs::exists(folder + inFolder) && fs::exists(forAllUsers))
+    return forAllUsers;
+  return folder + inFolder;
 }
 
-void Settings::checkIfSettingsWritableChange()
+Value computerDefault(std::string_view setting)
 {
-  if (!instance()->m_settingsWatcher->files().contains(Settings::settingsFile()))
-    m_settingsWatcher->addPath(Settings::settingsFile());
-
-  bool writable = Settings::isWritable();
-  if (writable == m_settingsWritable)
-    return;
-  qDebug() << QString("Setting are now %1").arg(writable ? "writable" : "readonly");
-  instance()->m_settingsWritable = writable;
-  Q_EMIT instance()->settingsWritableChanged(writable);
-}
-
-QVariant Settings::defaultValue(const QString &key)
-{
-  if (key.startsWith(QStringLiteral("computer_"))) {
-    const auto computerKey = key.mid(key.indexOf('/') + 1);
-    return computerDefaults(computerKey);
-  }
-
-  if (m_defaultFalseValues.contains(key))
+  const auto has = [&setting](std::string_view part) { return setting.find(part) != std::string_view::npos; };
+  if (setting.starts_with("halfDuplex") || has("Left") || has("Right"))
     return false;
+  if (setting == Computer::SwitchCornerSize)
+    return 0;
+  if (setting == Computer::ModifierAlt)
+    return keyboardModifierToOption(KeyboardModifier::Alt);
+  if (setting == Computer::ModifierAltGr)
+    return keyboardModifierToOption(KeyboardModifier::AltGr);
+  if (setting == Computer::ModifierCtrl)
+    return keyboardModifierToOption(KeyboardModifier::Ctrl);
+  if (setting == Computer::ModifierMeta)
+    return keyboardModifierToOption(KeyboardModifier::Meta);
+  if (setting == Computer::ModifierShift)
+    return keyboardModifierToOption(KeyboardModifier::Shift);
+  if (setting == Computer::ModifierSuper)
+    return keyboardModifierToOption(KeyboardModifier::Super);
+  return {};
+}
 
-  if (m_defaultTrueValues.contains(key))
-    return true;
+} // namespace
+
+//
+// Settings::Value
+//
+
+Settings::Value::Value(const std::string &text) : m_written(IniFile::encode(text))
+{
+  // do nothing
+}
+
+Settings::Value::Value(const char *text) : Value(std::string(text))
+{
+  // do nothing
+}
+
+Settings::Value::Value(bool value) : m_written(value ? "true" : "false")
+{
+  // do nothing
+}
+
+Settings::Value::Value(int value) : m_written(std::to_string(value))
+{
+  // do nothing
+}
+
+Settings::Value::Value(double value)
+{
+  char text[32];
+  const auto result = std::to_chars(std::begin(text), std::end(text), value);
+  m_written = std::string(text, result.ptr);
+}
+
+Settings::Value::Value(const std::vector<std::string> &texts) : m_written(IniFile::encodeList(texts))
+{
+  // do nothing
+}
+
+Settings::Value Settings::Value::written(const std::string &text)
+{
+  Value value;
+  value.m_written = text;
+  return value;
+}
+
+std::vector<std::string> Settings::Value::toStringList() const
+{
+  return m_written ? IniFile::decode(*m_written) : std::vector<std::string>();
+}
+
+std::string Settings::Value::toString() const
+{
+  const auto texts = toStringList();
+  return texts.size() == 1 ? texts.front() : "";
+}
+
+bool Settings::Value::toBool() const
+{
+  const auto text = toString();
+  return !text.empty() && text != "0" && strcasecmp(text.c_str(), "false") != 0;
+}
+
+int Settings::Value::toInt() const
+{
+  const auto text = toString();
+  int value = 0;
+  const auto result = std::from_chars(text.data(), text.data() + text.size(), value);
+  return result.ptr == text.data() + text.size() ? value : 0;
+}
+
+double Settings::Value::toDouble() const
+{
+  const auto text = toString();
+  char *end = nullptr;
+  // the C locale: a program only gets the one of the user when it asks for it
+  const double value = std::strtod(text.c_str(), &end);
+  return end == text.c_str() + text.size() ? value : 0;
+}
+
+//
+// Settings::Store
+//
+
+//! The settings in memory; its functions are for one thread at a time
+class Settings::Store
+{
+public:
+  Store()
+  {
+    open(initialFile());
+    LOG_INFO("initial settings file: %s", m_file.c_str());
+  }
+
+  void open(const std::string &file)
+  {
+    m_file = fs::absolute(file).lexically_normal();
+    change([](Entries &entries) {
+      upgrade(entries);
+      clean(entries);
+      const std::string name(Core::ComputerName);
+      if (valueOf(entries, name).toString().empty()) {
+        utsname system{};
+        uname(&system);
+        entries[name] = IniFile::encode(cleanComputerName(system.nodename));
+      }
+    });
+  }
+
+  //! Has @p edit change what is in the file now
+  template <typename Edit> void change(const Edit &edit)
+  {
+    const auto before = IniFile::read(m_file);
+    m_entries = before;
+    edit(m_entries);
+    if (m_entries != before && !IniFile::write(m_file, m_entries))
+      LOG_WARN("settings not saved: %s", m_file.c_str());
+  }
+
+  std::mutex m_mutex;
+  std::string m_file;
+  Entries m_entries;
+};
+
+Settings::Store &Settings::store()
+{
+  static Store store;
+  return store;
+}
+
+//
+// Settings
+//
+
+std::string Settings::Computer::key(std::string_view computer, std::string_view setting)
+{
+  return std::string(kComputerGroup) + std::string(computer) + "/" + std::string(setting);
+}
+
+void Settings::setSettingsFile(const std::string &settingsFile)
+{
+  std::scoped_lock lock{store().m_mutex};
+  store().open(settingsFile);
+  LOG_INFO("settings file changed: %s", store().m_file.c_str());
+}
+
+void Settings::reload()
+{
+  std::scoped_lock lock{store().m_mutex};
+  store().m_entries = IniFile::read(store().m_file);
+}
+
+Settings::Value Settings::value(std::string_view key)
+{
+  {
+    std::scoped_lock lock{store().m_mutex};
+    if (auto value = valueOf(store().m_entries, std::string(key)); value.written())
+      return value;
+  }
+  return defaultValue(key);
+}
+
+void Settings::setValue(std::string_view key, const Value &value)
+{
+  const auto cleaned = key == Core::ComputerName && value.written() ? cleanComputerName(value.toString()) : value;
+  std::scoped_lock lock{store().m_mutex};
+  if (valueOf(store().m_entries, std::string(key)) == cleaned)
+    return;
+  store().change([&key, &cleaned](Entries &entries) {
+    if (cleaned.written())
+      entries[std::string(key)] = *cleaned.written();
+    else
+      entries.erase(std::string(key));
+  });
+}
+
+void Settings::replaceGroup(std::string_view group, const std::map<std::string, Value> &values)
+{
+  const auto prefix = std::string(group) + "/";
+  std::scoped_lock lock{store().m_mutex};
+  store().change([&prefix, &values](Entries &entries) {
+    std::erase_if(entries, [&prefix](const auto &entry) { return entry.first.starts_with(prefix); });
+    for (const auto &[key, value] : values) {
+      if (value.written())
+        entries[prefix + key] = *value.written();
+    }
+  });
+}
+
+void Settings::clear()
+{
+  std::scoped_lock lock{store().m_mutex};
+  store().change([](Entries &entries) { entries.clear(); });
+}
+
+Settings::Value Settings::defaultValue(std::string_view key)
+{
+  if (key.starts_with(kComputerGroup))
+    return computerDefault(key.substr(key.find('/') + 1));
 
   if (key == Security::Certificate)
-    return QStringLiteral("%1/%2.pem").arg(Settings::tlsDir(), kAppId);
+    return tlsDir() + "/" + kAppId + ".pem";
 
   if (key == Security::KeySize)
     return 2048;
 
   if (key == Log::File)
-    return QStringLiteral("%1/%2.log").arg(QDir::homePath(), kAppId);
+    return homePath() + "/" + kAppId + ".log";
 
   if (key == Log::Level)
-    return QVariant::fromValue(LogLevel::Level::Info).toString();
+    return "Info";
 
   if (key == Server::ExternalConfigFile)
-    return QStringLiteral("%1/%2-server.conf").arg(Settings::settingsPath(), kAppId);
+    return settingsPath() + "/" + kAppId + "-server.conf";
 
   if (key == Core::Port)
     return 24800;
 
-  // a new install joins a server; making this computer the server is a choice
+  // a client: a new install joins a server, making this computer the server is a choice
   if (key == Core::CoreMode)
-    return Settings::CoreMode::Client;
+    return 1;
 
   if (key == Client::YScrollScale || key == Client::XScrollScale)
     return 1.0;
@@ -318,143 +544,66 @@ QVariant Settings::defaultValue(const QString &key)
   if (key == Server::ClipboardSize)
     return 5; // 5 MiB
 
-  return QVariant();
+  // the other switches are off without a value too
+  if (kOnByDefault.contains(key))
+    return true;
+
+  return {};
 }
 
-QSettingsProxy &Settings::proxy()
+const std::vector<std::string_view> &Settings::validKeys()
 {
-  return *instance()->m_settingsProxy;
+  return kValidKeys;
+}
+
+std::vector<std::string> Settings::knownComputers()
+{
+  std::vector<std::string> computers;
+  std::string lastGroup;
+  std::scoped_lock lock{store().m_mutex};
+  for (const auto &key : store().m_entries | std::views::keys) {
+    const auto group = key.substr(0, key.find('/'));
+    if (!key.starts_with(kComputerGroup) || group == lastGroup)
+      continue;
+    lastGroup = group;
+    computers.push_back(valueOf(store().m_entries, group + "/name").toString());
+  }
+  return computers;
 }
 
 NetworkProtocol Settings::networkProtocol()
 {
-  return networkProtocolFromString(Settings::value(Server::Protocol).toString());
+  return networkProtocolFromString(value(Server::Protocol).toString());
 }
 
-void Settings::save(bool emitSaving)
+std::string Settings::settingsFile()
 {
-  if (!Settings::isWritable())
-    qWarning().noquote() << "settings not saved, file is read-only:" << Settings::settingsFile();
-  if (emitSaving)
-    Q_EMIT instance()->serverSettingsChanged();
-  instance()->m_settings->sync();
+  std::scoped_lock lock{store().m_mutex};
+  return store().m_file;
 }
 
-QStringList Settings::validKeys()
+std::string Settings::settingsPath()
 {
-  return Settings::m_validKeys;
+  return fs::path(settingsFile()).parent_path();
 }
 
-QString Settings::serverConfigFile()
+std::string Settings::serverConfigFile()
 {
-  bool useExt = value(Server::ExternalConfig).toBool();
-  return useExt ? value(Server::ExternalConfigFile).toString() : defaultValue(Server::ExternalConfigFile).toString();
+  const auto key = Server::ExternalConfigFile;
+  return (value(Server::ExternalConfig).toBool() ? value(key) : defaultValue(key)).toString();
 }
 
-bool Settings::isServerConfigFileReadable()
+std::string Settings::tlsDir()
 {
-  auto file = QFile(serverConfigFile());
-  return file.open(QFile::ReadOnly);
+  return settingsPath() + "/tls";
 }
 
-bool Settings::isWritable()
+std::string Settings::tlsTrustedServersDb()
 {
-  return instance()->m_settings->isWritable();
+  return tlsDir() + "/trusted-servers";
 }
 
-QString Settings::settingsFile()
+std::string Settings::tlsTrustedClientsDb()
 {
-  return QFileInfo(instance()->m_settings->fileName()).absoluteFilePath();
-}
-
-QString Settings::settingsPath()
-{
-  return QFileInfo(instance()->m_settings->fileName()).absolutePath();
-}
-
-QString Settings::tlsDir()
-{
-  return QStringLiteral("%1/tls").arg(instance()->settingsPath());
-}
-
-QString Settings::tlsTrustedServersDb()
-{
-  return QFileInfo(QStringLiteral("%1/trusted-servers").arg(instance()->tlsDir())).absoluteFilePath();
-}
-
-QString Settings::tlsTrustedClientsDb()
-{
-  return QFileInfo(QStringLiteral("%1/trusted-clients").arg(instance()->tlsDir())).absoluteFilePath();
-}
-
-QString Settings::logLevelText()
-{
-  return Settings::value(Log::Level).toString();
-}
-
-void Settings::setValue(const QString &key, const QVariant &value)
-{
-  auto *settings = instance()->m_settings;
-  if (settings->value(key) == value)
-    return;
-
-  if (!value.isValid())
-    settings->remove(key);
-  else {
-    if (key == Settings::Core::ComputerName)
-      settings->setValue(key, cleanComputerName(value.toString()));
-    else
-      settings->setValue(key, value);
-  }
-
-  settings->sync();
-  Q_EMIT instance()->settingsChanged(key);
-}
-
-QVariant Settings::value(const QString &key)
-{
-  return instance()->m_settings->value(key, defaultValue(key));
-}
-
-void Settings::removeUnknownComputers(const QStringList &knownComputers)
-{
-  const QStringList knownGroups = instance()->m_settings->childGroups();
-  for (const auto &group : knownGroups) {
-    if (m_validGroup.contains(group) || knownComputers.contains(group))
-      continue;
-    instance()->m_settings->remove(group);
-  }
-}
-
-QVariant Settings::computerDefaults(const QString &key)
-{
-  if (key.contains(QStringLiteral("halfDuplex")) || key.contains("Left") || key.contains("Right"))
-    return false;
-  if (key.endsWith("switchCornerSize"))
-    return 0;
-  if (key == "modifierAlt")
-    return keyboardModifierToOption(KeyboardModifier::Alt);
-  if (key == "modifierAltGr")
-    return keyboardModifierToOption(KeyboardModifier::AltGr);
-  if (key == "modifierCtrl")
-    return keyboardModifierToOption(KeyboardModifier::Ctrl);
-  if (key == "modifierMeta")
-    return keyboardModifierToOption(KeyboardModifier::Meta);
-  if (key == "modifierShift")
-    return keyboardModifierToOption(KeyboardModifier::Shift);
-  if (key == "modifierSuper")
-    return keyboardModifierToOption(KeyboardModifier::Super);
-  return QVariant();
-}
-
-QStringList Settings::knownComputers()
-{
-  const QStringList knownGroups = instance()->m_settings->childGroups();
-  QStringList computers;
-  for (const auto &group : knownGroups) {
-    if (group.startsWith("computer_")) {
-      computers.append(Settings::value(QStringLiteral("%1/name").arg(group)).toString());
-    }
-  }
-  return computers;
+  return tlsDir() + "/trusted-clients";
 }

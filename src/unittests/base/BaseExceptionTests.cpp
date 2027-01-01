@@ -3,26 +3,24 @@
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-FileCopyrightText: (C) 2014 - 2021 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "BaseExceptionTests.h"
-
+#include "../Test.h"
 #include "base/BaseException.h"
 
-void BaseExceptionTests::empty()
+TEST(empty)
 {
   BaseException BaseException;
   const char *result = BaseException.what();
 
-  QCOMPARE(result, "");
+  CHECK_EQUAL(result, "");
 }
 
-void BaseExceptionTests::nonEmpty()
+TEST(nonEmpty)
 {
   BaseException BaseException("test");
   const char *result = BaseException.what();
 
-  QCOMPARE(result, "test");
+  CHECK_EQUAL(result, "test");
 }
-
-QTEST_MAIN(BaseExceptionTests)

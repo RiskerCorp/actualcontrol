@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 create_test(
   NAME ClipboardTests
@@ -96,5 +96,13 @@ create_test(
   DEPENDS app
   LIBS arch base io
   SOURCE WheelLinesTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
+  NAME CoreIpcServerTests
+  DEPENDS app
+  LIBS server client arch base io mt net platform
+  SOURCE CoreIpcServerTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
 )

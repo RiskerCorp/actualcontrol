@@ -3,9 +3,11 @@
  * SPDX-FileCopyrightText: (C) 2026 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "ClientProxyTests.h"
+#include "../Test.h"
+#include "base/Log.h"
 
 #include "../deskflow/MockEventQueue.h"
 #include "deskflow/AppUtil.h"
@@ -25,11 +27,14 @@
 #include <string>
 #include <vector>
 
-#include <QByteArray>
-#include <QTemporaryDir>
-#include <QTest>
 #include <filesystem>
 #include <fstream>
+
+namespace {
+
+Log s_log;
+
+} // namespace
 
 namespace {
 
@@ -58,7 +63,7 @@ public:
 class CapturingStream : public deskflow::IStream
 {
 public:
-  QByteArray take()
+  std::string take()
   {
     auto bytes = m_buffer;
     m_buffer.clear();
@@ -76,7 +81,7 @@ public:
   }
 
   // whole messages written since the last take
-  std::vector<QByteArray> takeMessages()
+  std::vector<std::string> takeMessages()
   {
     auto messages = m_messages;
     take();
@@ -88,7 +93,7 @@ public:
     m_buffer.append(static_cast<const char *>(buffer), n);
     if (n >= 4) {
       m_codes.emplace_back(static_cast<const char *>(buffer), 4);
-      m_messages.emplace_back(static_cast<const char *>(buffer), static_cast<int>(n));
+      m_messages.emplace_back(static_cast<const char *>(buffer), n);
     }
   }
 
@@ -97,7 +102,7 @@ public:
   }
 
   // bytes the proxy will read back (for messages coming from the client)
-  void feed(const QByteArray &bytes)
+  void feed(const std::string &bytes)
   {
     m_input.append(bytes);
   }
@@ -106,9 +111,9 @@ public:
   {
     const auto count = std::min<uint32_t>(n, static_cast<uint32_t>(m_input.size()));
     if (buffer != nullptr) {
-      memcpy(buffer, m_input.constData(), count);
+      memcpy(buffer, m_input.data(), count);
     }
-    m_input.remove(0, count);
+    m_input.erase(0, count);
     return count;
   }
 
@@ -140,10 +145,10 @@ public:
   }
 
 private:
-  QByteArray m_buffer;
-  QByteArray m_input;
+  std::string m_buffer;
+  std::string m_input;
   std::vector<std::string> m_codes;
-  std::vector<QByteArray> m_messages;
+  std::vector<std::string> m_messages;
 };
 
 // exposes parseMessage so tests can deliver client messages
@@ -172,28 +177,28 @@ std::vector<std::string> pumpUntil(TestProxy1_9 &proxy, CapturingStream *stream,
     all.insert(all.end(), codes.begin(), codes.end());
     if (std::count(all.begin(), all.end(), std::string(code, 4)) >= count) {
       // give a stray extra message the chance to show up
-      QTest::qWait(20);
+      test::wait(std::chrono::milliseconds(20));
       proxy.pump();
       codes = stream->takeCodes();
       all.insert(all.end(), codes.begin(), codes.end());
       break;
     }
-    QTest::qWait(5);
+    test::wait(std::chrono::milliseconds(5));
   }
   return all;
 }
 
-uint32_t readBe32(const QByteArray &bytes, int pos)
+uint32_t readBe32(const std::string &bytes, size_t pos)
 {
-  const auto *p = reinterpret_cast<const uint8_t *>(bytes.constData() + pos);
+  const auto *p = reinterpret_cast<const uint8_t *>(bytes.data() + pos);
   return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | p[3];
 }
 
-QByteArray be32(uint32_t v)
+std::string be32(uint32_t v)
 {
-  QByteArray b;
+  std::string b;
   for (int shift = 24; shift >= 0; shift -= 8)
-    b.append(static_cast<char>((v >> shift) & 0xff));
+    b += static_cast<char>((v >> shift) & 0xff);
   return b;
 }
 
@@ -251,7 +256,7 @@ const std::string kLang = "en";
 
 } // namespace
 
-void ClientProxyTests::initTestCase()
+SETUP()
 {
   // the 1.8 constructor reads the keyboard layouts through AppUtil::instance()
   static TestAppUtil appUtil;
@@ -260,77 +265,78 @@ void ClientProxyTests::initTestCase()
 // These formats are frozen because shipped third-party clients parse them byte
 // for byte: Synergy 1.4 through 1.14.1 negotiate 1.4 through 1.7, Barrier and
 // Input Leap negotiate 1.6, and Synergy 1.14.2 onwards and Deskflow negotiate 1.8.
-void ClientProxyTests::keyDown_data()
+TEST(keyDown)
 {
-  QTest::addColumn<int>("minor");
-  QTest::addColumn<QByteArray>("expected");
-
-  QTest::newRow("1.0") << 0 << "DKDN" + QByteArray::fromHex("0061 0000");
-  QTest::newRow("1.1") << 1 << "DKDN" + QByteArray::fromHex("0061 0000 001e");
-  QTest::newRow("1.6") << 6 << "DKDN" + QByteArray::fromHex("0061 0000 001e");
-  QTest::newRow("1.7") << 7 << "DKDN" + QByteArray::fromHex("0061 0000 001e");
-  QTest::newRow("1.8") << 8 << "DKDL" + QByteArray::fromHex("0061 0000 001e 00000002") + "en";
+  struct Case
+  {
+    const char *name;
+    int minor;
+    std::string expected;
+  };
+  const Case cases[] = {
+      {"1.0", 0, "DKDN" + test::bytes("0061 0000")},
+      {"1.1", 1, "DKDN" + test::bytes("0061 0000 001e")},
+      {"1.6", 6, "DKDN" + test::bytes("0061 0000 001e")},
+      {"1.7", 7, "DKDN" + test::bytes("0061 0000 001e")},
+      {"1.8", 8, "DKDL" + test::bytes("0061 0000 001e 00000002") + "en"},
+  };
+  for (const auto &[caseName, minor, expected] : cases) {
+    const test::Case named(caseName);
+    ProxyUnderTest test(minor);
+    test.proxy->keyDown(kKey, kMask, kButton, kLang);
+    CHECK_EQUAL(test.stream->take(), expected);
+  }
 }
 
-void ClientProxyTests::keyDown()
+TEST(keyRepeat)
 {
-  QFETCH(int, minor);
-  QFETCH(QByteArray, expected);
-
-  ProxyUnderTest test(minor);
-  test.proxy->keyDown(kKey, kMask, kButton, kLang);
-  QCOMPARE(test.stream->take(), expected);
+  struct Case
+  {
+    const char *name;
+    int minor;
+    std::string expected;
+  };
+  const Case cases[] = {
+      {"1.0", 0, "DKRP" + test::bytes("0061 0000 0003")},
+      {"1.1", 1, "DKRP" + test::bytes("0061 0000 0003 001e")},
+      {"1.6", 6, "DKRP" + test::bytes("0061 0000 0003 001e")},
+      {"1.7", 7, "DKRP" + test::bytes("0061 0000 0003 001e")},
+      {"1.8", 8, "DKRP" + test::bytes("0061 0000 0003 001e 00000002") + "en"},
+  };
+  for (const auto &[caseName, minor, expected] : cases) {
+    const test::Case named(caseName);
+    ProxyUnderTest test(minor);
+    test.proxy->keyRepeat(kKey, kMask, kCount, kButton, kLang);
+    CHECK_EQUAL(test.stream->take(), expected);
+  }
 }
 
-void ClientProxyTests::keyRepeat_data()
+TEST(keyUp)
 {
-  QTest::addColumn<int>("minor");
-  QTest::addColumn<QByteArray>("expected");
-
-  QTest::newRow("1.0") << 0 << "DKRP" + QByteArray::fromHex("0061 0000 0003");
-  QTest::newRow("1.1") << 1 << "DKRP" + QByteArray::fromHex("0061 0000 0003 001e");
-  QTest::newRow("1.6") << 6 << "DKRP" + QByteArray::fromHex("0061 0000 0003 001e");
-  QTest::newRow("1.7") << 7 << "DKRP" + QByteArray::fromHex("0061 0000 0003 001e");
-  QTest::newRow("1.8") << 8 << "DKRP" + QByteArray::fromHex("0061 0000 0003 001e 00000002") + "en";
+  struct Case
+  {
+    const char *name;
+    int minor;
+    std::string expected;
+  };
+  const Case cases[] = {
+      {"1.0", 0, "DKUP" + test::bytes("0061 0000")},      {"1.1", 1, "DKUP" + test::bytes("0061 0000 001e")},
+      {"1.6", 6, "DKUP" + test::bytes("0061 0000 001e")}, {"1.7", 7, "DKUP" + test::bytes("0061 0000 001e")},
+      {"1.8", 8, "DKUP" + test::bytes("0061 0000 001e")},
+  };
+  for (const auto &[caseName, minor, expected] : cases) {
+    const test::Case named(caseName);
+    ProxyUnderTest test(minor);
+    test.proxy->keyUp(kKey, kMask, kButton);
+    CHECK_EQUAL(test.stream->take(), expected);
+  }
 }
 
-void ClientProxyTests::keyRepeat()
-{
-  QFETCH(int, minor);
-  QFETCH(QByteArray, expected);
-
-  ProxyUnderTest test(minor);
-  test.proxy->keyRepeat(kKey, kMask, kCount, kButton, kLang);
-  QCOMPARE(test.stream->take(), expected);
-}
-
-void ClientProxyTests::keyUp_data()
-{
-  QTest::addColumn<int>("minor");
-  QTest::addColumn<QByteArray>("expected");
-
-  QTest::newRow("1.0") << 0 << "DKUP" + QByteArray::fromHex("0061 0000");
-  QTest::newRow("1.1") << 1 << "DKUP" + QByteArray::fromHex("0061 0000 001e");
-  QTest::newRow("1.6") << 6 << "DKUP" + QByteArray::fromHex("0061 0000 001e");
-  QTest::newRow("1.7") << 7 << "DKUP" + QByteArray::fromHex("0061 0000 001e");
-  QTest::newRow("1.8") << 8 << "DKUP" + QByteArray::fromHex("0061 0000 001e");
-}
-
-void ClientProxyTests::keyUp()
-{
-  QFETCH(int, minor);
-  QFETCH(QByteArray, expected);
-
-  ProxyUnderTest test(minor);
-  test.proxy->keyUp(kKey, kMask, kButton);
-  QCOMPARE(test.stream->take(), expected);
-}
-
-void ClientProxyTests::fileDragRespectsWindowAndAcks()
+TEST(fileDragRespectsWindowAndAcks)
 {
   using namespace deskflow::filedrag;
-  QTemporaryDir dir;
-  const std::string path = dir.filePath("data.bin").toStdString();
+  const test::TempFolder dir;
+  const std::string path = dir / "data.bin";
   const uint32_t chunks = kWindowChunks * 2 + 3;
   std::ofstream(path, std::ios::binary) << std::string(kChunkSize * chunks, 'x');
 
@@ -339,40 +345,40 @@ void ClientProxyTests::fileDragRespectsWindowAndAcks()
   TestProxy1_9 proxy("client", stream, reinterpret_cast<Server *>(0x1), &events);
   stream->take();
 
-  QVERIFY(proxy.supportsFileDrag());
-  QVERIFY(proxy.startFileDrag({path}));
+  CHECK(proxy.supportsFileDrag());
+  CHECK(proxy.startFileDrag({path}));
   // the manifest is built in the background and always precedes the data
   auto codes = pumpUntil(proxy, stream, "DGDT", kWindowChunks);
-  QVERIFY(!codes.empty());
-  QCOMPARE(codes.front(), std::string("DGBN"));
-  QCOMPARE(countCode(codes, "DGBN"), 1L);
-  QCOMPARE(countCode(codes, "DGDT"), long(kWindowChunks)); // stops at the window
+  CHECK(!codes.empty());
+  CHECK_EQUAL(codes.front(), std::string("DGBN"));
+  CHECK_EQUAL(countCode(codes, "DGBN"), 1L);
+  CHECK_EQUAL(countCode(codes, "DGDT"), long(kWindowChunks)); // stops at the window
 
   // acknowledging half the window lets the same number of chunks through
   stream->feed(be32(1) + be32(kWindowChunks / 2));
-  QVERIFY(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
+  CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
   codes = stream->takeCodes();
-  QCOMPARE(countCode(codes, "DGDT"), long(kWindowChunks / 2));
+  CHECK_EQUAL(countCode(codes, "DGDT"), long(kWindowChunks / 2));
 
   // acknowledging everything sent so far drains the rest and ends the file
   uint32_t sent = kWindowChunks + kWindowChunks / 2;
   long fileEnds = 0;
   for (int i = 0; i < 50 && sent < chunks; ++i) {
     stream->feed(be32(1) + be32(sent));
-    QVERIFY(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
+    CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
     codes = pumpUntil(proxy, stream, "DGDT", 1);
     sent += static_cast<uint32_t>(countCode(codes, "DGDT"));
     fileEnds += countCode(codes, "DGFE");
   }
-  QCOMPARE(sent, chunks);
-  QCOMPARE(fileEnds, 1L);
+  CHECK_EQUAL(sent, chunks);
+  CHECK_EQUAL(fileEnds, 1L);
 }
 
-void ClientProxyTests::fileDragWindowCountsBytes()
+TEST(fileDragWindowCountsBytes)
 {
   using namespace deskflow::filedrag;
-  QTemporaryDir dir;
-  const std::filesystem::path root = dir.filePath("Small").toStdString();
+  const test::TempFolder dir;
+  const std::filesystem::path root = dir / "Small";
   std::filesystem::create_directories(root);
   const uint32_t files = 200;
   for (uint32_t i = 0; i < files; ++i)
@@ -386,27 +392,27 @@ void ClientProxyTests::fileDragWindowCountsBytes()
   // small files fill the window by size, each counting kMinChunkCost, not a
   // whole 64 KB chunk each
   const long expected = kWindowBytes / kMinChunkCost;
-  QVERIFY(expected > long(kWindowChunks));
-  QVERIFY(proxy.startFileDrag({root.string()}));
+  CHECK(expected > long(kWindowChunks));
+  CHECK(proxy.startFileDrag({root.string()}));
   auto codes = pumpUntil(proxy, stream, "DGDT", expected);
-  QCOMPARE(countCode(codes, "DGDT"), expected);
-  QCOMPARE(countCode(codes, "DGFE"), expected);
+  CHECK_EQUAL(countCode(codes, "DGDT"), expected);
+  CHECK_EQUAL(countCode(codes, "DGFE"), expected);
 
   // acking them all lets the rest through
   long sent = expected;
   for (int i = 0; i < 50 && sent < long(files); ++i) {
     stream->feed(be32(1) + be32(static_cast<uint32_t>(sent)));
-    QVERIFY(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
+    CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
     sent += countCode(pumpUntil(proxy, stream, "DGDT", 1), "DGDT");
   }
-  QCOMPARE(sent, long(files));
+  CHECK_EQUAL(sent, long(files));
 }
 
-void ClientProxyTests::fileDragSplitsLargeManifest()
+TEST(fileDragSplitsLargeManifest)
 {
   using namespace deskflow::filedrag;
-  QTemporaryDir dir;
-  const std::filesystem::path root = dir.filePath("Many").toStdString();
+  const test::TempFolder dir;
+  const std::filesystem::path root = dir / "Many";
   std::filesystem::create_directories(root);
   // long names make a manifest over 1 MB (the protocol's string limit) from
   // a few thousand files
@@ -419,15 +425,15 @@ void ClientProxyTests::fileDragSplitsLargeManifest()
   TestProxy1_9 proxy("client", stream, reinterpret_cast<Server *>(0x1), &events);
   stream->take();
 
-  QVERIFY(proxy.startFileDrag({root.string()}));
-  std::vector<QByteArray> messages;
+  CHECK(proxy.startFileDrag({root.string()}));
+  std::vector<std::string> messages;
   for (int i = 0; i < 400; ++i) {
     proxy.pump();
     auto m = stream->takeMessages();
     messages.insert(messages.end(), m.begin(), m.end());
-    if (std::any_of(messages.begin(), messages.end(), [](const QByteArray &x) { return x.startsWith("DGFM"); }))
+    if (std::any_of(messages.begin(), messages.end(), [](const std::string &x) { return x.starts_with("DGFM"); }))
       break;
-    QTest::qWait(10);
+    test::wait(std::chrono::milliseconds(10));
   }
 
   // The preview starts the drag; DGBP parts, then DGFM fill in the contents; none above the string limit
@@ -435,45 +441,45 @@ void ClientProxyTests::fileDragSplitsLargeManifest()
   long parts = 0;
   bool begun = false;
   for (const auto &m : messages) {
-    if (!m.startsWith("DGBP") && !m.startsWith("DGFM"))
+    if (!m.starts_with("DGBP") && !m.starts_with("DGFM"))
       continue;
-    QVERIFY2(!begun, "parts come before the begin message");
-    QCOMPARE(readBe32(m, 4), 1u);
+    CHECK(!begun);
+    CHECK_EQUAL(readBe32(m, 4), 1u);
     const uint32_t len = readBe32(m, 8);
-    QVERIFY(len <= PROTOCOL_MAX_STRING_LENGTH);
-    QCOMPARE(m.size(), static_cast<qsizetype>(12 + len));
-    whole.append(m.constData() + 12, len);
-    if (m.startsWith("DGBP"))
+    CHECK(len <= PROTOCOL_MAX_STRING_LENGTH);
+    CHECK_EQUAL(m.size(), 12 + len);
+    whole.append(m.data() + 12, len);
+    if (m.starts_with("DGBP"))
       ++parts;
     else
       begun = true;
   }
-  QVERIFY(begun);
-  QVERIFY(whole.size() > PROTOCOL_MAX_STRING_LENGTH);
-  QCOMPARE(parts, long((whole.size() - 1) / kManifestPartSize));
+  CHECK(begun);
+  CHECK(whole.size() > PROTOCOL_MAX_STRING_LENGTH);
+  CHECK_EQUAL(parts, long((whole.size() - 1) / kManifestPartSize));
   const auto manifest = Manifest::parse(whole);
-  QVERIFY(manifest.has_value());
-  QCOMPARE(manifest->fileCount(), size_t(files));
+  CHECK(manifest.has_value());
+  CHECK_EQUAL(manifest->fileCount(), size_t(files));
 
   // The root-only preview precedes all manifest parts and data.
-  QVERIFY(!messages.empty());
-  QCOMPARE(messages.front().left(4), QByteArray("DGPR"));
+  CHECK(!messages.empty());
+  CHECK_EQUAL(messages.front().substr(0, 4), std::string("DGPR"));
   const auto &previewMessage = messages.front();
-  const auto preview = Manifest::parse(std::string(previewMessage.constData() + 12, readBe32(previewMessage, 8)));
-  QVERIFY(preview.has_value());
-  QCOMPARE(preview->entries.size(), size_t(1));
-  QVERIFY(preview->entries.front().isDirectory());
+  const auto preview = Manifest::parse(std::string(previewMessage.data() + 12, readBe32(previewMessage, 8)));
+  CHECK(preview.has_value());
+  CHECK_EQUAL(preview->entries.size(), size_t(1));
+  CHECK(preview->entries.front().isDirectory());
 
   // the receiving side takes a part without complaint
-  stream->feed(be32(0x80000001u) + be32(4) + QByteArray("part"));
-  QVERIFY(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGBP")));
+  stream->feed(be32(0x80000001u) + be32(4) + std::string("part"));
+  CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGBP")));
 }
 
-void ClientProxyTests::fileDragStopsOnCancel()
+TEST(fileDragStopsOnCancel)
 {
   using namespace deskflow::filedrag;
-  QTemporaryDir dir;
-  const std::string path = dir.filePath("data.bin").toStdString();
+  const test::TempFolder dir;
+  const std::string path = dir / "data.bin";
   std::ofstream(path, std::ios::binary) << std::string(kChunkSize * (kWindowChunks + 4), 'x');
 
   MockEventQueue events;
@@ -481,28 +487,28 @@ void ClientProxyTests::fileDragStopsOnCancel()
   TestProxy1_9 proxy("client", stream, reinterpret_cast<Server *>(0x1), &events);
   stream->take();
 
-  QVERIFY(proxy.startFileDrag({path}));
+  CHECK(proxy.startFileDrag({path}));
   pumpUntil(proxy, stream, "DGDT", kWindowChunks);
 
   // client: drag ended without a drop
   stream->feed(be32(1));
-  stream->feed(QByteArray(1, static_cast<char>(CancelReason::Dropped)));
-  QVERIFY(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGCN")));
+  stream->feed(std::string(1, static_cast<char>(CancelReason::Dropped)));
+  CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGCN")));
 
   // later acks must not restart the transfer
   stream->feed(be32(1) + be32(kWindowChunks));
-  QVERIFY(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
-  QCOMPARE(countCode(pumpUntil(proxy, stream, "DGDT", 1), "DGDT"), 0L);
+  CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
+  CHECK_EQUAL(countCode(pumpUntil(proxy, stream, "DGDT", 1), "DGDT"), 0L);
 
   // nothing to drag
-  QVERIFY(!proxy.startFileDrag({}));
+  CHECK(!proxy.startFileDrag({}));
 }
 
-void ClientProxyTests::fileDragSendsFolders()
+TEST(fileDragSendsFolders)
 {
   using namespace deskflow::filedrag;
-  QTemporaryDir dir;
-  const std::filesystem::path root = dir.filePath("Album").toStdString();
+  const test::TempFolder dir;
+  const std::filesystem::path root = dir / "Album";
   std::filesystem::create_directories(root / "Sub");
   std::ofstream(root / "a.jpg", std::ios::binary) << "a";
   std::ofstream(root / "Sub" / "b.jpg", std::ios::binary) << "bb";
@@ -512,32 +518,32 @@ void ClientProxyTests::fileDragSendsFolders()
   TestProxy1_9 proxy("client", stream, reinterpret_cast<Server *>(0x1), &events);
   stream->take();
 
-  QVERIFY(proxy.startFileDrag({root.string()}));
+  CHECK(proxy.startFileDrag({root.string()}));
   const auto codes = pumpUntil(proxy, stream, "DGFE", 2);
-  QCOMPARE(codes.front(), std::string("DGPR"));
-  QCOMPARE(countCode(codes, "DGPR"), 1L);
-  QCOMPARE(countCode(codes, "DGFM"), 1L);
-  QCOMPARE(countCode(codes, "DGDT"), 2L); // a.jpg and Sub/b.jpg
-  QCOMPARE(countCode(codes, "DGFE"), 2L);
-  QCOMPARE(countCode(codes, "DGCN"), 0L);
+  CHECK_EQUAL(codes.front(), std::string("DGPR"));
+  CHECK_EQUAL(countCode(codes, "DGPR"), 1L);
+  CHECK_EQUAL(countCode(codes, "DGFM"), 1L);
+  CHECK_EQUAL(countCode(codes, "DGDT"), 2L); // a.jpg and Sub/b.jpg
+  CHECK_EQUAL(countCode(codes, "DGFE"), 2L);
+  CHECK_EQUAL(countCode(codes, "DGCN"), 0L);
 
   // A peer negotiating 1.9/1.10 still gets its original small-folder format.
   auto *legacyStream = new CapturingStream;
   TestProxy1_9 legacy("legacy", legacyStream, reinterpret_cast<Server *>(0x1), &events, false);
   legacyStream->take();
-  QVERIFY(legacy.startFileDrag({root.string()}));
+  CHECK(legacy.startFileDrag({root.string()}));
   const auto legacyCodes = pumpUntil(legacy, legacyStream, "DGFE", 2);
-  QCOMPARE(legacyCodes.front(), std::string("DGBN"));
-  QCOMPARE(countCode(legacyCodes, "DGPR"), 0L);
-  QCOMPARE(countCode(legacyCodes, "DGFM"), 0L);
-  QCOMPARE(countCode(legacyCodes, "DGFE"), 2L);
+  CHECK_EQUAL(legacyCodes.front(), std::string("DGBN"));
+  CHECK_EQUAL(countCode(legacyCodes, "DGPR"), 0L);
+  CHECK_EQUAL(countCode(legacyCodes, "DGFM"), 0L);
+  CHECK_EQUAL(countCode(legacyCodes, "DGFE"), 2L);
 }
 
-void ClientProxyTests::fileDragUnreadableFileCancels()
+TEST(fileDragUnreadableFileCancels)
 {
   using namespace deskflow::filedrag;
-  QTemporaryDir dir;
-  const std::string path = dir.filePath("secret.bin").toStdString();
+  const test::TempFolder dir;
+  const std::string path = dir / "secret.bin";
   std::ofstream(path, std::ios::binary) << "data";
   std::filesystem::permissions(path, std::filesystem::perms::none);
 
@@ -547,47 +553,47 @@ void ClientProxyTests::fileDragUnreadableFileCancels()
   stream->take();
 
   // the manifest only needs metadata, so the drag still starts...
-  QVERIFY(proxy.startFileDrag({path}));
+  CHECK(proxy.startFileDrag({path}));
   // ...and the read failure turns into a cancel instead of an exception
   const auto codes = pumpUntil(proxy, stream, "DGCN", 1);
-  QCOMPARE(countCode(codes, "DGCN"), 1L);
-  QCOMPARE(countCode(codes, "DGDT"), 0L);
+  CHECK_EQUAL(countCode(codes, "DGCN"), 1L);
+  CHECK_EQUAL(countCode(codes, "DGDT"), 0L);
   std::filesystem::permissions(path, std::filesystem::perms::owner_all);
 }
 
-void ClientProxyTests::fileDragClientStateAndHandOver()
+TEST(fileDragClientStateAndHandOver)
 {
   MockEventQueue events;
   auto *stream = new CapturingStream;
   TestProxy1_9 proxy("client", stream, reinterpret_cast<Server *>(0x1), &events);
   stream->take();
 
-  QVERIFY(!proxy.isDraggingFiles());
+  CHECK(!proxy.isDraggingFiles());
 
   // client: "files are being dragged here"
-  stream->feed(QByteArray(1, '\x01'));
-  QVERIFY(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGST")));
-  QVERIFY(proxy.isDraggingFiles());
+  stream->feed(std::string(1, '\x01'));
+  CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGST")));
+  CHECK(proxy.isDraggingFiles());
 
   // client: "not any more"
-  stream->feed(QByteArray(1, '\x00'));
-  QVERIFY(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGST")));
-  QVERIFY(!proxy.isDraggingFiles());
+  stream->feed(std::string(1, '\x00'));
+  CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGST")));
+  CHECK(!proxy.isDraggingFiles());
 
   // handing over asks the client for its files and clears the state
-  stream->feed(QByteArray(1, '\x01'));
-  QVERIFY(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGST")));
+  stream->feed(std::string(1, '\x01'));
+  CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGST")));
   proxy.requestFileDragHandOver();
-  QCOMPARE(stream->takeCodes(), std::vector<std::string>{"DGHO"});
-  QVERIFY(!proxy.isDraggingFiles());
+  CHECK_EQUAL(stream->takeCodes(), std::vector<std::string>{"DGHO"});
+  CHECK(!proxy.isDraggingFiles());
 }
 
-void ClientProxyTests::fileDragParallelTransfersTakeTurns()
+TEST(fileDragParallelTransfersTakeTurns)
 {
   using namespace deskflow::filedrag;
-  QTemporaryDir dir;
-  const std::string a = dir.filePath("a.bin").toStdString();
-  const std::string b = dir.filePath("b.bin").toStdString();
+  const test::TempFolder dir;
+  const std::string a = dir / "a.bin";
+  const std::string b = dir / "b.bin";
   const uint32_t chunksEach = kWindowChunks * 2 + 4;
   std::ofstream(a, std::ios::binary) << std::string(kChunkSize * chunksEach, 'a');
   std::ofstream(b, std::ios::binary) << std::string(kChunkSize * chunksEach, 'b');
@@ -599,70 +605,71 @@ void ClientProxyTests::fileDragParallelTransfersTakeTurns()
 
   // collect messages, pumping until the worker threads caught up
   auto pumpMessages = [&](long dataWanted) {
-    std::vector<QByteArray> all;
+    std::vector<std::string> all;
     for (int i = 0; i < 200; ++i) {
       proxy.pump();
       auto m = stream->takeMessages();
       all.insert(all.end(), m.begin(), m.end());
-      if (std::count_if(all.begin(), all.end(), [](const QByteArray &x) { return x.startsWith("DGDT"); }) >= dataWanted)
+      if (std::count_if(all.begin(), all.end(), [](const std::string &x) { return x.starts_with("DGDT"); }) >=
+          dataWanted)
         break;
-      QTest::qWait(5);
+      test::wait(std::chrono::milliseconds(5));
     }
-    QTest::qWait(20);
+    test::wait(std::chrono::milliseconds(20));
     proxy.pump();
     auto m = stream->takeMessages();
     all.insert(all.end(), m.begin(), m.end());
     return all;
   };
-  auto dataOf = [](const std::vector<QByteArray> &msgs, uint32_t id) {
-    return std::count_if(msgs.begin(), msgs.end(), [id](const QByteArray &m) {
-      return m.startsWith("DGDT") && readBe32(m, 4) == id;
+  auto dataOf = [](const std::vector<std::string> &msgs, uint32_t id) {
+    return std::count_if(msgs.begin(), msgs.end(), [id](const std::string &m) {
+      return m.starts_with("DGDT") && readBe32(m, 4) == id;
     });
   };
 
-  QVERIFY(proxy.startFileDrag({a}));
+  CHECK(proxy.startFileDrag({a}));
   auto msgs = pumpMessages(kWindowChunks);
-  QCOMPARE(dataOf(msgs, 1), long(kWindowChunks)); // first transfer fills the window
+  CHECK_EQUAL(dataOf(msgs, 1), long(kWindowChunks)); // first transfer fills the window
 
   // a second drag does not cut the first one
-  QVERIFY(proxy.startFileDrag({b}));
+  CHECK(proxy.startFileDrag({b}));
   msgs = pumpMessages(0);
-  QCOMPARE(std::count_if(msgs.begin(), msgs.end(), [](const QByteArray &m) { return m.startsWith("DGBN"); }), 1L);
-  QCOMPARE(dataOf(msgs, 1) + dataOf(msgs, 2), 0L); // window still full
-  QCOMPARE(std::count_if(msgs.begin(), msgs.end(), [](const QByteArray &m) { return m.startsWith("DGCN"); }), 0L);
+  CHECK_EQUAL(std::count_if(msgs.begin(), msgs.end(), [](const std::string &m) { return m.starts_with("DGBN"); }), 1L);
+  CHECK_EQUAL(dataOf(msgs, 1) + dataOf(msgs, 2), 0L); // window still full
+  CHECK_EQUAL(std::count_if(msgs.begin(), msgs.end(), [](const std::string &m) { return m.starts_with("DGCN"); }), 0L);
 
   // acking the first transfer lets both take turns within the window
   uint32_t sentA = kWindowChunks;
   uint32_t sentB = 0;
   stream->feed(be32(1) + be32(sentA));
-  QVERIFY(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
+  CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
   msgs = pumpMessages(kWindowChunks);
   const long a1 = dataOf(msgs, 1);
   const long b1 = dataOf(msgs, 2);
-  QVERIFY2(a1 > 0 && b1 > 0, "both transfers progress");
+  CHECK(a1 > 0 && b1 > 0);
   // a full round acked without delay may have grown the window by one step
-  QVERIFY(a1 + b1 <= long(std::max((kWindowBytes + kWindowStepBytes) / kChunkSize, 2 * kAckEveryChunks)));
+  CHECK(a1 + b1 <= long(std::max((kWindowBytes + kWindowStepBytes) / kChunkSize, 2 * kAckEveryChunks)));
   sentA += a1;
   sentB += b1;
-  long fileEnds = std::count_if(msgs.begin(), msgs.end(), [](const QByteArray &m) { return m.startsWith("DGFE"); });
+  long fileEnds = std::count_if(msgs.begin(), msgs.end(), [](const std::string &m) { return m.starts_with("DGFE"); });
 
   // keep acking both until everything was sent
   for (int i = 0; i < 100 && (sentA < chunksEach || sentB < chunksEach); ++i) {
     stream->feed(be32(1) + be32(sentA));
-    QVERIFY(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
+    CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
     stream->feed(be32(2) + be32(sentB));
-    QVERIFY(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
+    CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("DGAK")));
     msgs = pumpMessages(1);
     sentA += dataOf(msgs, 1);
     sentB += dataOf(msgs, 2);
-    fileEnds += std::count_if(msgs.begin(), msgs.end(), [](const QByteArray &m) { return m.startsWith("DGFE"); });
+    fileEnds += std::count_if(msgs.begin(), msgs.end(), [](const std::string &m) { return m.starts_with("DGFE"); });
   }
-  QCOMPARE(sentA, chunksEach);
-  QCOMPARE(sentB, chunksEach);
-  QCOMPARE(fileEnds, 2L);
+  CHECK_EQUAL(sentA, chunksEach);
+  CHECK_EQUAL(sentB, chunksEach);
+  CHECK_EQUAL(fileEnds, 2L);
 }
 
-void ClientProxyTests::trackpadEventMessage()
+TEST(trackpadEventMessage)
 {
   MockEventQueue events;
   auto *stream = new CapturingStream;
@@ -675,17 +682,15 @@ void ClientProxyTests::trackpadEventMessage()
   proxy.trackpadEvent(sent);
 
   const auto messages = stream->takeMessages();
-  QCOMPARE(messages.size(), size_t(1));
-  const QByteArray &msg = messages.front();
-  QCOMPARE(msg.left(4), QByteArray("DTPE"));
-  QCOMPARE(readBe32(msg, 4), static_cast<uint32_t>(sent.size()));
+  CHECK_EQUAL(messages.size(), size_t(1));
+  const std::string &msg = messages.front();
+  CHECK_EQUAL(msg.substr(0, 4), std::string("DTPE"));
+  CHECK_EQUAL(readBe32(msg, 4), static_cast<uint32_t>(sent.size()));
 
   // what the client reads back (ServerProxy1_10 uses the same format)
   CapturingStream reader;
-  reader.feed(msg.mid(4));
+  reader.feed(msg.substr(4));
   std::string received;
-  QVERIFY(ProtocolUtil::readf(&reader, kMsgDTrackpadEvent + 4, &received));
-  QCOMPARE(received, sent);
+  CHECK(ProtocolUtil::readf(&reader, kMsgDTrackpadEvent + 4, &received));
+  CHECK_EQUAL(received, sent);
 }
-
-QTEST_MAIN(ClientProxyTests)

@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -12,7 +12,8 @@
 #include "deskflow/App.h"
 #include "net/NetworkAddress.h"
 
-#include <QList>
+#include <string>
+#include <vector>
 
 namespace deskflow {
 class Computer;
@@ -27,7 +28,7 @@ class ISocketFactory;
 class ClientApp : public App
 {
 public:
-  explicit ClientApp(IEventQueue *events, const QString &processName = QString());
+  explicit ClientApp(IEventQueue *events, const std::string &processName = {});
   ~ClientApp() override = default;
 
   //
@@ -39,7 +40,7 @@ public:
   {
     // do nothing
   }
-  bool loadConfig(const QString &) override
+  bool loadConfig(const std::string &) override
   {
     return false;
   }
@@ -92,7 +93,7 @@ private:
   bool m_suspended = false;
   Client *m_client = nullptr;
   deskflow::Computer *m_clientComputer = nullptr;
-  QList<NetworkAddress> m_serverAddresses;
+  std::vector<NetworkAddress> m_serverAddresses;
   size_t m_currentServerIndex = 0;
   size_t m_lastServerAddressIndex = 0;
   uint m_retryCount = 0;

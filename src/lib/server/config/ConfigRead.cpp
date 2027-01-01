@@ -5,13 +5,15 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 // Config: reading the sections of a configuration file
 
 #include "server/config/Config.h"
 
+#include "base/Log.h"
+#include "base/String.h"
 #include "deskflow/OptionTypes.h"
 #include "net/SocketException.h"
 #include "server/core/Server.h"
@@ -36,17 +38,16 @@ void Config::read(ConfigReadContext &context)
   Config tmp(m_events);
   const auto computers = Settings::knownComputers();
   for (const auto &computer : computers) {
-    if (computer.isEmpty())
+    if (computer.empty())
       continue;
-    const auto computerName = computer.toStdString();
 
-    if (!isValidComputerName(computerName)) {
-      throw ServerConfigReadException(context, "invalid computer name \"%{1}\"", computerName);
+    if (!isValidComputerName(computer)) {
+      throw ServerConfigReadException(context, "invalid computer name \"%{1}\"", computer);
     }
 
     // add the computer to the configuration
-    if (!tmp.addComputer(computerName)) {
-      throw ServerConfigReadException(context, "duplicate computer name \"%{1}\"", computerName);
+    if (!tmp.addComputer(computer)) {
+      throw ServerConfigReadException(context, "duplicate computer name \"%{1}\"", computer);
     }
   }
   while (context.getStream()) {
@@ -127,8 +128,8 @@ void Config::readSectionOptions(ConfigReadContext &s)
   addOption("", kOptionClipboardSharingSize, kClipboardLimitMiB * 1024);
   addOption("", kOptionFileDragDrop, Settings::value(Settings::Server::EnableFileDragDrop).toBool());
 
-  if (const auto address = Settings::value(Settings::Core::Interface).toString(); !address.isEmpty()) {
-    m_deskflowAddress = NetworkAddress(address.toStdString(), Settings::value(Settings::Core::Port).toInt());
+  if (const auto address = Settings::value(Settings::Core::Interface).toString(); !address.empty()) {
+    m_deskflowAddress = NetworkAddress(address, Settings::value(Settings::Core::Port).toInt());
   } else {
     m_deskflowAddress = NetworkAddress(Settings::value(Settings::Core::Port).toInt());
   }
@@ -142,8 +143,8 @@ void Config::readSectionOptions(ConfigReadContext &s)
   while (s.readLine(line)) {
     if (line == "end") {
       return;
-    } else if (const auto l = QString::fromStdString(line).simplified();
-               !l.startsWith(QStringLiteral("keystroke")) && !l.startsWith(QStringLiteral("mousepress"))) {
+    } else if (const auto l = deskflow::string::trimmed(line);
+               !l.starts_with("keystroke") && !l.starts_with("mousepress")) {
       continue;
     }
 
@@ -201,9 +202,7 @@ void Config::readSectionOptions(ConfigReadContext &s)
 
 void Config::readSectionScreens(ConfigReadContext &s)
 {
-  qWarning(
-  ) << "Your server config has a screen section. Screens have moved to the general config this section will not be "
-       "parsed.";
+  LOG_WARN("your server config has a screens section, which is not used: screens are in the settings now");
   std::string line;
   std::string screen;
   while (s.readLine(line)) {
@@ -287,9 +286,7 @@ void Config::readSectionLinks(ConfigReadContext &s)
 
 void Config::readSectionAliases(ConfigReadContext &s)
 {
-  qWarning(
-  ) << "Your server config has an alias section. Alias have moved to the general config this section will no be "
-       "parsed.";
+  LOG_WARN("your server config has an aliases section, which is not used: aliases are in the settings now");
   std::string line;
   while (s.readLine(line)) {
     if (line == "end") {

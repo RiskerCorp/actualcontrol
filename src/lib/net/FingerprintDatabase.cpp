@@ -3,85 +3,42 @@
  * SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
  * SPDX-FileCopyrightText: (C) 2021 Barrier Contributors
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "FingerprintDatabase.h"
 
-#include <QFile>
-#include <QTextStream>
+#include <algorithm>
+#include <fstream>
 
-void FingerprintDatabase::read(const QString &path)
+void FingerprintDatabase::read(const std::string &path)
 {
-  QFile file(path);
-  if (!file.open(QIODevice::ReadOnly))
-    return;
-  QTextStream in(&file);
-  readStream(in);
-}
-
-void FingerprintDatabase::readStream(QTextStream &in)
-{
-  // Make sure the stream has something to read
-  if (!in.device() && !in.string())
-    return;
-
-  if (in.device() && !in.device()->isReadable())
-    return;
-
-  if (in.string() && in.string()->isEmpty())
-    return;
-
-  QString line;
-  while (!in.atEnd()) {
-    line = in.readLine();
-    if (line.isEmpty())
-      continue;
-    auto fingerprint = Fingerprint::fromDbLine(line);
-    if (!fingerprint.isValid()) {
-      continue;
-    }
-    m_fingerprints.append(fingerprint);
+  std::ifstream file(path);
+  std::string line;
+  while (std::getline(file, line)) {
+    if (line.ends_with('\r'))
+      line.pop_back();
+    if (const auto fingerprint = Fingerprint::fromDbLine(line); fingerprint.isValid())
+      m_fingerprints.push_back(fingerprint);
   }
 }
 
-bool FingerprintDatabase::write(const QString &path)
+bool FingerprintDatabase::write(const std::string &path) const
 {
-  QFile file(path);
-  if (!file.open(QIODevice::WriteOnly))
-    return false;
-  QTextStream out(&file);
-  return (writeStream(out));
-}
-
-bool FingerprintDatabase::writeStream(QTextStream &out)
-{
-  // Make sure the stream has somewhere to write
-  if (!out.device() && !out.string())
-    return false;
-
-  if (out.device() && !out.device()->isWritable())
-    return false;
-
-  for (const auto &fingerprint : std::as_const(m_fingerprints)) {
-    out << fingerprint.toDbLine() << "\n";
-  }
-  return true;
-}
-
-void FingerprintDatabase::clear()
-{
-  m_fingerprints.clear();
+  std::ofstream file(path);
+  for (const auto &fingerprint : m_fingerprints)
+    file << fingerprint.toDbLine() << '\n';
+  file.close();
+  return file.good();
 }
 
 void FingerprintDatabase::addTrusted(const Fingerprint &fingerprint)
 {
-  if (isTrusted(fingerprint)) {
-    return;
-  }
-  m_fingerprints.append(fingerprint);
+  if (!isTrusted(fingerprint))
+    m_fingerprints.push_back(fingerprint);
 }
 
 bool FingerprintDatabase::isTrusted(const Fingerprint &fingerprint) const
 {
-  return m_fingerprints.contains(fingerprint);
+  return std::ranges::find(m_fingerprints, fingerprint) != m_fingerprints.end();
 }

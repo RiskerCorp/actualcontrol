@@ -3,9 +3,10 @@
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-FileCopyrightText: (C) 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
-#include "KeyMapTests.h"
+#include "../Test.h"
+#include "base/Log.h"
 
 #include "deskflow/keyboard/KeyMap.h"
 
@@ -13,7 +14,27 @@ using namespace deskflow;
 using KeyItemList = KeyMap::KeyItemList;
 using KeyEntryList = std::vector<KeyItemList>;
 
-void KeyMapTests::findBestKey_requiredDown_matchExactFirstItem()
+namespace deskflow {
+
+//! A friend of KeyMap
+class KeyMapTests
+{
+public:
+  static int findBestKey(const KeyMap &keyMap, const KeyEntryList &entryList, KeyModifierMask desiredState)
+  {
+    return keyMap.findBestKey(entryList, desiredState);
+  }
+};
+
+} // namespace deskflow
+
+namespace {
+
+Log s_log;
+
+} // namespace
+
+TEST(findBestKey_requiredDown_matchExactFirstItem)
 {
   KeyMap keyMap;
   KeyEntryList entryList;
@@ -25,10 +46,10 @@ void KeyMapTests::findBestKey_requiredDown_matchExactFirstItem()
   itemList.push_back(item);
   entryList.push_back(itemList);
 
-  QCOMPARE(keyMap.findBestKey(entryList, desiredState), 0);
+  CHECK_EQUAL(KeyMapTests::findBestKey(keyMap, entryList, desiredState), 0);
 }
 
-void KeyMapTests::findBestKey_requiredAndExtraSensitiveDown_matchExactFirstItem()
+TEST(findBestKey_requiredAndExtraSensitiveDown_matchExactFirstItem)
 {
   KeyMap keyMap;
   KeyEntryList entryList;
@@ -40,10 +61,10 @@ void KeyMapTests::findBestKey_requiredAndExtraSensitiveDown_matchExactFirstItem(
   itemList.push_back(item);
   entryList.push_back(itemList);
 
-  QCOMPARE(keyMap.findBestKey(entryList, desiredState), 0);
+  CHECK_EQUAL(KeyMapTests::findBestKey(keyMap, entryList, desiredState), 0);
 }
 
-void KeyMapTests::findBestKey_requiredAndExtraSensitiveDown_matchExactSecondItem()
+TEST(findBestKey_requiredAndExtraSensitiveDown_matchExactSecondItem)
 {
   KeyMap keyMap;
   KeyEntryList entryList;
@@ -60,10 +81,10 @@ void KeyMapTests::findBestKey_requiredAndExtraSensitiveDown_matchExactSecondItem
   itemList2.push_back(item2);
   entryList.push_back(itemList1);
   entryList.push_back(itemList2);
-  QCOMPARE(keyMap.findBestKey(entryList, desiredState), 1);
+  CHECK_EQUAL(KeyMapTests::findBestKey(keyMap, entryList, desiredState), 1);
 }
 
-void KeyMapTests::findBestKey_extraSensitiveDown_matchExactSecondItem()
+TEST(findBestKey_extraSensitiveDown_matchExactSecondItem)
 {
   KeyMap keyMap;
   KeyEntryList entryList;
@@ -81,10 +102,10 @@ void KeyMapTests::findBestKey_extraSensitiveDown_matchExactSecondItem()
   entryList.push_back(itemList1);
   entryList.push_back(itemList2);
 
-  QCOMPARE(keyMap.findBestKey(entryList, desiredState), 1);
+  CHECK_EQUAL(KeyMapTests::findBestKey(keyMap, entryList, desiredState), 1);
 }
 
-void KeyMapTests::findBestKey_noRequiredDown_matchOneRequiredChangeItem()
+TEST(findBestKey_noRequiredDown_matchOneRequiredChangeItem)
 {
   KeyMap keyMap;
   KeyEntryList entryList;
@@ -102,10 +123,10 @@ void KeyMapTests::findBestKey_noRequiredDown_matchOneRequiredChangeItem()
   entryList.push_back(itemList1);
   entryList.push_back(itemList2);
 
-  QCOMPARE(keyMap.findBestKey(entryList, desiredState), 1);
+  CHECK_EQUAL(KeyMapTests::findBestKey(keyMap, entryList, desiredState), 1);
 }
 
-void KeyMapTests::findBestKey_onlyOneRequiredDown_matchTwoRequiredChangesItem()
+TEST(findBestKey_onlyOneRequiredDown_matchTwoRequiredChangesItem)
 {
   KeyMap keyMap;
   KeyEntryList entryList;
@@ -123,10 +144,10 @@ void KeyMapTests::findBestKey_onlyOneRequiredDown_matchTwoRequiredChangesItem()
   entryList.push_back(itemList1);
   entryList.push_back(itemList2);
 
-  QCOMPARE(keyMap.findBestKey(entryList, desiredState), 1);
+  CHECK_EQUAL(KeyMapTests::findBestKey(keyMap, entryList, desiredState), 1);
 }
 
-void KeyMapTests::findBestKey_noRequiredDown_cannotMatch()
+TEST(findBestKey_noRequiredDown_cannotMatch)
 {
   KeyMap keyMap;
   KeyEntryList entryList;
@@ -138,32 +159,32 @@ void KeyMapTests::findBestKey_noRequiredDown_cannotMatch()
   itemList.push_back(item);
   entryList.push_back(itemList);
 
-  QCOMPARE(keyMap.findBestKey(entryList, desiredState), -1);
+  CHECK_EQUAL(KeyMapTests::findBestKey(keyMap, entryList, desiredState), -1);
 }
 
-void KeyMapTests::isCommand()
+TEST(isCommand)
 {
   KeyMap keyMap;
   KeyModifierMask mask = KeyModifierShift;
-  QVERIFY(!keyMap.isCommand(mask));
+  CHECK(!keyMap.isCommand(mask));
 
   mask = KeyModifierControl;
-  QVERIFY(keyMap.isCommand(mask));
+  CHECK(keyMap.isCommand(mask));
 
   mask = KeyModifierAlt;
-  QVERIFY(keyMap.isCommand(mask));
+  CHECK(keyMap.isCommand(mask));
 
   mask = KeyModifierAltGr;
-  QVERIFY(keyMap.isCommand(mask));
+  CHECK(keyMap.isCommand(mask));
 
   mask = KeyModifierMeta;
-  QVERIFY(keyMap.isCommand(mask));
+  CHECK(keyMap.isCommand(mask));
 
   mask = KeyModifierSuper;
-  QVERIFY(keyMap.isCommand(mask));
+  CHECK(keyMap.isCommand(mask));
 }
 
-void KeyMapTests::mapkey()
+TEST(mapkey)
 {
   KeyMap keyMap{};
   KeyMap::Keystroke stroke('A', true, false, 1);
@@ -178,28 +199,26 @@ void KeyMapTests::mapkey()
   KeyModifierMask currentState{};
   KeyModifierMask desiredMask{};
   auto result = keyMap.mapKey(strokes, kKeySetModifiers, 1, activeModifiers, currentState, desiredMask, false, "en");
-  QVERIFY(result != nullptr);
+  CHECK(result != nullptr);
   desiredMask = KeyModifierControl;
   result = keyMap.mapKey(strokes, kKeySetModifiers, 1, activeModifiers, currentState, desiredMask, false, "en");
-  QVERIFY(result == nullptr);
+  CHECK(result == nullptr);
 }
 
-void KeyMapTests::parseModifiers_plusKey_keepsPlusAsKey()
+TEST(parseModifiers_plusKey_keepsPlusAsKey)
 {
   std::string keystroke = "Control+Shift++";
   KeyModifierMask mask = 0;
 
-  QVERIFY(KeyMap::parseModifiers(keystroke, mask));
-  QCOMPARE(mask, static_cast<KeyModifierMask>(KeyModifierControl | KeyModifierShift));
-  QCOMPARE(keystroke, std::string("+"));
+  CHECK(KeyMap::parseModifiers(keystroke, mask));
+  CHECK_EQUAL(mask, static_cast<KeyModifierMask>(KeyModifierControl | KeyModifierShift));
+  CHECK_EQUAL(keystroke, std::string("+"));
 }
 
-void KeyMapTests::parseKey_plusSymbol_parsesAsAsciiKey()
+TEST(parseKey_plusSymbol_parsesAsAsciiKey)
 {
   KeyID key = kKeyNone;
 
-  QVERIFY(KeyMap::parseKey("+", key));
-  QCOMPARE(key, static_cast<KeyID>('+'));
+  CHECK(KeyMap::parseKey("+", key));
+  CHECK_EQUAL(key, static_cast<KeyID>('+'));
 }
-
-QTEST_MAIN(KeyMapTests)

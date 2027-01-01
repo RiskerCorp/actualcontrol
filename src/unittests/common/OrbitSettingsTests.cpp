@@ -5,95 +5,76 @@
  * Actual Control file added: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
-#include "OrbitSettingsTests.h"
-
+#include "../Test.h"
 #include "common/OrbitSettings.h"
 #include "common/Settings.h"
 
-#include <QTemporaryDir>
-
 namespace {
 
-void write(const QString &path, const QByteArray &content)
-{
-  QVERIFY(QDir().mkpath(QFileInfo(path).absolutePath()));
-  QFile file(path);
-  QVERIFY(file.open(QFile::WriteOnly));
-  file.write(content);
-}
-
-QByteArray read(const QString &path)
-{
-  QFile file(path);
-  return file.open(QFile::ReadOnly) ? file.readAll() : QByteArray("(no file)");
-}
-
 //! The folder of an Orbit that is in use, with files in the default places
-void writeOrbitFolder(const QString &dir)
+void writeOrbitFolder(const std::string &dir)
 {
-  write(
-      dir + "/Orbit.conf", "[client]\nremoteHost=mini.local\n\n[security]\ncertificate=" + dir.toUtf8() +
+  test::writeFile(
+      dir + "/Orbit.conf", "[client]\nremoteHost=mini.local\n\n[security]\ncertificate=" + dir +
                                "/tls/orbit.pem\n\n[server]\nexternalConfigFile=/elsewhere/orbit-server.conf\n"
   );
-  write(dir + "/orbit-server.conf", "section: links\nend\n");
-  write(dir + "/tls/orbit.pem", "certificate");
-  write(dir + "/tls/trusted-clients", "client");
-  write(dir + "/tls/trusted-servers", "server");
+  test::writeFile(dir + "/orbit-server.conf", "section: links\nend\n");
+  test::writeFile(dir + "/tls/orbit.pem", "certificate");
+  test::writeFile(dir + "/tls/trusted-clients", "client");
+  test::writeFile(dir + "/tls/trusted-servers", "server");
 }
 
 } // namespace
 
-void OrbitSettingsTests::takesOverEverything()
+TEST(takesOverEverything)
 {
-  const QTemporaryDir home;
-  const auto orbit = home.filePath("Orbit");
-  const auto renamed = home.filePath("Actual Control");
+  const test::TempFolder home;
+  const auto orbit = (home / "Orbit").string();
+  const auto renamed = (home / "Actual Control").string();
   writeOrbitFolder(orbit);
-  const auto before = read(orbit + "/Orbit.conf");
+  const auto before = test::readFile(orbit + "/Orbit.conf");
 
-  QVERIFY(importOrbitSettings(orbit, renamed));
+  CHECK(importOrbitSettings(orbit, renamed));
 
-  QCOMPARE(read(renamed + "/actualcontrol-server.conf"), "section: links\nend\n");
-  QCOMPARE(read(renamed + "/tls/actualcontrol.pem"), "certificate");
-  QCOMPARE(read(renamed + "/tls/trusted-clients"), "client");
-  QCOMPARE(read(renamed + "/tls/trusted-servers"), "server");
+  CHECK_EQUAL(test::readFile(renamed + "/actualcontrol-server.conf"), "section: links\nend\n");
+  CHECK_EQUAL(test::readFile(renamed + "/tls/actualcontrol.pem"), "certificate");
+  CHECK_EQUAL(test::readFile(renamed + "/tls/trusted-clients"), "client");
+  CHECK_EQUAL(test::readFile(renamed + "/tls/trusted-servers"), "server");
 
-  const QSettings settings(renamed + "/Actual Control.conf", QSettings::IniFormat);
-  QCOMPARE(settings.value(Settings::Client::RemoteHost).toString(), "mini.local");
+  auto entries = IniFile::read(renamed + "/Actual Control.conf");
+  const auto value = [&entries](std::string_view key) { return IniFile::decode(entries[std::string(key)]).front(); };
+  CHECK_EQUAL(value(Settings::Client::RemoteHost), "mini.local");
   // a path into the old folder follows, any other path stays
-  QCOMPARE(settings.value(Settings::Security::Certificate).toString(), renamed + "/tls/actualcontrol.pem");
-  QCOMPARE(settings.value(Settings::Server::ExternalConfigFile).toString(), "/elsewhere/orbit-server.conf");
+  CHECK_EQUAL(value(Settings::Security::Certificate), renamed + "/tls/actualcontrol.pem");
+  CHECK_EQUAL(value(Settings::Server::ExternalConfigFile), "/elsewhere/orbit-server.conf");
 
   // Orbit still works, and no half-finished copy is left behind
-  QCOMPARE(read(orbit + "/Orbit.conf"), before);
-  QCOMPARE(read(orbit + "/tls/orbit.pem"), "certificate");
-  QCOMPARE(QDir(home.path()).entryList(QDir::Dirs | QDir::NoDotAndDotDot).size(), 2);
+  CHECK_EQUAL(test::readFile(orbit + "/Orbit.conf"), before);
+  CHECK_EQUAL(test::readFile(orbit + "/tls/orbit.pem"), "certificate");
+  CHECK_EQUAL(std::distance(std::filesystem::directory_iterator(home.path()), {}), 2);
 }
 
-void OrbitSettingsTests::leavesExistingSettingsAlone()
+TEST(leavesExistingSettingsAlone)
 {
-  const QTemporaryDir home;
-  const auto orbit = home.filePath("Orbit");
-  const auto renamed = home.filePath("Actual Control");
+  const test::TempFolder home;
+  const auto orbit = (home / "Orbit").string();
+  const auto renamed = (home / "Actual Control").string();
   writeOrbitFolder(orbit);
 
-  // an empty folder is what clearing the settings leaves (see Diagnostic.cpp)
-  QVERIFY(QDir().mkpath(renamed));
-  QVERIFY(!importOrbitSettings(orbit, renamed));
-  QVERIFY(QDir(renamed).isEmpty());
+  // an empty folder is what clearing the settings leaves
+  CHECK(std::filesystem::create_directory(renamed));
+  CHECK(!importOrbitSettings(orbit, renamed));
+  CHECK(std::filesystem::is_empty(renamed));
 }
 
-void OrbitSettingsTests::appStartsWithOrbitSettings()
+TEST(appStartsWithOrbitSettings)
 {
   // see TestSettings.cpp: a folder of this test's own
-  const auto configHome = qEnvironmentVariable("XDG_CONFIG_HOME");
-  QVERIFY(!configHome.isEmpty());
+  const std::string configHome = std::getenv("XDG_CONFIG_HOME");
   writeOrbitFolder(configHome + "/Orbit");
 
   // the first use of Settings in this program
-  QCOMPARE(Settings::value(Settings::Client::RemoteHost).toString(), "mini.local");
-  QCOMPARE(Settings::settingsFile(), QFileInfo(configHome + "/Actual Control/Actual Control.conf").absoluteFilePath());
-  QCOMPARE(read(Settings::value(Settings::Security::Certificate).toString()), "certificate");
+  CHECK_EQUAL(Settings::value(Settings::Client::RemoteHost).toString(), "mini.local");
+  CHECK_EQUAL(Settings::settingsFile(), configHome + "/Actual Control/Actual Control.conf");
+  CHECK_EQUAL(test::readFile(Settings::value(Settings::Security::Certificate).toString()), "certificate");
 }
-
-QTEST_MAIN(OrbitSettingsTests)

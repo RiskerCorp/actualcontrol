@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 // Client: unlocking this Mac for the server
@@ -13,6 +14,7 @@
 
 #include "arch/Arch.h"
 #include "base/Log.h"
+#include "base/Unicode.h"
 #include "client/proxy/ServerProxy1_10.h"
 #include "deskflow/Computer.h"
 #include "deskflow/PacketStreamFilter.h"
@@ -95,7 +97,8 @@ void Client::checkScreenLock()
   m_screenLockState = state;
   m_screenUnlockToken = state == Unlockable ? newScreenUnlockToken() : std::string();
   LOG_INFO(
-      "screen unlock: screen %s", state == Unlocked ? "unlocked" : (state == Unlockable ? "locked, unlockable" : "locked")
+      "screen unlock: screen %s",
+      state == Unlocked ? "unlocked" : (state == Unlockable ? "locked, unlockable" : "locked")
   );
   proxy->sendScreenLockState(static_cast<uint8_t>(state), m_screenUnlockToken);
 }
@@ -121,9 +124,7 @@ void Client::unlockScreen(const std::string &token)
     return;
   }
   stopUnlockTyping();
-  for (const auto c : QString::fromStdString(password).toUcs4()) {
-    m_unlockKeys.push_back(static_cast<KeyID>(c));
-  }
+  m_unlockKeys = Unicode::UTF8ToUTF32(password);
   std::fill(password.begin(), password.end(), '\0');
   m_unlockKeys.push_back(kKeyReturn);
   m_unlockKeyIndex = 0;

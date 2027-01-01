@@ -5,68 +5,75 @@
  * SPDX-FileCopyrightText: (C) 2011 Nick Bolton
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "OSXClipboardTests.h"
+#include "../Test.h"
+#include "base/Log.h"
 
 #include "deskflow/Clipboard.h"
 #include "platform/OSXClipboard.h"
 #include "platform/OSXClipboardBMPConverter.h"
 #include "platform/OSXClipboardUTF8Converter.h"
 
-#include <QBuffer>
-#include <QImage>
-#include <QScopeGuard>
+#include "base/FinalAction.h"
+
+namespace {
+
+Log s_log;
+const std::string s_testString = "deskflow test string";
+
+} // namespace
 
 namespace {
 const CFStringRef testPasteboardName = CFSTR("org.deskflow.OSXClipboardTests");
 }
 
-void OSXClipboardTests::open()
+TEST(open)
 {
   OSXClipboard clipboard(testPasteboardName);
-  QVERIFY(clipboard.open(0));
-  QVERIFY(clipboard.empty());
+  CHECK(clipboard.open(0));
+  CHECK(clipboard.empty());
   clipboard.close();
 }
 
-void OSXClipboardTests::singleFormat()
+TEST(singleFormat)
 {
   using enum IClipboard::Format;
 
   OSXClipboard clipboard(testPasteboardName);
-  QVERIFY(clipboard.empty());
-  clipboard.add(Text, m_testString);
-  QVERIFY(clipboard.has(Text));
-  QCOMPARE(clipboard.get(Text), m_testString);
+  CHECK(clipboard.empty());
+  clipboard.add(Text, s_testString);
+  CHECK(clipboard.has(Text));
+  CHECK_EQUAL(clipboard.get(Text), s_testString);
 }
 
-void OSXClipboardTests::localBitmap()
+TEST(localBitmap)
 {
-  QImage image(2, 2, QImage::Format_RGB32);
-  image.fill(QColor(10, 20, 30));
-  QBuffer buffer;
-  QVERIFY(buffer.open(QIODevice::WriteOnly));
-  QVERIFY(image.save(&buffer, "BMP"));
-  const std::string bmp(buffer.data().constData(), buffer.data().size());
+  // two by two pixels of one colour
+  const auto bmp = "BM" + test::bytes(
+                              "46000000 0000 0000 36000000"
+                              "28000000 02000000 02000000 0100 1800 00000000"
+                              "10000000 130b0000 130b0000 00000000 00000000"
+                              "1e140a 1e140a 0000 1e140a 1e140a 0000"
+                          );
 
   OSXClipboard clipboard(testPasteboardName);
-  QVERIFY(clipboard.empty());
+  CHECK(clipboard.empty());
   OSXClipboardBMPConverter converter;
   clipboard.add(IClipboard::Format::Bitmap, converter.toIClipboard(bmp));
-  QVERIFY(clipboard.has(IClipboard::Format::Bitmap));
-  const auto result = converter.fromIClipboard(clipboard.get(IClipboard::Format::Bitmap));
-  const auto decoded = QImage::fromData(reinterpret_cast<const uchar *>(result.data()), result.size(), "BMP");
-  QCOMPARE(decoded.size(), image.size());
-  QCOMPARE(decoded.pixelColor(0, 0), image.pixelColor(0, 0));
+  CHECK(clipboard.has(IClipboard::Format::Bitmap));
+  CHECK_EQUAL(converter.fromIClipboard(clipboard.get(IClipboard::Format::Bitmap)), bmp);
 }
 
-void OSXClipboardTests::ignoredClipboard_data()
+TEST(ignoredClipboard)
 {
-  QTest::addColumn<QString>("marker");
-  QTest::addColumn<bool>("secondItem");
-
-  QTest::newRow("local-promised-text") << QString() << false;
+  struct Case
+  {
+    std::string marker; //!< Of a clipboard that is not ours to share; none for one that is
+    bool secondItem = false;
+  };
+  std::vector<Case> cases = {{""}};
   for (const auto *marker : {
            "com.apple.is-remote-clipboard",
            "public.file-url",
@@ -75,108 +82,104 @@ void OSXClipboardTests::ignoredClipboard_data()
            "com.apple.pasteboard.promised-file-content-type",
            "NSFilesPromisePboardType",
        }) {
-    QTest::newRow(marker) << QString::fromLatin1(marker) << false;
-    QTest::newRow(qPrintable(QString::fromLatin1(marker) + "-second-item")) << QString::fromLatin1(marker) << true;
+    cases.push_back({marker, false});
+    cases.push_back({marker, true});
   }
-}
+  for (const auto &[marker, secondItem] : cases) {
+    const test::Case named(marker + (secondItem ? " on the second item" : ""));
+    OSXClipboard clipboard(testPasteboardName);
+    CHECK(clipboard.empty());
 
-void OSXClipboardTests::ignoredClipboard()
-{
-  QFETCH(QString, marker);
-  QFETCH(bool, secondItem);
+    // A separate writer advertises lazy formats. Inspecting/reading an ignored
+    // clipboard must never ask it to supply those formats, as Handoff could block.
+    PasteboardRef writer = nullptr;
+    CHECK_EQUAL(PasteboardCreate(testPasteboardName, &writer), noErr);
+    int reads = 0;
+    const auto cleanup = deskflow::finally([&] {
+      PasteboardClear(writer);
+      CFRelease(writer);
+    });
+    CHECK_EQUAL(PasteboardClear(writer), noErr);
+    const auto keepPromise = [](PasteboardRef board, PasteboardItemID item, CFStringRef type,
+                                void *context) -> OSStatus {
+      ++*static_cast<int *>(context);
+      const UInt8 text[] = "deskflow promised text";
+      CFDataRef data = CFDataCreate(kCFAllocatorDefault, text, sizeof(text) - 1);
+      const OSStatus result = PasteboardPutItemFlavor(board, item, type, data, kPasteboardFlavorNoFlags);
+      CFRelease(data);
+      return result;
+    };
+    CHECK_EQUAL(PasteboardSetPromiseKeeper(writer, keepPromise, &reads), noErr);
 
-  OSXClipboard clipboard(testPasteboardName);
-  QVERIFY(clipboard.empty());
-
-  // A separate writer advertises lazy formats. Inspecting/reading an ignored
-  // clipboard must never ask it to supply those formats, as Handoff could block.
-  PasteboardRef writer = nullptr;
-  QCOMPARE(PasteboardCreate(testPasteboardName, &writer), noErr);
-  int reads = 0;
-  const auto cleanup = qScopeGuard([&] {
-    PasteboardClear(writer);
-    CFRelease(writer);
-  });
-  QCOMPARE(PasteboardClear(writer), noErr);
-  const auto keepPromise = [](PasteboardRef board, PasteboardItemID item, CFStringRef type, void *context) -> OSStatus {
-    ++*static_cast<int *>(context);
-    const UInt8 text[] = "deskflow promised text";
-    CFDataRef data = CFDataCreate(kCFAllocatorDefault, text, sizeof(text) - 1);
-    const OSStatus result = PasteboardPutItemFlavor(board, item, type, data, kPasteboardFlavorNoFlags);
-    CFRelease(data);
-    return result;
-  };
-  QCOMPARE(PasteboardSetPromiseKeeper(writer, keepPromise, &reads), noErr);
-
-  for (CFStringRef type : {CFSTR("public.utf8-plain-text"), CFSTR("public.html"), CFSTR("com.microsoft.bmp")}) {
-    QCOMPARE(
-        PasteboardPutItemFlavor(writer, reinterpret_cast<PasteboardItemID>(1), type, nullptr, kPasteboardFlavorNoFlags),
-        noErr
-    );
-  }
-  if (!marker.isEmpty()) {
-    const QByteArray utf8 = marker.toUtf8();
-    CFStringRef type = CFStringCreateWithCString(kCFAllocatorDefault, utf8.constData(), kCFStringEncodingUTF8);
-    const OSStatus result = PasteboardPutItemFlavor(
-        writer, reinterpret_cast<PasteboardItemID>(secondItem ? 2 : 1), type, nullptr, kPasteboardFlavorNoFlags
-    );
-    CFRelease(type);
-    QCOMPARE(result, noErr);
-  }
-  clipboard.synchronize();
-  QCOMPARE(reads, 0);
-
-  if (marker.isEmpty()) {
-    QVERIFY(clipboard.has(IClipboard::Format::Text));
-    QCOMPARE(clipboard.get(IClipboard::Format::Text), "deskflow promised text");
-    QCOMPARE(reads, 1);
-  } else {
-    Clipboard copy;
-    QVERIFY(Clipboard::copy(&copy, &clipboard));
-    QVERIFY(copy.open(0));
-    for (auto format : {IClipboard::Format::Text, IClipboard::Format::HTML, IClipboard::Format::Bitmap}) {
-      QVERIFY(!clipboard.has(format));
-      QVERIFY(clipboard.get(format).empty());
-      QVERIFY(!copy.has(format));
+    for (CFStringRef type : {CFSTR("public.utf8-plain-text"), CFSTR("public.html"), CFSTR("com.microsoft.bmp")}) {
+      CHECK_EQUAL(
+          PasteboardPutItemFlavor(
+              writer, reinterpret_cast<PasteboardItemID>(1), type, nullptr, kPasteboardFlavorNoFlags
+          ),
+          noErr
+      );
     }
-    copy.close();
-    QCOMPARE(reads, 0);
+    if (!marker.empty()) {
+      CFStringRef type = CFStringCreateWithCString(kCFAllocatorDefault, marker.c_str(), kCFStringEncodingUTF8);
+      const OSStatus result = PasteboardPutItemFlavor(
+          writer, reinterpret_cast<PasteboardItemID>(secondItem ? 2 : 1), type, nullptr, kPasteboardFlavorNoFlags
+      );
+      CFRelease(type);
+      CHECK_EQUAL(result, noErr);
+    }
+    clipboard.synchronize();
+    CHECK_EQUAL(reads, 0);
+
+    if (marker.empty()) {
+      CHECK(clipboard.has(IClipboard::Format::Text));
+      CHECK_EQUAL(clipboard.get(IClipboard::Format::Text), "deskflow promised text");
+      CHECK_EQUAL(reads, 1);
+    } else {
+      Clipboard copy;
+      CHECK(Clipboard::copy(&copy, &clipboard));
+      CHECK(copy.open(0));
+      for (auto format : {IClipboard::Format::Text, IClipboard::Format::HTML, IClipboard::Format::Bitmap}) {
+        CHECK(!clipboard.has(format));
+        CHECK(clipboard.get(format).empty());
+        CHECK(!copy.has(format));
+      }
+      copy.close();
+      CHECK_EQUAL(reads, 0);
+    }
   }
 }
 
-void OSXClipboardTests::localClipboardAfterIgnored()
+TEST(localClipboardAfterIgnored)
 {
   // Replacing an ignored clipboard must immediately allow local sharing again.
   OSXClipboard clipboard(testPasteboardName);
   PasteboardRef writer = nullptr;
-  QCOMPARE(PasteboardCreate(testPasteboardName, &writer), noErr);
-  const auto cleanup = qScopeGuard([&] { CFRelease(writer); });
-  QCOMPARE(PasteboardClear(writer), noErr);
+  CHECK_EQUAL(PasteboardCreate(testPasteboardName, &writer), noErr);
+  const auto cleanup = deskflow::finally([&] { CFRelease(writer); });
+  CHECK_EQUAL(PasteboardClear(writer), noErr);
   CFDataRef marker = CFDataCreate(kCFAllocatorDefault, nullptr, 0);
   const OSStatus result = PasteboardPutItemFlavor(
       writer, reinterpret_cast<PasteboardItemID>(1), CFSTR("com.apple.is-remote-clipboard"), marker,
       kPasteboardFlavorNoFlags
   );
   CFRelease(marker);
-  QCOMPARE(result, noErr);
+  CHECK_EQUAL(result, noErr);
   clipboard.synchronize();
-  QVERIFY(!clipboard.has(IClipboard::Format::Text));
+  CHECK(!clipboard.has(IClipboard::Format::Text));
 
-  QVERIFY(clipboard.empty());
+  CHECK(clipboard.empty());
   clipboard.add(IClipboard::Format::Text, "file:///tmp/a-path-copied-as-text");
   clipboard.add(IClipboard::Format::HTML, "<b>local text</b>");
-  QVERIFY(clipboard.has(IClipboard::Format::Text));
-  QCOMPARE(clipboard.get(IClipboard::Format::Text), "file:///tmp/a-path-copied-as-text");
-  QCOMPARE(clipboard.get(IClipboard::Format::HTML), "<b>local text</b>");
+  CHECK(clipboard.has(IClipboard::Format::Text));
+  CHECK_EQUAL(clipboard.get(IClipboard::Format::Text), "file:///tmp/a-path-copied-as-text");
+  CHECK_EQUAL(clipboard.get(IClipboard::Format::HTML), "<b>local text</b>");
 }
 
-void OSXClipboardTests::formatConvert_UTF8()
+TEST(formatConvert_UTF8)
 {
   OSXClipboardUTF8Converter converter;
-  QCOMPARE(IClipboard::Format::Text, converter.getFormat());
-  QCOMPARE(converter.getOSXFormat(), CFSTR("public.utf8-plain-text"));
-  QCOMPARE(converter.fromIClipboard("test data\n"), "test data\r");
-  QCOMPARE(converter.toIClipboard("test data\r"), "test data\n");
+  CHECK_EQUAL(IClipboard::Format::Text, converter.getFormat());
+  CHECK_EQUAL(converter.getOSXFormat(), CFSTR("public.utf8-plain-text"));
+  CHECK_EQUAL(converter.fromIClipboard("test data\n"), "test data\r");
+  CHECK_EQUAL(converter.toIClipboard("test data\r"), "test data\n");
 }
-
-QTEST_MAIN(OSXClipboardTests)

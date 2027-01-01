@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "net/SocketException.h"
@@ -27,7 +27,7 @@ SocketAddressException::SocketError SocketAddressException::getError() const noe
   return m_error;
 }
 
-QString SocketAddressException::getWhat() const throw()
+std::string SocketAddressException::getWhat() const throw()
 {
   static const char *s_errorID[] = {
       "SocketAddressUnknownException", "SocketAddressNotFoundException", "SocketAddressNoAddressException",
@@ -48,7 +48,7 @@ QString SocketAddressException::getWhat() const throw()
 // SocketIOCloseException
 //
 
-QString SocketIOCloseException::getWhat() const throw()
+std::string SocketIOCloseException::getWhat() const throw()
 {
   return format("SocketIOCloseException", "close: %{1}", what());
 }
@@ -57,7 +57,7 @@ QString SocketIOCloseException::getWhat() const throw()
 // SocketBindException
 //
 
-QString SocketBindException::getWhat() const throw()
+std::string SocketBindException::getWhat() const throw()
 {
   return format("SocketBindException", "cannot bind address: %{1}", what());
 }
@@ -66,7 +66,7 @@ QString SocketBindException::getWhat() const throw()
 // SocketAddressInUseException
 //
 
-QString SocketAddressInUseException::getWhat() const throw()
+std::string SocketAddressInUseException::getWhat() const throw()
 {
   return format("SocketAddressInUseException", "cannot bind address: %{1}", what());
 }
@@ -75,7 +75,7 @@ QString SocketAddressInUseException::getWhat() const throw()
 // SocketConnectException
 //
 
-QString SocketConnectException::getWhat() const throw()
+std::string SocketConnectException::getWhat() const throw()
 {
   return format("SocketConnectException", "cannot connect socket: %{1}", what());
 }
@@ -84,7 +84,7 @@ QString SocketConnectException::getWhat() const throw()
 // SocketCreateException
 //
 
-QString SocketCreateException::getWhat() const throw()
+std::string SocketCreateException::getWhat() const throw()
 {
   return format("SocketCreateException", "cannot create socket: %{1}", what());
 }

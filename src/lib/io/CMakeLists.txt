@@ -2,6 +2,7 @@
 # SPDX-FileCopyrightText: (C) 2012 - 2024 Symless Ltd
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 add_library(io STATIC
   IOException.cpp
@@ -13,4 +14,4 @@ add_library(io STATIC
   StreamFilter.h
 )
 
-target_link_libraries(io PUBLIC common)
+target_link_libraries(io PUBLIC base)

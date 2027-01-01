@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+// Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 import SwiftUI
 
@@ -19,7 +19,7 @@ struct ClientSettingsView: View {
                 OptionToggle(
                     title: "Animated menu bar icon",
                     detail: "Shows the connection state with color and movement",
-                    isOn: model.option("animatedMenuBarIcon", \.animatedMenuBarIcon)
+                    isOn: model.option(.animatedMenuBarIcon, \.animatedMenuBarIcon)
                 )
             }
 

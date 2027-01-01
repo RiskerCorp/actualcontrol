@@ -5,8 +5,7 @@
  * Actual Control file added: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
-#include "OSXCursorHoldTests.h"
-
+#include "../Test.h"
 #include "platform/OSXCursorHold.h"
 
 using deskflow::osx::CursorHold;
@@ -15,7 +14,7 @@ namespace {
 const CGPoint kHome = CGPointMake(720, 450);
 }
 
-void OSXCursorHoldTests::ownJumpIsNoMotion()
+TEST(ownJumpIsNoMotion)
 {
   CursorHold hold;
   // leaving: from the edge of the screen to the middle
@@ -30,22 +29,22 @@ void OSXCursorHoldTests::ownJumpIsNoMotion()
     x += motion.m_dx;
     y += motion.m_dy;
   }
-  QCOMPARE(x, -500);
-  QCOMPARE(y, 200);
+  CHECK_EQUAL(x, -500);
+  CHECK_EQUAL(y, 200);
 }
 
-void OSXCursorHoldTests::moveBeforeTheMarker()
+TEST(moveBeforeTheMarker)
 {
   // a fast mouse moves again before the cursor is put back
   CursorHold hold;
   hold.placedAt(kHome);
-  QCOMPARE(hold.movedTo(CGPointMake(kHome.x + 4, kHome.y)).m_dx, 4);
-  QCOMPARE(hold.movedTo(CGPointMake(kHome.x + 9, kHome.y)).m_dx, 5);
+  CHECK_EQUAL(hold.movedTo(CGPointMake(kHome.x + 4, kHome.y)).m_dx, 4);
+  CHECK_EQUAL(hold.movedTo(CGPointMake(kHome.x + 9, kHome.y)).m_dx, 5);
   hold.placedAt(kHome);
-  QCOMPARE(hold.movedTo(CGPointMake(kHome.x + 6, kHome.y)).m_dx, 6);
+  CHECK_EQUAL(hold.movedTo(CGPointMake(kHome.x + 6, kHome.y)).m_dx, 6);
 }
 
-void OSXCursorHoldTests::slowMotionAddsUp()
+TEST(slowMotionAddsUp)
 {
   CursorHold hold;
   int32_t x = 0;
@@ -56,21 +55,19 @@ void OSXCursorHoldTests::slowMotionAddsUp()
     x += motion.m_dx;
     y += motion.m_dy;
   }
-  QCOMPARE(x, 10);
-  QCOMPARE(y, -10);
+  CHECK_EQUAL(x, 10);
+  CHECK_EQUAL(y, -10);
 }
 
-void OSXCursorHoldTests::neverTheSamePlaceTwice()
+TEST(neverTheSamePlaceTwice)
 {
   // macOS ignores a jump to where it thinks the cursor already is
   CursorHold hold;
   CGPoint last = hold.nextPlace(kHome);
   for (int i = 0; i < 4; ++i) {
     const CGPoint next = hold.nextPlace(kHome);
-    QVERIFY(!CGPointEqualToPoint(last, next));
-    QVERIFY(std::abs(next.x - kHome.x) <= 1);
+    CHECK(!CGPointEqualToPoint(last, next));
+    CHECK(std::abs(next.x - kHome.x) <= 1);
     last = next;
   }
 }
-
-QTEST_MAIN(OSXCursorHoldTests)

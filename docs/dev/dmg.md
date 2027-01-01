@@ -26,12 +26,8 @@ git tag -a v1.4.0 -m "Actual Control 1.4.0"
 git push origin v1.4.0
 ```
 
-It runs on Apple Silicon with macOS 27 or later: the Homebrew libraries inside
-are built for the macOS of the build machine.
-
-The dmg is for your own Macs, also the one in a release while this repository
-is private. Once others can download it, the matching source of the libraries has
-to come with it: see [releases](../releases.md).
+It runs on Apple Silicon with macOS 27 or later: the OpenSSL of Homebrew inside
+is built for the macOS of the build machine.
 
 ## Secrets
 
@@ -76,7 +72,7 @@ made before keep working. Repeat steps 1, 2 and 4.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install --require-hashes -r tools/release/requirements.txt
-tools/filedrag/package-macos.sh --dev build dist "<codesign identity>"
+tools/filedrag/package-macos.sh build dist "<codesign identity>"
 PATH="$PWD/.venv/bin:$PATH" tools/release/make-dmg.sh "dist/Actual Control.app" dist "<codesign identity>"
 ```
 

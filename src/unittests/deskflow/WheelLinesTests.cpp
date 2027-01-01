@@ -5,41 +5,31 @@
  * Actual Control file added: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
+#include "../Test.h"
 #include "deskflow/WheelLines.h"
-
-#include <QTest>
 
 using deskflow::WheelLines;
 
-class WheelLinesTests : public QObject
+TEST(turn_belowOneLine_countsForTheNextNotch)
 {
-  Q_OBJECT
+  WheelLines wheel;
+  CHECK_EQUAL(wheel.turn(120, 0.5), 0);
+  CHECK_EQUAL(wheel.turn(120, 0.5), 1);
+  CHECK_EQUAL(wheel.turn(-120, 1.5), -1);
+  CHECK_EQUAL(wheel.turn(-120, 1.5), -2);
+}
 
-private Q_SLOTS:
-  void turn_belowOneLine_countsForTheNextNotch()
-  {
-    WheelLines wheel;
-    QCOMPARE(wheel.turn(120, 0.5), 0);
-    QCOMPARE(wheel.turn(120, 0.5), 1);
-    QCOMPARE(wheel.turn(-120, 1.5), -1);
-    QCOMPARE(wheel.turn(-120, 1.5), -2);
-  }
+TEST(turn_theOtherWay_scrollsBackAtOnce)
+{
+  WheelLines wheel;
+  CHECK_EQUAL(wheel.turn(120, 1.75), 1);
+  CHECK_EQUAL(wheel.turn(-120, 1), -1);
+}
 
-  void turn_theOtherWay_scrollsBackAtOnce()
-  {
-    WheelLines wheel;
-    QCOMPARE(wheel.turn(120, 1.75), 1);
-    QCOMPARE(wheel.turn(-120, 1), -1);
-  }
-
-  void turn_eventOfTheOtherAxis_keepsTheRest()
-  {
-    WheelLines wheel;
-    QCOMPARE(wheel.turn(-120, 0.5), 0);
-    QCOMPARE(wheel.turn(0, 0.5), 0);
-    QCOMPARE(wheel.turn(-120, 0.5), -1);
-  }
-};
-
-QTEST_MAIN(WheelLinesTests)
-#include "WheelLinesTests.moc"
+TEST(turn_eventOfTheOtherAxis_keepsTheRest)
+{
+  WheelLines wheel;
+  CHECK_EQUAL(wheel.turn(-120, 0.5), 0);
+  CHECK_EQUAL(wheel.turn(0, 0.5), 0);
+  CHECK_EQUAL(wheel.turn(-120, 0.5), -1);
+}

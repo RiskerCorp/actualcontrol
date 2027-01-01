@@ -3,13 +3,21 @@
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "OSXTrackpadZoomTests.h"
+#include "../Test.h"
+#include "base/Log.h"
 
 #include "platform/OSXTrackpadZoom.h"
 
 #include <cmath>
+
+namespace {
+
+Log s_log;
+
+} // namespace
 
 using namespace deskflow::osx::zoom;
 
@@ -53,8 +61,8 @@ struct Trackpad
       const auto result = recognizer.update(sample);
       toggles += result.toggle ? 1 : 0;
       // the pointer changes before the first step and after the last one
-      QVERIFY(!result.dragBegan || dragsBegan == dragsEnded);
-      QVERIFY(result.steps == 0 || dragsBegan + (result.dragBegan ? 1 : 0) > dragsEnded);
+      CHECK(!result.dragBegan || dragsBegan == dragsEnded);
+      CHECK(result.steps == 0 || dragsBegan + (result.dragBegan ? 1 : 0) > dragsEnded);
       dragsBegan += result.dragBegan ? 1 : 0;
       steps += result.steps;
       dragsEnded += result.dragEnded ? 1 : 0;
@@ -118,14 +126,14 @@ double applySteps(double factor, const std::vector<int> &steps)
 
 } // namespace
 
-void OSXTrackpadZoomTests::touchFrameCountsTouchingFingers()
+TEST(touchFrameCountsTouchingFingers)
 {
-  IOHIDEventRef hand = IOHIDEventCreateDigitizerEvent(nullptr, 1, kTransducerHand, 0, 0, 0, 0, 0.5, 0.5, 0, 0, 0, true, true, 0);
+  IOHIDEventRef hand =
+      IOHIDEventCreateDigitizerEvent(nullptr, 1, kTransducerHand, 0, 0, 0, 0, 0.5, 0.5, 0, 0, 0, true, true, 0);
   const double positions[] = {0.2, 0.4, 0.6};
   for (uint32_t i = 0; i < 3; ++i) {
-    IOHIDEventRef finger = IOHIDEventCreateDigitizerFingerEvent(
-        nullptr, 1, i, i, 0, positions[i], positions[i], 0, 0.5, 0, true, true, 0
-    );
+    IOHIDEventRef finger =
+        IOHIDEventCreateDigitizerFingerEvent(nullptr, 1, i, i, 0, positions[i], positions[i], 0, 0.5, 0, true, true, 0);
     IOHIDEventAppendEvent(hand, finger, 0);
     CFRelease(finger);
   }
@@ -137,93 +145,97 @@ void OSXTrackpadZoomTests::touchFrameCountsTouchingFingers()
   const auto frame = touchFrame(hand, 12.5, Surface{100, 50});
   CFRelease(hand);
 
-  QVERIFY(frame.has_value());
-  QCOMPARE(frame->time, 12.5);
-  QCOMPARE(frame->fingers, 3);
-  QCOMPARE(frame->x, 40.0);
+  CHECK(frame.has_value());
+  CHECK_EQUAL(frame->time, 12.5);
+  CHECK_EQUAL(frame->fingers, 3);
+  CHECK_EQUAL(frame->x, 40.0);
   // digitizer y grows downward; frames measure from the bottom edge
-  QCOMPARE(frame->y, 30.0);
+  CHECK_EQUAL(frame->y, 30.0);
 }
 
-void OSXTrackpadZoomTests::touchFrameIgnoresOtherEvents()
+TEST(touchFrameIgnoresOtherEvents)
 {
-  QVERIFY(!touchFrame(nullptr, 0, Surface{}).has_value());
+  CHECK(!touchFrame(nullptr, 0, Surface{}).has_value());
 
   IOHIDEventRef key = IOHIDEventCreateKeyboardEvent(nullptr, 1, 7, 4, true, 0);
-  QVERIFY(!touchFrame(key, 0, Surface{}).has_value());
+  CHECK(!touchFrame(key, 0, Surface{}).has_value());
   CFRelease(key);
 
   // all fingers lifted is still a frame
-  IOHIDEventRef hand = IOHIDEventCreateDigitizerEvent(nullptr, 1, kTransducerHand, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, false, 0);
+  IOHIDEventRef hand =
+      IOHIDEventCreateDigitizerEvent(nullptr, 1, kTransducerHand, 0, 0, 0, 0, 0, 0, 0, 0, 0, false, false, 0);
   const auto lifted = touchFrame(hand, 0, Surface{});
   CFRelease(hand);
-  QVERIFY(lifted.has_value());
-  QCOMPARE(lifted->fingers, 0);
+  CHECK(lifted.has_value());
+  CHECK_EQUAL(lifted->fingers, 0);
 }
 
-void OSXTrackpadZoomTests::doubleTapToggles()
+TEST(doubleTapToggles)
 {
   Trackpad trackpad;
   trackpad.tap();
   trackpad.pause(0.1);
   trackpad.tap();
 
-  QCOMPARE(trackpad.toggles, 1);
-  QCOMPARE(trackpad.steps, 0);
-  QVERIFY(!trackpad.recognizer.holdsGestures());
+  CHECK_EQUAL(trackpad.toggles, 1);
+  CHECK_EQUAL(trackpad.steps, 0);
+  CHECK(!trackpad.recognizer.holdsGestures());
 
   // a third tap starts over rather than toggling again
   trackpad.pause(0.1);
   trackpad.tap();
-  QCOMPARE(trackpad.toggles, 1);
+  CHECK_EQUAL(trackpad.toggles, 1);
 }
 
-void OSXTrackpadZoomTests::doubleTapAndDragZooms_data()
+TEST(doubleTapAndDragZooms)
 {
-  QTest::addColumn<double>("millimetres");
-  QTest::newRow("up zooms in") << 10.0;
-  QTest::newRow("down zooms out") << -10.0;
+  struct Case
+  {
+    const char *name;
+    double millimetres;
+  };
+  const Case cases[] = {
+      {"up zooms in", 10.0},
+      {"down zooms out", -10.0},
+  };
+  for (const auto &[caseName, millimetres] : cases) {
+    const test::Case named(caseName);
+    Trackpad trackpad;
+    trackpad.tap();
+    trackpad.pause(0.1);
+    trackpad.drag(millimetres);
+
+    CHECK_EQUAL(trackpad.toggles, 0);
+    // 5 steps per mm past the 1.5 mm needed to tell a drag from a tap
+    const double expected = (std::abs(millimetres) - 1.5) * 5;
+    CHECK(std::abs(std::abs(trackpad.steps) - expected) <= 5);
+    CHECK_EQUAL(trackpad.steps > 0, millimetres > 0);
+  }
 }
 
-void OSXTrackpadZoomTests::doubleTapAndDragZooms()
-{
-  QFETCH(double, millimetres);
-
-  Trackpad trackpad;
-  trackpad.tap();
-  trackpad.pause(0.1);
-  trackpad.drag(millimetres);
-
-  QCOMPARE(trackpad.toggles, 0);
-  // 5 steps per mm past the 1.5 mm needed to tell a drag from a tap
-  const double expected = (std::abs(millimetres) - 1.5) * 5;
-  QVERIFY2(std::abs(std::abs(trackpad.steps) - expected) <= 5, qPrintable(QString::number(trackpad.steps)));
-  QCOMPARE(trackpad.steps > 0, millimetres > 0);
-}
-
-void OSXTrackpadZoomTests::dragHoldsGesturesUntilLift()
+TEST(dragHoldsGesturesUntilLift)
 {
   Trackpad trackpad;
   trackpad.land();
-  QVERIFY(!trackpad.recognizer.holdsGestures());
+  CHECK(!trackpad.recognizer.holdsGestures());
   trackpad.hold(3, 0.1);
   trackpad.lift();
-  QVERIFY(!trackpad.recognizer.holdsGestures());
+  CHECK(!trackpad.recognizer.holdsGestures());
 
   trackpad.pause(0.1);
   trackpad.land();
-  QVERIFY(trackpad.recognizer.holdsGestures());
+  CHECK(trackpad.recognizer.holdsGestures());
   // holding still past the tap duration is still the Zoom gesture
   trackpad.hold(3, 1.0);
-  QVERIFY(trackpad.recognizer.holdsGestures());
+  CHECK(trackpad.recognizer.holdsGestures());
   for (int i = 1; i <= 10; ++i) {
     trackpad.frame(3, 40 + i);
   }
-  QVERIFY(trackpad.recognizer.holdsGestures());
-  QVERIFY(trackpad.steps > 0);
+  CHECK(trackpad.recognizer.holdsGestures());
+  CHECK(trackpad.steps > 0);
   trackpad.lift(3, 50);
-  QVERIFY(!trackpad.recognizer.holdsGestures());
-  QCOMPARE(trackpad.toggles, 0);
+  CHECK(!trackpad.recognizer.holdsGestures());
+  CHECK_EQUAL(trackpad.toggles, 0);
 
   // lifting a finger ends the drag; the others moving do not zoom
   trackpad.pause(1);
@@ -236,110 +248,111 @@ void OSXTrackpadZoomTests::dragHoldsGesturesUntilLift()
   const int stepsBeforeLift = trackpad.steps;
   trackpad.hold(2, 0.1, 30);
   trackpad.hold(2, 0.1, 10);
-  QCOMPARE(trackpad.steps, stepsBeforeLift);
-  QVERIFY(trackpad.recognizer.holdsGestures());
+  CHECK_EQUAL(trackpad.steps, stepsBeforeLift);
+  CHECK(trackpad.recognizer.holdsGestures());
   trackpad.frame(0);
-  QVERIFY(!trackpad.recognizer.holdsGestures());
+  CHECK(!trackpad.recognizer.holdsGestures());
 }
 
-void OSXTrackpadZoomTests::dragBeginsAndEndsOnce_data()
+TEST(dragBeginsAndEndsOnce)
 {
-  QTest::addColumn<int>("fingersAfterDrag");
-  QTest::newRow("all fingers lift") << 0;
-  QTest::newRow("one finger lifts first") << 2;
-  QTest::newRow("a fourth finger lands") << 4;
-}
+  struct Case
+  {
+    const char *name;
+    int fingersAfterDrag;
+  };
+  const Case cases[] = {
+      {"all fingers lift", 0},
+      {"one finger lifts first", 2},
+      {"a fourth finger lands", 4},
+  };
+  for (const auto &[caseName, fingersAfterDrag] : cases) {
+    const test::Case named(caseName);
+    Trackpad trackpad;
+    trackpad.tap();
+    trackpad.pause(0.1);
+    trackpad.land();
+    for (int i = 1; i <= 10; ++i) {
+      trackpad.frame(3, 40 + i);
+    }
+    CHECK_EQUAL(trackpad.dragsBegan, 1);
+    CHECK_EQUAL(trackpad.dragsEnded, 0);
 
-void OSXTrackpadZoomTests::dragBeginsAndEndsOnce()
-{
-  QFETCH(int, fingersAfterDrag);
+    trackpad.hold(fingersAfterDrag, 0.05, 50);
+    trackpad.frame(0);
+    CHECK_EQUAL(trackpad.dragsBegan, 1);
+    CHECK_EQUAL(trackpad.dragsEnded, 1);
 
-  Trackpad trackpad;
-  trackpad.tap();
-  trackpad.pause(0.1);
-  trackpad.land();
-  for (int i = 1; i <= 10; ++i) {
-    trackpad.frame(3, 40 + i);
+    // a double-tap does not drag
+    trackpad.pause(1);
+    trackpad.tap();
+    trackpad.pause(0.1);
+    trackpad.tap();
+    CHECK_EQUAL(trackpad.toggles, 1);
+    CHECK_EQUAL(trackpad.dragsBegan, 1);
+    CHECK_EQUAL(trackpad.dragsEnded, 1);
   }
-  QCOMPARE(trackpad.dragsBegan, 1);
-  QCOMPARE(trackpad.dragsEnded, 0);
-
-  trackpad.hold(fingersAfterDrag, 0.05, 50);
-  trackpad.frame(0);
-  QCOMPARE(trackpad.dragsBegan, 1);
-  QCOMPARE(trackpad.dragsEnded, 1);
-
-  // a double-tap does not drag
-  trackpad.pause(1);
-  trackpad.tap();
-  trackpad.pause(0.1);
-  trackpad.tap();
-  QCOMPARE(trackpad.toggles, 1);
-  QCOMPARE(trackpad.dragsBegan, 1);
-  QCOMPARE(trackpad.dragsEnded, 1);
 }
 
-void OSXTrackpadZoomTests::notADoubleTap_data()
+TEST(notADoubleTap)
 {
-  QTest::addColumn<int>("scenario");
-  QTest::newRow("single tap") << 0;
-  QTest::newRow("second tap too late") << 1;
-  QTest::newRow("first tap too long") << 2;
-  QTest::newRow("second tap too long") << 3;
-  QTest::newRow("four fingers") << 4;
-  QTest::newRow("two fingers") << 5;
-  QTest::newRow("first tap moves") << 6;
-}
+  struct Case
+  {
+    const char *name;
+    int scenario;
+  };
+  const Case cases[] = {
+      {"single tap", 0},   {"second tap too late", 1}, {"first tap too long", 2}, {"second tap too long", 3},
+      {"four fingers", 4}, {"two fingers", 5},         {"first tap moves", 6},
+  };
+  for (const auto &[caseName, scenario] : cases) {
+    const test::Case named(caseName);
+    Trackpad trackpad;
+    switch (scenario) {
+    case 0:
+      trackpad.tap();
+      break;
+    case 1:
+      trackpad.tap();
+      trackpad.pause(0.4);
+      trackpad.tap();
+      break;
+    case 2:
+      trackpad.tap(0.5);
+      trackpad.pause(0.1);
+      trackpad.tap();
+      break;
+    case 3:
+      trackpad.tap();
+      trackpad.pause(0.1);
+      trackpad.tap(0.5);
+      break;
+    case 4:
+      trackpad.tap(0.1, 4);
+      trackpad.pause(0.1);
+      trackpad.tap(0.1, 4);
+      break;
+    case 5:
+      trackpad.tap(0.1, 2);
+      trackpad.pause(0.1);
+      trackpad.tap(0.1, 2);
+      break;
+    case 6:
+      trackpad.tap(0.2, 3, 20);
+      trackpad.pause(0.1);
+      trackpad.tap();
+      break;
+    default:
+      CHECK(!"a known scenario");
+    }
 
-void OSXTrackpadZoomTests::notADoubleTap()
-{
-  QFETCH(int, scenario);
-
-  Trackpad trackpad;
-  switch (scenario) {
-  case 0:
-    trackpad.tap();
-    break;
-  case 1:
-    trackpad.tap();
-    trackpad.pause(0.4);
-    trackpad.tap();
-    break;
-  case 2:
-    trackpad.tap(0.5);
-    trackpad.pause(0.1);
-    trackpad.tap();
-    break;
-  case 3:
-    trackpad.tap();
-    trackpad.pause(0.1);
-    trackpad.tap(0.5);
-    break;
-  case 4:
-    trackpad.tap(0.1, 4);
-    trackpad.pause(0.1);
-    trackpad.tap(0.1, 4);
-    break;
-  case 5:
-    trackpad.tap(0.1, 2);
-    trackpad.pause(0.1);
-    trackpad.tap(0.1, 2);
-    break;
-  case 6:
-    trackpad.tap(0.2, 3, 20);
-    trackpad.pause(0.1);
-    trackpad.tap();
-    break;
-  default:
-    QFAIL("unknown scenario");
+    CHECK_EQUAL(trackpad.toggles, 0);
+    CHECK_EQUAL(trackpad.steps, 0);
+    CHECK(!trackpad.recognizer.holdsGestures());
   }
-
-  QCOMPARE(trackpad.toggles, 0);
-  QCOMPARE(trackpad.steps, 0);
-  QVERIFY(!trackpad.recognizer.holdsGestures());
 }
 
-void OSXTrackpadZoomTests::staggeredLandingAndLift()
+TEST(staggeredLandingAndLift)
 {
   Trackpad trackpad;
   trackpad.tap();
@@ -352,11 +365,11 @@ void OSXTrackpadZoomTests::staggeredLandingAndLift()
   trackpad.frame(1, 5);
   trackpad.frame(0);
 
-  QCOMPARE(trackpad.toggles, 1);
-  QCOMPARE(trackpad.steps, 0);
+  CHECK_EQUAL(trackpad.toggles, 1);
+  CHECK_EQUAL(trackpad.steps, 0);
 }
 
-void OSXTrackpadZoomTests::repeatedSamplesAreIgnored()
+TEST(repeatedSamplesAreIgnored)
 {
   Trackpad once;
   once.tap();
@@ -369,38 +382,39 @@ void OSXTrackpadZoomTests::repeatedSamplesAreIgnored()
   twice.pause(0.1);
   twice.drag(10);
 
-  QCOMPARE(twice.steps, once.steps);
-  QCOMPARE(twice.toggles, 0);
+  CHECK_EQUAL(twice.steps, once.steps);
+  CHECK_EQUAL(twice.toggles, 0);
 
   twice.pause(1);
   twice.tap();
   twice.pause(0.1);
   twice.tap();
-  QCOMPARE(twice.toggles, 1);
+  CHECK_EQUAL(twice.toggles, 1);
 }
 
-void OSXTrackpadZoomTests::commandRoundTrip()
+TEST(commandRoundTrip)
 {
   const auto toggle = decode(encode({Command::Kind::Toggle, 0}));
-  QVERIFY(toggle.has_value());
-  QVERIFY(toggle->kind == Command::Kind::Toggle);
+  CHECK(toggle.has_value());
+  CHECK(toggle->kind == Command::Kind::Toggle);
 
   for (const auto kind : {Command::Kind::DragBegin, Command::Kind::DragEnd}) {
     const auto command = decode(encode({kind, 0}));
-    QVERIFY(command.has_value());
-    QVERIFY(command->kind == kind);
+    CHECK(command.has_value());
+    CHECK(command->kind == kind);
   }
 
-  const std::pair<int, int> steps[] = {{1, 1}, {-1, -1}, {300, 300}, {-32767, -32767}, {40000, 32767}, {-40000, -32767}};
+  const std::pair<int, int> steps[] = {{1, 1},           {-1, -1},       {300, 300},
+                                       {-32767, -32767}, {40000, 32767}, {-40000, -32767}};
   for (const auto &[sent, received] : steps) {
     const auto step = decode(encode({Command::Kind::Step, sent}));
-    QVERIFY(step.has_value());
-    QVERIFY(step->kind == Command::Kind::Step);
-    QCOMPARE(step->steps, received);
+    CHECK(step.has_value());
+    CHECK(step->kind == Command::Kind::Step);
+    CHECK_EQUAL(step->steps, received);
   }
 }
 
-void OSXTrackpadZoomTests::serializedEventsAreNotCommands()
+TEST(serializedEventsAreNotCommands)
 {
   CGEventRef event = CGEventCreate(nullptr);
   CGEventSetType(event, static_cast<CGEventType>(29));
@@ -409,81 +423,78 @@ void OSXTrackpadZoomTests::serializedEventsAreNotCommands()
   CFRelease(data);
   CFRelease(event);
 
-  QVERIFY(!decode(bytes).has_value());
-  QVERIFY(!decode("").has_value());
-  QVERIFY(!decode("DFZM").has_value());
-  QVERIFY(!decode("DFZMX").has_value());
-  QVERIFY(!decode(std::string("DFZMS\x01", 6)).has_value());
-  QVERIFY(!decode("DFZMTT").has_value());
+  CHECK(!decode(bytes).has_value());
+  CHECK(!decode("").has_value());
+  CHECK(!decode("DFZM").has_value());
+  CHECK(!decode("DFZMX").has_value());
+  CHECK(!decode(std::string("DFZMS\x01", 6)).has_value());
+  CHECK(!decode("DFZMTT").has_value());
 }
 
-void OSXTrackpadZoomTests::toggleStepsReachTarget_data()
+TEST(toggleStepsReachTarget)
 {
-  QTest::addColumn<double>("from");
-  QTest::addColumn<double>("to");
-  QTest::newRow("in to 2x") << 1.0 << 2.0;
-  QTest::newRow("in to 40x") << 1.0 << 40.0;
-  QTest::newRow("in to 1.05x") << 1.0 << 1.05;
-  QTest::newRow("out from 5x") << 5.0 << 1.0;
-  QTest::newRow("out from 1.21x") << 1.21 << 1.0;
-}
-
-void OSXTrackpadZoomTests::toggleStepsReachTarget()
-{
-  QFETCH(double, from);
-  QFETCH(double, to);
-
-  const auto steps = stepsBetween(from, to, 8);
-  QVERIFY(!steps.empty());
-  QVERIFY(steps.size() <= 8);
-  for (int step : steps) {
-    QCOMPARE(step > 0, to > from);
+  struct Case
+  {
+    const char *name;
+    double from;
+    double to;
+  };
+  const Case cases[] = {
+      {"in to 2x", 1.0, 2.0},    {"in to 40x", 1.0, 40.0},      {"in to 1.05x", 1.0, 1.05},
+      {"out from 5x", 5.0, 1.0}, {"out from 1.21x", 1.21, 1.0},
+  };
+  for (const auto &[caseName, from, to] : cases) {
+    const test::Case named(caseName);
+    const auto steps = stepsBetween(from, to, 8);
+    CHECK(!steps.empty());
+    CHECK(steps.size() <= 8);
+    for (int step : steps) {
+      CHECK_EQUAL(step > 0, to > from);
+    }
+    const double reached = applySteps(from, steps);
+    CHECK(std::abs(reached - to) / to < 0.01);
   }
-  const double reached = applySteps(from, steps);
-  QVERIFY2(std::abs(reached - to) / to < 0.01, qPrintable(QString::number(reached)));
 }
 
-void OSXTrackpadZoomTests::dragCursorFollowsDirection()
+TEST(dragCursorFollowsDirection)
 {
   DragCursorTracker tracker;
-  QVERIFY(tracker.begin(1) == DragCursor::ZoomIn);
+  CHECK(tracker.begin(1) == DragCursor::ZoomIn);
 
   // small moves keep the pointer, like Zoom's 0.05 hysteresis
-  QVERIFY(!tracker.step(3).has_value());
-  QVERIFY(!tracker.step(-3).has_value());
+  CHECK(!tracker.step(3).has_value());
+  CHECK(!tracker.step(-3).has_value());
 
   // zooming in further keeps the zoom-in pointer
   const auto in = tracker.step(10);
-  QVERIFY(in.has_value() && *in == DragCursor::ZoomIn);
+  CHECK(in.has_value() && *in == DragCursor::ZoomIn);
 
   // turning back switches to zoom out once past the hysteresis
-  QVERIFY(!tracker.step(-4).has_value());
+  CHECK(!tracker.step(-4).has_value());
   const auto out = tracker.step(-4);
-  QVERIFY(out.has_value() && *out == DragCursor::ZoomOut);
+  CHECK(out.has_value() && *out == DragCursor::ZoomOut);
 
   // and back again
-  QVERIFY(!tracker.step(2).has_value());
+  CHECK(!tracker.step(2).has_value());
   const auto backIn = tracker.step(5);
-  QVERIFY(backIn.has_value() && *backIn == DragCursor::ZoomIn);
+  CHECK(backIn.has_value() && *backIn == DragCursor::ZoomIn);
 }
 
-void OSXTrackpadZoomTests::dragCursorStaysWithinZoomLimits()
+TEST(dragCursorStaysWithinZoomLimits)
 {
   DragCursorTracker tracker;
   tracker.begin(1);
   // at 1x Zoom cannot zoom out: the factor and the pointer stay
   for (int i = 0; i < 10; ++i) {
-    QVERIFY(!tracker.step(-20).has_value());
+    CHECK(!tracker.step(-20).has_value());
   }
-  QCOMPARE(tracker.factor(), 1.0);
+  CHECK_EQUAL(tracker.factor(), 1.0);
 
   tracker.begin(40);
   for (int i = 0; i < 10; ++i) {
-    QVERIFY(!tracker.step(20).has_value());
+    CHECK(!tracker.step(20).has_value());
   }
-  QCOMPARE(tracker.factor(), 40.0);
+  CHECK_EQUAL(tracker.factor(), 40.0);
   const auto out = tracker.step(-20);
-  QVERIFY(out.has_value() && *out == DragCursor::ZoomOut);
+  CHECK(out.has_value() && *out == DragCursor::ZoomOut);
 }
-
-QTEST_MAIN(OSXTrackpadZoomTests)

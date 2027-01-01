@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-02 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/ScreenUnlock.h"
@@ -37,7 +38,7 @@ std::string newNonce()
 
 bool available()
 {
-  return deskflow::core::ipc::CoreIpcServer::instance().hasClients();
+  return deskflow::core::ipc::CoreIpcServer::instance().hasClient();
 }
 
 void request(const std::string &reason, std::function<void(Answer answer)> reply)
@@ -51,9 +52,9 @@ void request(const std::string &reason, std::function<void(Answer answer)> reply
     s_reply = std::move(reply);
   }
   if (!previous.empty()) {
-    ipcSendToClient(QStringLiteral("touchIdCancel"), QString::fromStdString(previous));
+    ipcSendToClient("touchIdCancel", previous);
   }
-  ipcSendToClient(QStringLiteral("touchIdRequest"), QString::fromStdString(nonce + ":" + reason));
+  ipcSendToClient("touchIdRequest", nonce + ":" + reason);
 }
 
 void cancel()
@@ -65,7 +66,7 @@ void cancel()
     s_reply = nullptr;
   }
   if (!nonce.empty()) {
-    ipcSendToClient(QStringLiteral("touchIdCancel"), QString::fromStdString(nonce));
+    ipcSendToClient("touchIdCancel", nonce);
   }
 }
 

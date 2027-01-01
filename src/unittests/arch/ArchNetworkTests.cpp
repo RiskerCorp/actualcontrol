@@ -2,17 +2,12 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
+#include "../Test.h"
 #include "arch/Arch.h"
 #include "arch/ArchException.h"
-
-#include <QElapsedTimer>
-#include <QNetworkProxy>
-#include <QTcpServer>
-#include <QTcpSocket>
-#include <QTest>
 
 #include <algorithm>
 #include <array>
@@ -27,6 +22,10 @@
 #include <vector>
 
 #include <fcntl.h>
+#include <netinet/in.h>
+#include <poll.h>
+#include <sys/socket.h>
+#include <unistd.h>
 
 namespace {
 using AddressFamily = IArchNetwork::AddressFamily;
@@ -41,7 +40,8 @@ struct SocketDeleter
     try {
       ARCH->closeSocket(socket);
     } catch (const std::exception &error) {
-      qFatal("Cannot close test socket: %s", error.what());
+      std::fprintf(stderr, "cannot close test socket: %s\n", error.what());
+      std::abort();
     }
   }
 };
@@ -83,72 +83,130 @@ private:
   std::vector<ArchNetAddress> m_addresses;
 };
 
+//! The other end of a connection: a socket of macOS, without our code
+class Peer
+{
+public:
+  explicit Peer(int socket) : m_socket(socket)
+  {
+  }
+  ~Peer()
+  {
+    ::close(m_socket);
+  }
+  Peer(const Peer &) = delete;
+  Peer &operator=(const Peer &) = delete;
+
+  bool write(const std::string &data) const
+  {
+    return ::send(m_socket, data.data(), data.size(), 0) == static_cast<ssize_t>(data.size());
+  }
+
+  //! Less than @p size bytes if there are no more in time
+  std::string read(size_t size) const
+  {
+    std::string data(size + 1, '\0');
+    size_t received = 0;
+    pollfd poll{m_socket, POLLIN, 0};
+    while (received < size && ::poll(&poll, 1, kTimeoutMs) == 1) {
+      const auto count = ::recv(m_socket, data.data() + received, data.size() - received, 0);
+      if (count <= 0)
+        break;
+      received += count;
+    }
+    data.resize(received);
+    return data;
+  }
+
+private:
+  int m_socket;
+};
+
 class LoopbackConnection
 {
 public:
-  bool open()
+  LoopbackConnection()
   {
-    server.setProxy(QNetworkProxy::NoProxy);
-    if (!server.listen(QHostAddress::LocalHostIPv6, 0)) {
-      error = server.errorString();
-      return false;
-    }
-
     try {
-      NumericAddresses addresses("::1");
-      if (addresses.get().empty()) {
-        error = "No address returned for IPv6 loopback";
-        return false;
-      }
-      auto address = addresses.get().front();
-      ARCH->setAddrPort(address, server.serverPort());
-      socket.reset(ARCH->newSocket(AddressFamily::INet6, IArchNetwork::SocketType::Stream));
-      if (!ARCH->connectSocket(socket.get(), address)) {
-        PollEntry entry{socket.get(), PollEventMask::Out, 0};
-        if (ARCH->pollSocket(&entry, 1, kTimeoutMs / 1000.0) != 1 || (entry.m_revents & PollEventMask::Out) == 0) {
-          error = "Loopback connection did not become writable";
-          return false;
-        }
-      }
-      ARCH->throwErrorOnSocket(socket.get());
-    } catch (const ArchNetworkException &exception) {
-      error = QString::fromUtf8(exception.what());
-      return false;
+      open();
+    } catch (const std::exception &exception) {
+      error = exception.what();
     }
-
-    if (!QTest::qWaitFor([this] { return server.hasPendingConnections(); }, kTimeoutMs)) {
-      error = "Loopback server did not receive a connection";
-      return false;
-    }
-    peer.reset(server.nextPendingConnection());
-    if (!peer) {
-      error = "Loopback server returned no pending socket";
-      return false;
-    }
-    peer->setProxy(QNetworkProxy::NoProxy);
-    return true;
   }
 
-  QTcpServer server;
   Socket socket;
-  std::unique_ptr<QTcpSocket> peer;
-  QString error;
+  std::unique_ptr<Peer> peer;
+  std::string error;
+
+private:
+  void open()
+  {
+    const Listener listener;
+    NumericAddresses addresses("::1");
+    auto address = addresses.get().at(0);
+    ARCH->setAddrPort(address, listener.port);
+    socket.reset(ARCH->newSocket(AddressFamily::INet6, IArchNetwork::SocketType::Stream));
+    if (!ARCH->connectSocket(socket.get(), address)) {
+      PollEntry entry{socket.get(), PollEventMask::Out, 0};
+      if (ARCH->pollSocket(&entry, 1, kTimeoutMs / 1000.0) != 1 || (entry.m_revents & PollEventMask::Out) == 0)
+        throw std::runtime_error("loopback connection did not become writable");
+    }
+    ARCH->throwErrorOnSocket(socket.get());
+
+    pollfd poll{listener.socket, POLLIN, 0};
+    if (::poll(&poll, 1, kTimeoutMs) != 1)
+      throw std::runtime_error("loopback server did not receive a connection");
+    peer = std::make_unique<Peer>(::accept(listener.socket, nullptr, nullptr));
+  }
+
+  struct Listener
+  {
+    Listener() : socket(::socket(AF_INET6, SOCK_STREAM, 0))
+    {
+      sockaddr_in6 address{};
+      address.sin6_family = AF_INET6;
+      address.sin6_addr = in6addr_loopback;
+      socklen_t size = sizeof(address);
+      auto *plain = reinterpret_cast<sockaddr *>(&address);
+      if (::bind(socket, plain, size) != 0 || ::listen(socket, 1) != 0 || ::getsockname(socket, plain, &size) != 0)
+        throw std::runtime_error("loopback server cannot listen");
+      port = ntohs(address.sin6_port);
+    }
+    ~Listener()
+    {
+      ::close(socket);
+    }
+    int socket;
+    int port = 0;
+  };
 };
 
-QByteArray payload()
+class Timer
 {
-  QByteArray data(257, Qt::Uninitialized);
-  for (qsizetype i = 0; i < data.size(); ++i) {
-    data[i] = static_cast<char>(i % 251);
+public:
+  //! Milliseconds
+  long elapsed() const
+  {
+    const auto time = std::chrono::steady_clock::now() - m_start;
+    return std::chrono::duration_cast<std::chrono::milliseconds>(time).count();
   }
+
+private:
+  std::chrono::steady_clock::time_point m_start = std::chrono::steady_clock::now();
+};
+
+std::string payload()
+{
+  std::string data;
+  for (int i = 0; i < 257; ++i)
+    data += static_cast<char>(i % 251);
   return data;
 }
 
-qsizetype writeAll(ArchSocket socket, const QByteArray &data)
+size_t writeAll(ArchSocket socket, const std::string &data)
 {
-  QElapsedTimer timer;
-  timer.start();
-  qsizetype written = 0;
+  const Timer timer;
+  size_t written = 0;
   while (written < data.size() && timer.elapsed() < kTimeoutMs) {
     PollEntry entry{socket, PollEventMask::Out, 0};
     if (ARCH->pollSocket(&entry, 1, 0.05) == 0) {
@@ -156,24 +214,22 @@ qsizetype writeAll(ArchSocket socket, const QByteArray &data)
     }
     ARCH->throwErrorOnSocket(socket);
     if ((entry.m_revents & PollEventMask::Out) != 0) {
-      const auto chunk = static_cast<size_t>(std::min<qsizetype>(7, data.size() - written));
-      written += static_cast<qsizetype>(ARCH->writeSocket(socket, data.constData() + written, chunk));
+      const auto chunk = std::min<size_t>(7, data.size() - written);
+      written += ARCH->writeSocket(socket, data.data() + written, chunk);
     }
   }
   return written;
 }
 
-QByteArray readAll(ArchSocket socket, qsizetype size)
+std::string readAll(ArchSocket socket, size_t size)
 {
-  QElapsedTimer timer;
-  timer.start();
-  QByteArray received;
+  const Timer timer;
+  std::string received;
   std::array<char, 7> buffer;
   while (received.size() < size && timer.elapsed() < kTimeoutMs) {
-    // Reading also rearms Winsock's FD_READ notification after an earlier poll.
     const auto count = ARCH->readSocket(socket, buffer.data(), buffer.size());
     if (count != 0) {
-      received.append(buffer.data(), static_cast<qsizetype>(count));
+      received.append(buffer.data(), count);
       continue;
     }
     PollEntry entry{socket, PollEventMask::In, 0};
@@ -194,7 +250,8 @@ public:
   {
     // The worker's poll has a finite timeout even if unblocking is broken.
     if (!join()) {
-      qFatal("Polling worker did not exit within its cleanup deadline");
+      std::fprintf(stderr, "polling worker did not exit within its cleanup deadline\n");
+      std::abort();
     }
   }
 
@@ -275,317 +332,308 @@ private:
 };
 } // namespace
 
-class ArchNetworkTests : public QObject
+namespace {
+
+Arch s_arch;
+
+} // namespace
+
+SETUP()
 {
-  Q_OBJECT
+  s_arch.init();
+}
 
-private Q_SLOTS:
-  void initTestCase()
+TEST(newAnyAddr_preservesFamilyAndZeroPort)
+{
+  const struct
   {
-    m_arch.init();
-  }
+    const char *caseName;
+    AddressFamily family;
+    const char *literal;
+  } cases[] = {
+      {"IPv4", AddressFamily::INet, "0.0.0.0"},
+      {"IPv6", AddressFamily::INet6, "::"},
+  };
+  for (const auto &[caseName, family, literal] : cases) {
+    const test::Case named(caseName);
+    Address address(ARCH->newAnyAddr(family));
 
-  void newAnyAddr_preservesFamilyAndZeroPort_data()
-  {
-    QTest::addColumn<int>("family");
-    QTest::addColumn<QString>("literal");
-    QTest::newRow("IPv4") << static_cast<int>(AddressFamily::INet) << QString("0.0.0.0");
-    QTest::newRow("IPv6") << static_cast<int>(AddressFamily::INet6) << QString("::");
-  }
-
-  void newAnyAddr_preservesFamilyAndZeroPort()
-  {
-    QFETCH(int, family);
-    QFETCH(QString, literal);
-    Address address(ARCH->newAnyAddr(static_cast<AddressFamily>(family)));
-
-    QVERIFY(address);
-    QCOMPARE(ARCH->getAddrFamily(address.get()), static_cast<AddressFamily>(family));
-    QCOMPARE(ARCH->getAddrPort(address.get()), 0);
-    QCOMPARE(QString::fromStdString(ARCH->addrToString(address.get())), literal);
-    if (static_cast<AddressFamily>(family) == AddressFamily::INet) {
-      QVERIFY(ARCH->isAnyAddr(address.get()));
+    CHECK(address);
+    CHECK_EQUAL(ARCH->getAddrFamily(address.get()), family);
+    CHECK_EQUAL(ARCH->getAddrPort(address.get()), 0);
+    CHECK_EQUAL(ARCH->addrToString(address.get()), literal);
+    if (family == AddressFamily::INet) {
+      CHECK(ARCH->isAnyAddr(address.get()));
     }
   }
+}
 
-  void nameToAddr_numericLoopbackIsNotAny_data()
+TEST(nameToAddr_numericLoopbackIsNotAny)
+{
+  const struct
   {
-    QTest::addColumn<int>("family");
-    QTest::addColumn<QString>("literal");
-    QTest::newRow("IPv4") << static_cast<int>(AddressFamily::INet) << QString("127.0.0.1");
-    QTest::newRow("IPv6") << static_cast<int>(AddressFamily::INet6) << QString("::1");
-  }
+    const char *caseName;
+    AddressFamily family;
+    const char *literal;
+  } cases[] = {
+      {"IPv4", AddressFamily::INet, "127.0.0.1"},
+      {"IPv6", AddressFamily::INet6, "::1"},
+  };
+  for (const auto &[caseName, family, literal] : cases) {
+    const test::Case named(caseName);
+    NumericAddresses addresses(literal);
 
-  void nameToAddr_numericLoopbackIsNotAny()
-  {
-    QFETCH(int, family);
-    QFETCH(QString, literal);
-    NumericAddresses addresses(literal.toStdString());
-
-    QVERIFY(!addresses.get().empty());
+    CHECK(!addresses.get().empty());
     for (auto address : addresses.get()) {
-      QCOMPARE(ARCH->getAddrFamily(address), static_cast<AddressFamily>(family));
-      QCOMPARE(QString::fromStdString(ARCH->addrToString(address)), literal);
-      QVERIFY(!ARCH->isAnyAddr(address));
+      CHECK_EQUAL(ARCH->getAddrFamily(address), family);
+      CHECK_EQUAL(ARCH->addrToString(address), literal);
+      CHECK(!ARCH->isAnyAddr(address));
     }
   }
+}
 
-  void copyAddr_preservesValueAndHasIndependentPort_data()
+TEST(copyAddr_preservesValueAndHasIndependentPort)
+{
+  const struct
   {
-    QTest::addColumn<int>("family");
-    QTest::addColumn<QString>("literal");
-    QTest::newRow("IPv4") << static_cast<int>(AddressFamily::INet) << QString("127.0.0.1");
-    QTest::newRow("IPv6") << static_cast<int>(AddressFamily::INet6) << QString("::1");
-  }
-
-  void copyAddr_preservesValueAndHasIndependentPort()
-  {
-    QFETCH(int, family);
-    QFETCH(QString, literal);
-    NumericAddresses addresses(literal.toStdString());
-    QVERIFY(!addresses.get().empty());
+    const char *caseName;
+    AddressFamily family;
+    const char *literal;
+  } cases[] = {
+      {"IPv4", AddressFamily::INet, "127.0.0.1"},
+      {"IPv6", AddressFamily::INet6, "::1"},
+  };
+  for (const auto &[caseName, family, literal] : cases) {
+    const test::Case named(caseName);
+    NumericAddresses addresses(literal);
+    CHECK(!addresses.get().empty());
     const auto original = addresses.get().front();
     ARCH->setAddrPort(original, 1);
     Address copy(ARCH->copyAddr(original));
 
-    QVERIFY(copy.get() != original);
-    QVERIFY(ARCH->isEqualAddr(original, copy.get()));
-    QCOMPARE(ARCH->getAddrFamily(copy.get()), static_cast<AddressFamily>(family));
-    QCOMPARE(QString::fromStdString(ARCH->addrToString(copy.get())), literal);
-    QCOMPARE(ARCH->getAddrPort(copy.get()), 1);
+    CHECK(copy.get() != original);
+    CHECK(ARCH->isEqualAddr(original, copy.get()));
+    CHECK_EQUAL(ARCH->getAddrFamily(copy.get()), family);
+    CHECK_EQUAL(ARCH->addrToString(copy.get()), literal);
+    CHECK_EQUAL(ARCH->getAddrPort(copy.get()), 1);
     ARCH->setAddrPort(copy.get(), 65535);
-    QCOMPARE(ARCH->getAddrPort(copy.get()), 65535);
-    QCOMPARE(ARCH->getAddrPort(original), 1);
-    QVERIFY(!ARCH->isEqualAddr(original, copy.get()));
+    CHECK_EQUAL(ARCH->getAddrPort(copy.get()), 65535);
+    CHECK_EQUAL(ARCH->getAddrPort(original), 1);
+    CHECK(!ARCH->isEqualAddr(original, copy.get()));
   }
+}
 
-  void pollSocket_zeroEntriesAndZeroTimeout_returnsZero()
-  {
-    QCOMPARE(ARCH->pollSocket(nullptr, 0, 0.0), 0);
+TEST(pollSocket_zeroEntriesAndZeroTimeout_returnsZero)
+{
+  CHECK_EQUAL(ARCH->pollSocket(nullptr, 0, 0.0), 0);
+}
+
+TEST(pollSocket_noData_timesOutAndClearsEvents)
+{
+  LoopbackConnection connection;
+  CHECK_EQUAL(connection.error, "");
+  PollEntry entry{connection.socket.get(), PollEventMask::In, PollEventMask::In | PollEventMask::Out};
+  const Timer timer;
+
+  CHECK_EQUAL(ARCH->pollSocket(&entry, 1, 0.025), 0);
+  CHECK_EQUAL(entry.m_revents, 0);
+  CHECK(timer.elapsed() >= 10);
+}
+
+TEST(pollSocket_connectedSocket_remainsWritable)
+{
+  LoopbackConnection connection;
+  CHECK_EQUAL(connection.error, "");
+  PollEntry entry{connection.socket.get(), PollEventMask::Out, PollEventMask::Invalid};
+
+  for (int attempt = 0; attempt < 2; ++attempt) {
+    CHECK_EQUAL(ARCH->pollSocket(&entry, 1, kTimeoutMs / 1000.0), 1);
+    CHECK_EQUAL(entry.m_revents, PollEventMask::Out);
+    ARCH->throwErrorOnSocket(connection.socket.get());
   }
+}
 
-  void pollSocket_noData_timesOutAndClearsEvents()
-  {
-    LoopbackConnection connection;
-    QVERIFY2(connection.open(), qPrintable(connection.error));
-    PollEntry entry{connection.socket.get(), PollEventMask::In, PollEventMask::In | PollEventMask::Out};
-    QElapsedTimer timer;
-    timer.start();
+TEST(readSocket_receivesExactPayloadInSmallChunks)
+{
+  LoopbackConnection connection;
+  CHECK_EQUAL(connection.error, "");
+  const auto expected = payload();
+  CHECK(connection.peer->write(expected));
+  PollEntry entry{connection.socket.get(), PollEventMask::In, PollEventMask::Invalid};
 
-    QCOMPARE(ARCH->pollSocket(&entry, 1, 0.025), 0);
-    QCOMPARE(entry.m_revents, 0);
-    QVERIFY(timer.elapsed() >= 10);
-  }
+  CHECK_EQUAL(ARCH->pollSocket(&entry, 1, kTimeoutMs / 1000.0), 1);
+  CHECK_EQUAL(entry.m_revents, PollEventMask::In);
+  CHECK_EQUAL(readAll(connection.socket.get(), expected.size()), expected);
+  CHECK_EQUAL(ARCH->pollSocket(&entry, 1, 0.0), 0);
+  CHECK_EQUAL(entry.m_revents, 0);
+  char byte;
+  CHECK_EQUAL(ARCH->readSocket(connection.socket.get(), &byte, 1), size_t(0));
+}
 
-  void pollSocket_connectedSocket_remainsWritable()
-  {
-    LoopbackConnection connection;
-    QVERIFY2(connection.open(), qPrintable(connection.error));
-    PollEntry entry{connection.socket.get(), PollEventMask::Out, PollEventMask::Invalid};
+TEST(writeSocket_sendsExactPayloadInSmallChunks)
+{
+  LoopbackConnection connection;
+  CHECK_EQUAL(connection.error, "");
+  const auto expected = payload();
 
-    for (int attempt = 0; attempt < 2; ++attempt) {
-      QCOMPARE(ARCH->pollSocket(&entry, 1, kTimeoutMs / 1000.0), 1);
-      QCOMPARE(entry.m_revents, PollEventMask::Out);
-      ARCH->throwErrorOnSocket(connection.socket.get());
+  CHECK_EQUAL(writeAll(connection.socket.get(), expected), expected.size());
+  CHECK_EQUAL(connection.peer->read(expected.size()), expected);
+}
+
+TEST(pollSocket_multipleReadableSockets_countsSockets)
+{
+  LoopbackConnection first;
+  LoopbackConnection second;
+  CHECK_EQUAL(first.error, "");
+  CHECK_EQUAL(second.error, "");
+  CHECK(first.peer->write("a"));
+  CHECK(second.peer->write("b"));
+  std::array<PollEntry, 2> entries{
+      {{first.socket.get(), PollEventMask::In | PollEventMask::Out, 0},
+       {second.socket.get(), PollEventMask::In | PollEventMask::Out, 0}}
+  };
+
+  std::array<unsigned short, 2> observedEvents{};
+  const Timer timer;
+  while (timer.elapsed() < kTimeoutMs) {
+    CHECK_EQUAL(ARCH->pollSocket(entries.data(), static_cast<int>(entries.size()), 0.0), 2);
+    for (size_t i = 0; i < entries.size(); ++i) {
+      CHECK_EQUAL(entries[i].m_revents & PollEventMask::Out, PollEventMask::Out);
+      observedEvents[i] |= entries[i].m_revents;
     }
+    if ((observedEvents[0] & PollEventMask::In) != 0 && (observedEvents[1] & PollEventMask::In) != 0) {
+      break;
+    }
+    test::wait(std::chrono::milliseconds(1));
   }
-
-  void readSocket_receivesExactPayloadInSmallChunks()
-  {
-    LoopbackConnection connection;
-    QVERIFY2(connection.open(), qPrintable(connection.error));
-    const auto expected = payload();
-    QCOMPARE(connection.peer->write(expected), expected.size());
-    QTRY_COMPARE_WITH_TIMEOUT(connection.peer->bytesToWrite(), 0, kTimeoutMs);
-    PollEntry entry{connection.socket.get(), PollEventMask::In, PollEventMask::Invalid};
-
-    QCOMPARE(ARCH->pollSocket(&entry, 1, kTimeoutMs / 1000.0), 1);
-    QCOMPARE(entry.m_revents, PollEventMask::In);
-    QCOMPARE(readAll(connection.socket.get(), expected.size()), expected);
-    QCOMPARE(ARCH->pollSocket(&entry, 1, 0.0), 0);
-    QCOMPARE(entry.m_revents, 0);
-    char byte;
-    QCOMPARE(ARCH->readSocket(connection.socket.get(), &byte, 1), size_t(0));
+  for (const auto events : observedEvents) {
+    CHECK_EQUAL(events, PollEventMask::In | PollEventMask::Out);
   }
+  CHECK_EQUAL(readAll(first.socket.get(), 1), "a");
+  CHECK_EQUAL(readAll(second.socket.get(), 1), "b");
+}
 
-  void writeSocket_sendsExactPayloadInSmallChunks()
-  {
-    LoopbackConnection connection;
-    QVERIFY2(connection.open(), qPrintable(connection.error));
-    const auto expected = payload();
+TEST(copySocket_keepsConnectionAliveAfterOriginalClose)
+{
+  LoopbackConnection connection;
+  CHECK_EQUAL(connection.error, "");
+  Socket copy(ARCH->copySocket(connection.socket.get()));
+  connection.socket.reset();
+  const std::string expected("The copied socket still owns the connection.");
 
-    QCOMPARE(writeAll(connection.socket.get(), expected), expected.size());
-    QTRY_COMPARE_WITH_TIMEOUT(connection.peer->bytesAvailable(), expected.size(), kTimeoutMs);
-    QCOMPARE(connection.peer->readAll(), expected);
-  }
+  CHECK_EQUAL(writeAll(copy.get(), expected), expected.size());
+  CHECK_EQUAL(connection.peer->read(expected.size()), expected);
+}
 
-  void pollSocket_multipleReadableSockets_countsSockets()
-  {
-    LoopbackConnection first;
-    LoopbackConnection second;
-    QVERIFY2(first.open(), qPrintable(first.error));
-    QVERIFY2(second.open(), qPrintable(second.error));
-    QCOMPARE(first.peer->write("a", 1), qint64(1));
-    QCOMPARE(second.peer->write("b", 1), qint64(1));
-    QTRY_COMPARE_WITH_TIMEOUT(first.peer->bytesToWrite(), 0, kTimeoutMs);
-    QTRY_COMPARE_WITH_TIMEOUT(second.peer->bytesToWrite(), 0, kTimeoutMs);
-    std::array<PollEntry, 2> entries{
-        {{first.socket.get(), PollEventMask::In | PollEventMask::Out, 0},
-         {second.socket.get(), PollEventMask::In | PollEventMask::Out, 0}}
-    };
+TEST(setNoDelayOnSocket_returnsPreviousValue)
+{
+  LoopbackConnection connection;
+  CHECK_EQUAL(connection.error, "");
 
-    std::array<unsigned short, 2> observedEvents{};
-    QElapsedTimer timer;
-    timer.start();
+  ARCH->setNoDelayOnSocket(connection.socket.get(), true);
+  CHECK(ARCH->setNoDelayOnSocket(connection.socket.get(), false));
+  CHECK(!ARCH->setNoDelayOnSocket(connection.socket.get(), true));
+  ARCH->setKeepAliveOnSocket(connection.socket.get(), true);
+  ARCH->setKeepAliveOnSocket(connection.socket.get(), false);
+}
+
+TEST(setKeepAliveOnSocket_nullSocket_throwsSupportError)
+{
+  CHECK_THROWS(ArchNetworkSupportException, ARCH->setKeepAliveOnSocket(nullptr, true));
+}
+
+TEST(unblockPollSocket_wakesPollingThread)
+{
+  LoopbackConnection connection;
+  CHECK_EQUAL(connection.error, "");
+  PollWorker worker(connection.socket.get());
+  CHECK(worker.thread() != nullptr);
+  const bool ready = worker.waitReady();
+  const bool finishedEarly = ready && worker.waitFinished(std::chrono::milliseconds(30));
+  bool unblocked = false;
+  if (ready && !finishedEarly) {
+    const Timer timer;
+    // Readiness precedes the blocking call; repeat signals to cover that scheduling gap.
     while (timer.elapsed() < kTimeoutMs) {
-      QCOMPARE(ARCH->pollSocket(entries.data(), static_cast<int>(entries.size()), 0.0), 2);
-      for (size_t i = 0; i < entries.size(); ++i) {
-        QCOMPARE(entries[i].m_revents & PollEventMask::Out, PollEventMask::Out);
-        observedEvents[i] |= entries[i].m_revents;
-      }
-      if ((observedEvents[0] & PollEventMask::In) != 0 && (observedEvents[1] & PollEventMask::In) != 0) {
+      ARCH->unblockPollSocket(worker.thread());
+      if (worker.waitFinished(std::chrono::milliseconds(20))) {
+        unblocked = true;
         break;
       }
-      QTest::qWait(1);
     }
-    for (const auto events : observedEvents) {
-      QCOMPARE(events, PollEventMask::In | PollEventMask::Out);
-    }
-    QCOMPARE(readAll(first.socket.get(), 1), QByteArray("a"));
-    QCOMPARE(readAll(second.socket.get(), 1), QByteArray("b"));
   }
+  const bool joined = worker.join();
 
-  void copySocket_keepsConnectionAliveAfterOriginalClose()
+  CHECK(joined);
+  CHECK(ready);
+  CHECK(!finishedEarly);
+  CHECK(unblocked);
+  CHECK(!worker.error);
+  CHECK_EQUAL(worker.result, 0);
+  CHECK_EQUAL(worker.events, 0);
+}
+
+// The thread that serves all connections is woken when one is added. It slept
+// on if that came before its first poll.
+TEST(unblockPollSocket_beforeFirstPoll_wakesThatPoll)
+{
+  LoopbackConnection connection;
+  CHECK_EQUAL(connection.error, "");
+  struct Context
   {
-    LoopbackConnection connection;
-    QVERIFY2(connection.open(), qPrintable(connection.error));
-    Socket copy(ARCH->copySocket(connection.socket.get()));
-    connection.socket.reset();
-    const QByteArray expected("The copied socket still owns the connection.");
-
-    QCOMPARE(writeAll(copy.get(), expected), expected.size());
-    QTRY_COMPARE_WITH_TIMEOUT(connection.peer->bytesAvailable(), expected.size(), kTimeoutMs);
-    QCOMPARE(connection.peer->readAll(), expected);
-  }
-
-  void setNoDelayOnSocket_returnsPreviousValue()
-  {
-    LoopbackConnection connection;
-    QVERIFY2(connection.open(), qPrintable(connection.error));
-
-    ARCH->setNoDelayOnSocket(connection.socket.get(), true);
-    QVERIFY(ARCH->setNoDelayOnSocket(connection.socket.get(), false));
-    QVERIFY(!ARCH->setNoDelayOnSocket(connection.socket.get(), true));
-    ARCH->setKeepAliveOnSocket(connection.socket.get(), true);
-    ARCH->setKeepAliveOnSocket(connection.socket.get(), false);
-  }
-
-  void setKeepAliveOnSocket_nullSocket_throwsSupportError()
-  {
-    QVERIFY_THROWS_EXCEPTION(ArchNetworkSupportException, ARCH->setKeepAliveOnSocket(nullptr, true));
-  }
-
-  void unblockPollSocket_wakesPollingThread()
-  {
-    LoopbackConnection connection;
-    QVERIFY2(connection.open(), qPrintable(connection.error));
-    PollWorker worker(connection.socket.get());
-    QVERIFY(worker.thread() != nullptr);
-    const bool ready = worker.waitReady();
-    const bool finishedEarly = ready && worker.waitFinished(std::chrono::milliseconds(30));
-    bool unblocked = false;
-    if (ready && !finishedEarly) {
-      QElapsedTimer timer;
-      timer.start();
-      // Readiness precedes the blocking call; repeat signals to cover that scheduling gap.
-      while (timer.elapsed() < kTimeoutMs) {
-        ARCH->unblockPollSocket(worker.thread());
-        if (worker.waitFinished(std::chrono::milliseconds(20))) {
-          unblocked = true;
-          break;
+    PollEntry entry;
+    std::atomic<bool> unblocked = false;
+    std::atomic<long> elapsed = -1;
+  } context{{connection.socket.get(), PollEventMask::In, 0}};
+  auto *thread = ARCH->newThread(
+      [](void *data) -> void * {
+        auto &shared = *static_cast<Context *>(data);
+        while (!shared.unblocked) {
+          std::this_thread::yield();
         }
-      }
+        const Timer timer;
+        ARCH->pollSocket(&shared.entry, 1, 3.0);
+        shared.elapsed = timer.elapsed();
+        return nullptr;
+      },
+      &context
+  );
+
+  ARCH->unblockPollSocket(thread);
+  context.unblocked = true;
+  CHECK(ARCH->wait(thread, 7.0));
+  ARCH->closeThread(thread);
+
+  CHECK(context.elapsed < 1500);
+}
+
+TEST(pollSocket_inThreadThatEnds_leavesNoOpenFiles)
+{
+  LoopbackConnection connection;
+  CHECK_EQUAL(connection.error, "");
+  const auto openFiles = [] {
+    int count = 0;
+    for (int fd = 0; fd < 1024; ++fd) {
+      count += ::fcntl(fd, F_GETFD) != -1 ? 1 : 0;
     }
-    const bool joined = worker.join();
+    return count;
+  };
+  PollEntry entry{connection.socket.get(), PollEventMask::In, 0};
+  ARCH->pollSocket(&entry, 1, 0.0); // this thread keeps its own
+  const int before = openFiles();
 
-    QVERIFY(joined);
-    QVERIFY(ready);
-    QVERIFY(!finishedEarly);
-    QVERIFY(unblocked);
-    QVERIFY(!worker.error);
-    QCOMPARE(worker.result, 0);
-    QCOMPARE(worker.events, 0);
-  }
-
-  // The thread that serves all connections is woken when one is added. It slept
-  // on if that came before its first poll.
-  void unblockPollSocket_beforeFirstPoll_wakesThatPoll()
-  {
-    LoopbackConnection connection;
-    QVERIFY2(connection.open(), qPrintable(connection.error));
-    struct Context
-    {
-      PollEntry entry;
-      std::atomic<bool> unblocked = false;
-      std::atomic<qint64> elapsed = -1;
-    } context{{connection.socket.get(), PollEventMask::In, 0}};
+  for (int i = 0; i < 5; ++i) {
     auto *thread = ARCH->newThread(
         [](void *data) -> void * {
-          auto &shared = *static_cast<Context *>(data);
-          while (!shared.unblocked) {
-            std::this_thread::yield();
-          }
-          QElapsedTimer timer;
-          timer.start();
-          ARCH->pollSocket(&shared.entry, 1, 3.0);
-          shared.elapsed = timer.elapsed();
+          ARCH->pollSocket(static_cast<PollEntry *>(data), 1, 0.0);
           return nullptr;
         },
-        &context
+        &entry
     );
-
-    ARCH->unblockPollSocket(thread);
-    context.unblocked = true;
-    QVERIFY(ARCH->wait(thread, 7.0));
+    CHECK(ARCH->wait(thread, 7.0));
     ARCH->closeThread(thread);
-
-    QVERIFY2(context.elapsed < 1500, qPrintable(QString("polled for %1 ms").arg(context.elapsed.load())));
   }
 
-  void pollSocket_inThreadThatEnds_leavesNoOpenFiles()
-  {
-    LoopbackConnection connection;
-    QVERIFY2(connection.open(), qPrintable(connection.error));
-    const auto openFiles = [] {
-      int count = 0;
-      for (int fd = 0; fd < 1024; ++fd) {
-        count += ::fcntl(fd, F_GETFD) != -1 ? 1 : 0;
-      }
-      return count;
-    };
-    PollEntry entry{connection.socket.get(), PollEventMask::In, 0};
-    ARCH->pollSocket(&entry, 1, 0.0); // this thread keeps its own
-    const int before = openFiles();
-
-    for (int i = 0; i < 5; ++i) {
-      auto *thread = ARCH->newThread(
-          [](void *data) -> void * {
-            ARCH->pollSocket(static_cast<PollEntry *>(data), 1, 0.0);
-            return nullptr;
-          },
-          &entry
-      );
-      QVERIFY(ARCH->wait(thread, 7.0));
-      ARCH->closeThread(thread);
-    }
-
-    // the thread lets go of itself just after it can be waited for
-    QTRY_COMPARE_WITH_TIMEOUT(openFiles(), before, 2000);
-  }
-
-private:
-  Arch m_arch;
-};
-
-QTEST_GUILESS_MAIN(ArchNetworkTests)
-#include "ArchNetworkTests.moc"
+  // the thread lets go of itself just after it can be waited for
+  CHECK_SOON(openFiles() == before);
+}

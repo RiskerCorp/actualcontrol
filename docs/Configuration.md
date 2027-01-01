@@ -1,5 +1,5 @@
 <!-- Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md. -->
-<!-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md. -->
+<!-- Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md. -->
 
 # GUI Config
 
@@ -53,7 +53,6 @@ This section contains general options it will begin with `[core]`
 | port          | port #            | Port to use when connecting [default: 24800 |
 | preventSleep  | `true` or `false` | Prevent sleep when Deskflow is active [default: false] |
 | computerName  | string            | Name used to identify the computer [default: machine's hostname] |
-| language      | 639 language      | The language to display the GUI in [default: en] |
 | enableEnterCommand | `true` or `false` | Should the enter command be triggered when the computer is entered [defaut: false] |
 | enterCommand  | command | A command to run when the computer is entered. |
 | enableExitCommand | `true` or `false` | Should the exit command be triggered when the computer is exited [defaut: false] |

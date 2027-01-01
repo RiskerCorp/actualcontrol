@@ -3,15 +3,14 @@
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 set(target ${CMAKE_PROJECT_NAME}-core)
 
 add_executable(${target}
   deskflow-core.cpp
-  CoreArgs.h
-  CoreArgParser.h
-  CoreArgParser.cpp
+  CoreArguments.h
+  CoreArguments.cpp
 )
 
 target_link_libraries(
@@ -25,7 +24,6 @@ target_link_libraries(
   platform
   server
   app
-  Qt6::Gui
   ${libs})
 
 install(

@@ -2,11 +2,13 @@
 # SPDX-FileCopyrightText: (C) 2012 - 2024 Symless Ltd
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
+
+option(BUILD_TESTS "Build tests" ON)
 
 add_subdirectory(lib)
 add_subdirectory(apps)
 
-option(BUILD_TESTS "Build tests" ON)
 if(BUILD_TESTS)
   add_subdirectory(unittests)
 endif()

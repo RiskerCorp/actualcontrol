@@ -3,9 +3,9 @@
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
-cmake_minimum_required(VERSION 3.24)
+cmake_minimum_required(VERSION 3.29)
 
 # Link items by fill path
 cmake_policy(SET CMP0003 NEW)
@@ -99,15 +99,15 @@ if(NOT APPLE)
   message(FATAL_ERROR "${CMAKE_PROJECT_PROPER_NAME} only builds on macOS. For other platforms, use Deskflow: https://github.com/deskflow/deskflow")
 endif()
 
-# the menu bar panel is SwiftUI
+# the app is in Swift, compiled apart from linking: it holds C++ too
+cmake_policy(SET CMP0157 NEW)
 enable_language(Swift)
 # link with the C++ linker even where Swift code is linked in: the Swift
-# libraries come from macOS (see gui/panel)
+# libraries come from macOS (see src/lib/gui)
 set(CMAKE_Swift_LINKER_PREFERENCE_PROPAGATES FALSE)
 
 # Set lib versions
 set(REQUIRED_OPENSSL_VERSION 3.0)
-set(REQUIRED_QT_VERSION 6.7.0)
 
 # Control debug item visibility
 # When not set logging is forced to DEBUG and show code locations
@@ -120,25 +120,6 @@ endif()
 # Set Output Folders
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/lib")
-
-# disables the use of signals,slots and emit
-# Instead use Q_SIGNAL, Q_SLOT and Q_EMIT
-add_definitions(-DQT_NO_KEYWORDS)
-
-#Find and setup Qt
-find_package(Qt6 ${REQUIRED_QT_VERSION} REQUIRED COMPONENTS Core Gui Network)
-
-# Define the location of Qt deployment tool
-find_program(DEPLOYQT macdeployqt)
-if(DEPLOYQT STREQUAL "DEPLOYQT-NOTFOUND")
-  message(FATAL_ERROR "Unable to locate the Qt Deploy Tool: \"macdeployqt\"")
-endif()
-
-set(CMAKE_AUTOMOC ON)
-set(CMAKE_AUTOUIC ON)
-set(CMAKE_AUTORCC ON)
-
-message(STATUS "Qt version: ${Qt6_VERSION}")
 
 include(cmake/Libraries.cmake)
 configure_libs()
@@ -173,11 +154,7 @@ if(BUILD_OSX_BUNDLE)
   set(CMAKE_INSTALL_LICENSE_DIR ${CMAKE_PROJECT_PROPER_NAME}.app/Contents/Resources)
 else()
   set(CMAKE_INSTALL_LICENSE_DIR ${CMAKE_INSTALL_DATADIR}/licenses/${CMAKE_PROJECT_NAME})
-  set(CMAKE_INSTALL_I18N_DIR ${CMAKE_INSTALL_DATADIR}/${CMAKE_PROJECT_NAME}/translations)
 endif()
-
-# build translations before source, I18N unit tests fail if they are missing
-add_subdirectory(translations)
 
 add_subdirectory(src)
 
@@ -196,7 +173,6 @@ install(
 install(
   FILES ${PROJECT_SOURCE_DIR}/NOTICE.md
         ${PROJECT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md
-        ${PROJECT_SOURCE_DIR}/docs/source-distribution.md
   DESTINATION ${CMAKE_INSTALL_LICENSE_DIR}/Legal
 )
 install(
@@ -204,19 +180,23 @@ install(
   DESTINATION ${CMAKE_INSTALL_LICENSE_DIR}/Legal
 )
 install(
-  DIRECTORY ${PROJECT_SOURCE_DIR}/third-party/macos-arm64/
+  DIRECTORY ${PROJECT_SOURCE_DIR}/third-party/
   DESTINATION ${CMAKE_INSTALL_LICENSE_DIR}/Legal/third-party
 )
 
-# Put the Qt libraries in the installed app and sign it
+# Sign the installed app
 if(BUILD_OSX_BUNDLE)
   set(_codesign_identity "-")
   if(APPLE_CODESIGN_DEV)
     set(_codesign_identity "${APPLE_CODESIGN_DEV}")
   endif()
-  install(CODE "execute_process(COMMAND
-    ${DEPLOYQT}
-    \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\"
-    -hardened-runtime -timestamp \"-codesign=${_codesign_identity}\"
-  )")
+  install(CODE "
+    set(app \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\")
+    foreach(part \"/Contents/MacOS/actualcontrol-drag-helper\" \"/Contents/MacOS/actualcontrol-core\" \"\")
+      execute_process(
+        COMMAND /usr/bin/codesign --force --sign \"${_codesign_identity}\" --options runtime \"\${app}\${part}\"
+        COMMAND_ERROR_IS_FATAL ANY
+      )
+    endforeach()
+  ")
 endif()

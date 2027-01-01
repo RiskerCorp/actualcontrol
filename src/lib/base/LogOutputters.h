@@ -4,14 +4,14 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
 
 #include "base/ILogOutputter.h"
 
-#include <QString>
+#include <string>
 
 //! Write log to console
 /*!
@@ -25,9 +25,7 @@ public:
   ~ConsoleLogOutputter() override = default;
 
   // ILogOutputter overrides
-  void open(const QString &title) override;
-  void close() override;
-  bool write(LogLevel::Level level, const QString &message) override;
+  bool write(LogLevel::Level level, const std::string &message) override;
 };
 
 //! Write log to file
@@ -39,16 +37,12 @@ message is ignored.
 class FileLogOutputter : public ILogOutputter
 {
 public:
-  explicit FileLogOutputter(const QString &logFile);
+  explicit FileLogOutputter(const std::string &logFile);
   ~FileLogOutputter() override = default;
 
   // ILogOutputter overrides
-  void open(const QString &title) override;
-  void close() override;
-  bool write(LogLevel::Level level, const QString &message) override;
-
-  void setLogFilename(const QString &title);
+  bool write(LogLevel::Level level, const std::string &message) override;
 
 private:
-  QString m_fileName;
+  std::string m_fileName;
 };

@@ -4,17 +4,14 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "base/LogOutputters.h"
-#include "arch/Arch.h"
 
+#include <filesystem>
+#include <fstream>
 #include <iostream>
-
-#include <QFile>
-#include <QString>
-#include <QTextStream>
 
 constexpr auto s_logFileSizeLimit = 1024 * 1024; //!< Max Log size before rotating (1Mb)
 
@@ -22,24 +19,11 @@ constexpr auto s_logFileSizeLimit = 1024 * 1024; //!< Max Log size before rotati
 // ConsoleLogOutputter
 //
 
-void ConsoleLogOutputter::open(const QString &title)
-{
-  // do nothing
-}
-
-void ConsoleLogOutputter::close()
-{
-  // do nothing
-}
-
-bool ConsoleLogOutputter::write(LogLevel::Level level, const QString &msg)
+bool ConsoleLogOutputter::write(LogLevel::Level level, const std::string &message)
 {
   using enum LogLevel::Level;
-  if ((level >= Fatal) && (level <= Warning))
-    std::cerr << qPrintable(msg) << std::endl;
-  else
-    std::cout << qPrintable(msg) << std::endl;
-  std::cout.flush();
+  auto &out = level >= Fatal && level <= Warning ? std::cerr : std::cout;
+  out << message << std::endl;
   return true;
 }
 
@@ -47,41 +31,25 @@ bool ConsoleLogOutputter::write(LogLevel::Level level, const QString &msg)
 // FileLogOutputter
 //
 
-FileLogOutputter::FileLogOutputter(const QString &logFile)
+FileLogOutputter::FileLogOutputter(const std::string &logFile) : m_fileName(logFile)
 {
-  setLogFilename(logFile);
+  // do nothing
 }
 
-void FileLogOutputter::setLogFilename(const QString &logFile)
+bool FileLogOutputter::write(LogLevel::Level, const std::string &message)
 {
-  assert(logFile != nullptr);
-  m_fileName = logFile;
-}
-
-bool FileLogOutputter::write(LogLevel::Level, const QString &message)
-{
-  QFile file(m_fileName);
-  if (!file.open(QFile::WriteOnly | QFile::Append))
+  std::ofstream file(m_fileName, std::ios::app);
+  if (!file.is_open())
     return false;
 
-  QTextStream(&file) << message << Qt::endl;
+  file << message << std::endl;
+  const auto size = file.tellp();
   file.close();
 
-  if (file.size() > s_logFileSizeLimit) {
-    const auto oldFile = QStringLiteral("%1.1").arg(m_fileName);
-    QFile::remove(oldFile);
-    QFile::rename(m_fileName, oldFile);
+  if (size > s_logFileSizeLimit) {
+    std::error_code ignored;
+    std::filesystem::rename(m_fileName, m_fileName + ".1", ignored);
   }
 
   return true;
-}
-
-void FileLogOutputter::open(const QString &title)
-{
-  // do nothing
-}
-
-void FileLogOutputter::close()
-{
-  // do nothing
 }

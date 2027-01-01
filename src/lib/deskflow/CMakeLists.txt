@@ -4,7 +4,7 @@
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 set(lib_name app)
 
@@ -94,8 +94,6 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   WheelLines.h
   KeyboardLayoutManager.cpp
   KeyboardLayoutManager.h
-  ipc/IpcServer.cpp
-  ipc/IpcServer.h
   ipc/CoreIpc.cpp
   ipc/CoreIpc.h
   ipc/CoreIpcServer.cpp
@@ -105,7 +103,6 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
 target_link_libraries(${lib_name}
   PUBLIC
     common
-    Qt6::Network
   PRIVATE
     platform
 )

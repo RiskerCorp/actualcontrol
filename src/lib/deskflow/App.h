@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2026 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -17,11 +17,9 @@
 
 #include "deskflow/unix/AppUtilUnix.h"
 
-#include <QObject>
-#include <QThread>
-
 #include <memory>
 #include <stdexcept>
+#include <string>
 
 namespace deskflow {
 class Computer;
@@ -31,10 +29,10 @@ class FileLogOutputter;
 class IEventQueue;
 class SocketMultiplexer;
 
-class App : public QObject, private IApp
+class App : private IApp
 {
 public:
-  explicit App(IEventQueue *events, const QString &processName);
+  explicit App(IEventQueue *events, const std::string &processName);
   App(App const &) = delete;
   App(App &&) = delete;
   ~App() override;
@@ -44,7 +42,7 @@ public:
 
   virtual void parseArgs() = 0;
   virtual void loadConfig() = 0;
-  virtual bool loadConfig(const QString &filename) = 0;
+  virtual bool loadConfig(const std::string &filename) = 0;
 
   void setByeFunc(void (*bye)(int)) override
   {
@@ -64,7 +62,8 @@ public:
     return m_appUtil;
   }
 
-  void run(QThread &coreThread);
+  //! Returns when the core has stopped
+  void run();
   void quit() const;
   void setupFileLogging();
   void loggingFilterWarning() const;
@@ -90,7 +89,7 @@ public:
     return *s_instance;
   }
 
-  QString processName() const
+  const std::string &processName() const
   {
     return m_pname;
   }
@@ -114,6 +113,6 @@ private:
   FileLogOutputter *m_fileLog = nullptr;
   ARCH_APP_UTIL m_appUtil;
   std::unique_ptr<SocketMultiplexer> m_socketMultiplexer;
-  QString m_pname;
+  std::string m_pname;
   int m_exitCode = s_exitSuccess;
 };

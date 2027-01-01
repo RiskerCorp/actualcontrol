@@ -3,81 +3,76 @@
  * SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
  * SPDX-FileCopyrightText: (C) 2021 Barrier Contributors
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "Fingerprint.h"
 
-#include <QDebug>
+#include <algorithm>
+#include <cctype>
+
+namespace {
+
+constexpr auto kSha1Start = "v2:sha1:";
+constexpr auto kSha256Start = "v2:sha256:";
+
+std::string lower(std::string text)
+{
+  std::ranges::transform(text, text.begin(), [](unsigned char c) { return std::tolower(c); });
+  return text;
+}
+
+} // namespace
 
 bool Fingerprint::isValid() const
 {
   switch (type) {
-  case QCryptographicHash::Sha1:
-    return data.length() == 20;
-  case QCryptographicHash::Sha256:
-    return data.length() == 32;
+  case Type::Sha1:
+    return data.size() == 20;
+  case Type::Sha256:
+    return data.size() == 32;
   default:
     return false;
   }
 }
 
-QString Fingerprint::toDbLine() const
+std::string Fingerprint::toDbLine() const
 {
-  if (!isValid()) {
-    qInfo() << "unable to parse invalid db line";
-    return {};
-  }
-  return QStringLiteral("v2:%1:%2").arg(typeToString(type), data.toHex().toLower());
+  return isValid() ? (type == Type::Sha1 ? kSha1Start : kSha256Start) + lower(toHex(data)) : "";
 }
 
-Fingerprint Fingerprint::fromDbLine(const QString &line)
+Fingerprint Fingerprint::fromDbLine(const std::string &line)
 {
-  Fingerprint result;
-
-  if (line.isEmpty())
-    return result;
-
-  if (line.startsWith("v2:")) {
-    const auto sLine = line.split(':');
-    if (sLine.count() != 3)
-      return result;
-    result.type = typeFromString(sLine.at(1));
-    result.data = QByteArray::fromHex(sLine.at(2).toLower().toLatin1());
-  } else {
-    // v1 fallback
-    static const auto kSha1ColonCount = 19;
-    static const auto kSha1HexCharCount = 40;
-    static const auto kSha1ExpectedSize = kSha1HexCharCount + kSha1ColonCount;
-    const bool wrongSize = line.size() != kSha1ExpectedSize;
-    if (bool badColonCount = line.count(':') != kSha1ColonCount; wrongSize || badColonCount)
-      return result;
-    result.type = QCryptographicHash::Sha1;
-    auto l2 = line;
-    result.data = QByteArray::fromHex(l2.remove(':').toLatin1());
+  const auto text = lower(line);
+  for (const auto &[start, type] : {std::pair(kSha1Start, Type::Sha1), std::pair(kSha256Start, Type::Sha256)}) {
+    if (text.starts_with(start))
+      return {type, fromHex(text.substr(std::string(start).size()))};
   }
-
-  return result;
+  // the first version had only SHA-1, as "01:23:.."
+  if (text.size() == 59 && std::ranges::count(text, ':') == 19)
+    return {Type::Sha1, fromHex(text)};
+  return {};
 }
 
-QString Fingerprint::typeToString(QCryptographicHash::Algorithm type)
+std::string toHex(const std::string &bytes, bool separated)
 {
-  switch (type) {
-  case QCryptographicHash::Sha1:
-    return m_type_sha1;
-  case QCryptographicHash::Sha256:
-    return m_type_sha256;
-  default:
-    return m_type_invalid;
+  constexpr auto digits = "0123456789ABCDEF";
+  std::string text;
+  for (const unsigned char byte : bytes) {
+    if (separated && !text.empty())
+      text += ':';
+    text += digits[byte >> 4];
+    text += digits[byte & 15];
   }
+  return text;
 }
 
-QCryptographicHash::Algorithm Fingerprint::typeFromString(const QString &type)
+std::string fromHex(const std::string &text)
 {
-  using enum QCryptographicHash::Algorithm;
-  const auto t = type.toLower();
-  if (t == m_type_sha1)
-    return Sha1;
-  if (t == m_type_sha256)
-    return Sha256;
-  return Md4;
+  std::string digits;
+  std::ranges::copy_if(text, std::back_inserter(digits), [](unsigned char c) { return std::isxdigit(c); });
+  std::string bytes;
+  for (size_t i = 0; i + 1 < digits.size(); i += 2)
+    bytes += static_cast<char>(std::stoi(digits.substr(i, 2), nullptr, 16));
+  return bytes;
 }

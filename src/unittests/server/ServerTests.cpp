@@ -3,37 +3,47 @@
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-FileCopyrightText: (C) 2014 - 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "ServerTests.h"
+#include "../Test.h"
+#include "arch/Arch.h"
+#include "base/Log.h"
 
 #include "ServerFixture.h"
 
-void ServerTests::initTestCase()
+// The server: clients, input, clipboard and screen saver
+
+namespace {
+
+Arch s_arch;
+Log s_log;
+
+} // namespace
+
+SETUP()
 {
 
-  m_arch.init();
+  s_arch.init();
   static TestAppUtil util;
-  new deskflow::core::ipc::CoreIpcServer(this); // not listening
 }
 
-void ServerTests::SwitchToComputerInfo_alloc_computer()
+TEST(SwitchToComputerInfo_alloc_computer)
 {
   auto actual = new Server::SwitchToComputerInfo("test");
-  QCOMPARE(actual->m_computer, "test");
+  CHECK_EQUAL(actual->m_computer, "test");
   delete actual;
 }
 
-void ServerTests::KeyboardBroadcastInfo_alloc_stateAndComputers()
+TEST(KeyboardBroadcastInfo_alloc_stateAndComputers)
 {
   auto info = new Server::KeyboardBroadcastInfo(Server::KeyboardBroadcastInfo::State::kOn, "test");
-  QCOMPARE(info->m_state, Server::KeyboardBroadcastInfo::State::kOn);
-  QCOMPARE(info->m_computers, "test");
+  CHECK_EQUAL(info->m_state, Server::KeyboardBroadcastInfo::State::kOn);
+  CHECK_EQUAL(info->m_computers, "test");
   delete info;
 }
 
-void ServerTests::input_goesOnlyToComputerWithCursor()
+TEST(input_goesOnlyToComputerWithCursor)
 {
   TestServer server([](Config &config) {
     placeClientOnRight(config);
@@ -46,23 +56,23 @@ void ServerTests::input_goesOnlyToComputerWithCursor()
   server.pressKey('a');
   server.click();
   server.turnWheel(120);
-  QCOMPARE(client.takeLog(), "");
+  CHECK_EQUAL(client.takeLog(), "");
 
   server.moveTo(999, 400);
   server.pressKey('b');
   server.releaseKey('b');
   server.click();
   server.turnWheel(120);
-  QCOMPARE(client.takeLog(), "enter 0,500, key b, key up b, click, wheel 120");
+  CHECK_EQUAL(client.takeLog(), "enter 0,500, key b, key up b, click, wheel 120");
 
   server.moveBy(-1, 0);
   client.takeLog();
   server.pressKey('c');
-  QCOMPARE(client.takeLog(), "");
-  QCOMPARE(other.takeLog(), "");
+  CHECK_EQUAL(client.takeLog(), "");
+  CHECK_EQUAL(other.takeLog(), "");
 }
 
-void ServerTests::keyboardBroadcast_typesOnChosenComputers()
+TEST(keyboardBroadcast_typesOnChosenComputers)
 {
   TestServer server([](Config &config) {
     placeClientOnRight(config);
@@ -74,16 +84,16 @@ void ServerTests::keyboardBroadcast_typesOnChosenComputers()
   server.broadcastKeys({"*"});
   server.pressKey('a');
   server.releaseKey('a');
-  QCOMPARE(client.takeLog(), "key a, key up a");
-  QCOMPARE(other.takeLog(), "key a, key up a");
+  CHECK_EQUAL(client.takeLog(), "key a, key up a");
+  CHECK_EQUAL(other.takeLog(), "key a, key up a");
 
   server.broadcastKeys({"other"});
   server.pressKey('b');
-  QCOMPARE(client.takeLog(), "");
-  QCOMPARE(other.takeLog(), "key b");
+  CHECK_EQUAL(client.takeLog(), "");
+  CHECK_EQUAL(other.takeLog(), "key b");
 }
 
-void ServerTests::client_disconnectsWithCursor_cursorReturns()
+TEST(client_disconnectsWithCursor_cursorReturns)
 {
   TestServer server;
   auto &client = server.connect();
@@ -91,15 +101,15 @@ void ServerTests::client_disconnectsWithCursor_cursorReturns()
   server.platform().m_cursor = {0, 0};
 
   server.disconnect(client);
-  QCOMPARE(server.cursor(), "500,400");
+  CHECK_EQUAL(server.cursor(), "500,400");
 
   // and it can be used again once it is back
   auto &again = server.connect();
   server.moveTo(999, 400);
-  QCOMPARE(again.takeLog(), "enter 0,500");
+  CHECK_EQUAL(again.takeLog(), "enter 0,500");
 }
 
-void ServerTests::client_removedFromConfig_isClosed()
+TEST(client_removedFromConfig_isClosed)
 {
   TestServer server;
   auto &client = server.connect();
@@ -107,69 +117,69 @@ void ServerTests::client_removedFromConfig_isClosed()
   server.platform().m_cursor = {0, 0};
 
   server.removeClientsFromConfig();
-  QCOMPARE(client.m_sent, kMsgCClose);
-  QCOMPARE(server.cursor(), "500,400");
+  CHECK_EQUAL(client.m_sent, kMsgCClose);
+  CHECK_EQUAL(server.cursor(), "500,400");
 
   // it does not hang up by itself
-  QVERIFY(client.m_proxy != nullptr);
+  CHECK(client.m_proxy != nullptr);
   server.letTimePass();
-  QVERIFY(client.m_proxy == nullptr);
+  CHECK(client.m_proxy == nullptr);
 }
 
-void ServerTests::client_unknownName_isRefused()
+TEST(client_unknownName_isRefused)
 {
   TestServer server;
 
   auto &stranger = server.connect("stranger");
 
-  QCOMPARE(stranger.m_sent, kMsgEUnknown);
+  CHECK_EQUAL(stranger.m_sent, kMsgEUnknown);
 }
 
-void ServerTests::client_nameInUse_isRefusedAndFirstStays()
+TEST(client_nameInUse_isRefusedAndFirstStays)
 {
   TestServer server;
   auto &first = server.connect();
 
   auto &second = server.connect();
-  QCOMPARE(second.m_sent, kMsgEBusy);
+  CHECK_EQUAL(second.m_sent, kMsgEBusy);
   server.disconnect(second);
 
   server.moveTo(999, 400);
-  QCOMPARE(first.takeLog(), "enter 0,500");
-  QCOMPARE(first.m_sent, "");
+  CHECK_EQUAL(first.takeLog(), "enter 0,500");
+  CHECK_EQUAL(first.m_sent, "");
 }
 
-void ServerTests::clipboard_copiedOnServer_goesAlong_data()
+TEST(clipboard_copiedOnServer_goesAlong)
 {
-  QTest::addColumn<int>("sharing");
-  QTest::addColumn<int>("maximumKilobytes");
-  QTest::addColumn<QString>("onClient");
+  struct Case
+  {
+    const char *name;
+    int sharing;
+    int maximumKilobytes;
+    const char *onClient;
+  };
+  const Case cases[] = {
+      {"shared", 1, 3, "enter 0,500, clipboard 2000"},
+      {"too large", 1, 1, "enter 0,500"},
+      {"switched off", 0, 3, "enter 0,500"},
+  };
+  for (const auto &[caseName, sharing, maximumKilobytes, onClient] : cases) {
+    const test::Case named(caseName);
+    TestServer server([&](Config &config) {
+      placeClientOnRight(config);
+      config.addOption("", kOptionClipboardSharing, sharing);
+      config.addOption("", kOptionClipboardSharingSize, maximumKilobytes);
+    });
+    auto &client = server.connect();
+    server.copyOnServer(std::string(2000, 'x'));
 
-  QTest::newRow("shared") << 1 << 3 << "enter 0,500, clipboard 2000";
-  QTest::newRow("too large") << 1 << 1 << "enter 0,500";
-  QTest::newRow("switched off") << 0 << 3 << "enter 0,500";
+    server.moveTo(999, 400);
+
+    CHECK_EQUAL(client.takeLog(), onClient);
+  }
 }
 
-void ServerTests::clipboard_copiedOnServer_goesAlong()
-{
-  QFETCH(int, sharing);
-  QFETCH(int, maximumKilobytes);
-  QFETCH(QString, onClient);
-
-  TestServer server([&](Config &config) {
-    placeClientOnRight(config);
-    config.addOption("", kOptionClipboardSharing, sharing);
-    config.addOption("", kOptionClipboardSharingSize, maximumKilobytes);
-  });
-  auto &client = server.connect();
-  server.copyOnServer(std::string(2000, 'x'));
-
-  server.moveTo(999, 400);
-
-  QCOMPARE(client.takeLog(), onClient);
-}
-
-void ServerTests::clipboard_copiedOnClient_arrivesOnServer()
+TEST(clipboard_copiedOnClient_arrivesOnServer)
 {
   TestServer server;
   auto &client = server.connect();
@@ -181,10 +191,10 @@ void ServerTests::clipboard_copiedOnClient_arrivesOnServer()
   server.moveBy(-1, 0);
   server.sendClipboard(client, server.lastCopy());
 
-  QCOMPARE(server.platform().m_clipboardText, "new");
+  CHECK_EQUAL(server.platform().m_clipboardText, "new");
 }
 
-void ServerTests::clipboard_sentAfterNewerCopy_isIgnored()
+TEST(clipboard_sentAfterNewerCopy_isIgnored)
 {
   TestServer server;
   auto &client = server.connect();
@@ -196,10 +206,10 @@ void ServerTests::clipboard_sentAfterNewerCopy_isIgnored()
   server.copyOnServer("newer");
   server.sendClipboard(client, older);
 
-  QCOMPARE(server.platform().m_clipboardText, "newer");
+  CHECK_EQUAL(server.platform().m_clipboardText, "newer");
 }
 
-void ServerTests::screenSaver_ends_cursorReturnsToClient()
+TEST(screenSaver_ends_cursorReturnsToClient)
 {
   TestServer server;
   auto &client = server.connect();
@@ -209,14 +219,14 @@ void ServerTests::screenSaver_ends_cursorReturnsToClient()
 
   server.setScreenSaver(true);
   server.pressKey('a');
-  QCOMPARE(client.takeLog(), "leave");
+  CHECK_EQUAL(client.takeLog(), "leave");
 
   server.setScreenSaver(false);
   server.pressKey('b');
-  QCOMPARE(client.takeLog(), "enter 300,500, key b");
+  CHECK_EQUAL(client.takeLog(), "enter 300,500, key b");
 }
 
-void ServerTests::screenSaver_clientDisconnectsMeanwhile_staysOnServer()
+TEST(screenSaver_clientDisconnectsMeanwhile_staysOnServer)
 {
   TestServer server;
   auto &client = server.connect();
@@ -228,7 +238,5 @@ void ServerTests::screenSaver_clientDisconnectsMeanwhile_staysOnServer()
 
   auto &again = server.connect();
   server.pressKey('a');
-  QCOMPARE(again.takeLog(), "");
+  CHECK_EQUAL(again.takeLog(), "");
 }
-
-QTEST_MAIN(ServerTests)

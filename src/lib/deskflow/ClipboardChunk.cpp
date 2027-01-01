@@ -2,6 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2015 - 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/ClipboardChunk.h"
@@ -10,6 +11,7 @@
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
 #include "io/IStream.h"
+#include <charconv>
 #include <cstring>
 #include <limits>
 
@@ -101,16 +103,17 @@ TransferState ClipboardChunk::assemble(
   }
 
   if (mark == ChunkType::DataStart) {
-    bool ok = false;
-    const auto expected = QString::fromStdString(data).toULongLong(&ok);
-    if (!ok || expected > std::numeric_limits<size_t>::max()) {
+    size_t expected = 0;
+    const auto end = data.data() + data.size();
+    if (const auto result = std::from_chars(data.data(), end, expected);
+        result.ec != std::errc() || result.ptr != end) {
       LOG_ERR("clipboard invalid size header: %s", data.c_str());
       reset();
       return Error;
     }
 
     clearCachedData(dataCached);
-    state.expectedSize = static_cast<size_t>(expected);
+    state.expectedSize = expected;
     state.active = true;
 
     if (isOversize()) {

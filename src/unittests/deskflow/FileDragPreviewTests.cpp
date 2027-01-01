@@ -3,10 +3,11 @@
  * SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "FileDragPreviewTests.h"
+#include "../Test.h"
+#include "base/Log.h"
 
 #include "FileDragHelpers.h"
 #include "MockEventQueue.h"
@@ -19,7 +20,14 @@
 #include "server/PrimaryClient.h"
 #include "server/core/Server.h"
 
-#include <QStandardPaths>
+// Drags between computers, before and while the files arrive
+
+namespace {
+
+Log s_log;
+const test::TempFolder s_tmp;
+
+} // namespace
 
 namespace {
 
@@ -367,174 +375,172 @@ public:
 
 } // namespace
 
-void FileDragPreviewTests::initTestCase()
+SETUP()
 {
   static TestAppUtil appUtil;
-  QStandardPaths::setTestModeEnabled(true);
-  QVERIFY(m_tmp.isValid());
 }
 
-void FileDragPreviewTests::previewCanBeDroppedBeforeManifest()
+TEST(previewCanBeDroppedBeforeManifest)
 {
   DragEvents events;
   auto *platform = new TestDragComputer(&events);
   deskflow::Computer computer(platform, &events);
-  FileDragReceiver receiver(&events, &computer, m_tmp.filePath("Drops").toStdString());
+  FileDragReceiver receiver(&events, &computer, s_tmp / "Drops");
   DragRemote remote;
   Manifest preview{{dir("Album")}};
   Manifest full{{dir("Album"), file("Album/a.txt", 3)}};
-  QVERIFY(receiver.begin(101, preview.serialize(), &remote, true));
+  CHECK(receiver.begin(101, preview.serialize(), &remote, true));
   receiver.startDrag();
-  QCOMPARE(platform->starts, 1u);
-  QCOMPARE(platform->ready, 0u); // a preview must never deliver an empty folder
+  CHECK_EQUAL(platform->starts, 1u);
+  CHECK_EQUAL(platform->ready, 0u); // a preview must never deliver an empty folder
   events.dispatchEvent(Event(EventTypes::FileDragEnded, computer.getEventTarget(), new FileDragEndedInfo(101, true)));
-  QVERIFY(!receiver.abortUndropped()); // accepted drop survives moving away
-  QVERIFY(receiver.completeManifest(101, full.serialize(), &remote));
-  QCOMPARE(platform->starts, 1u); // keep the existing promises, even after mouse-up
-  QCOMPARE(platform->size, uint64_t(3));
-  QCOMPARE(platform->entries, 2u);
-  QCOMPARE(platform->ready, 0u);
+  CHECK(!receiver.abortUndropped()); // accepted drop survives moving away
+  CHECK(receiver.completeManifest(101, full.serialize(), &remote));
+  CHECK_EQUAL(platform->starts, 1u); // keep the existing promises, even after mouse-up
+  CHECK_EQUAL(platform->size, uint64_t(3));
+  CHECK_EQUAL(platform->entries, 2u);
+  CHECK_EQUAL(platform->ready, 0u);
   receiver.data(101, 1, "abc");
   receiver.fileEnd(101, 1);
-  QCOMPARE(platform->ready, 1u);
-  QCOMPARE(remote.acks, 1u);
-  QCOMPARE(remote.cancels, 0u);
-  QCOMPARE(readFile(platform->dragItems.front().path + "/a.txt"), std::string("abc"));
+  CHECK_EQUAL(platform->ready, 1u);
+  CHECK_EQUAL(remote.acks, 1u);
+  CHECK_EQUAL(remote.cancels, 0u);
+  CHECK_EQUAL(readFile(platform->dragItems.front().path + "/a.txt"), std::string("abc"));
 }
 
-void FileDragPreviewTests::cancelledPreviewStaysCancelled()
+TEST(cancelledPreviewStaysCancelled)
 {
   DragEvents events;
   auto *platform = new TestDragComputer(&events);
   deskflow::Computer computer(platform, &events);
-  FileDragReceiver receiver(&events, &computer, m_tmp.filePath("Drops").toStdString());
+  FileDragReceiver receiver(&events, &computer, s_tmp / "Drops");
   DragRemote remote;
   Manifest preview{{dir("Album")}};
-  QVERIFY(receiver.begin(102, preview.serialize(), &remote, true));
+  CHECK(receiver.begin(102, preview.serialize(), &remote, true));
   receiver.startDrag();
-  QVERIFY(receiver.abortUndropped());
-  QCOMPARE(receiver.transfers(), size_t(0));
-  QVERIFY(!receiver.completeManifest(102, preview.serialize(), &remote));
-  QCOMPARE(platform->starts, 1u);
-  QCOMPARE(platform->ready, 0u);
-  QCOMPARE(platform->aborted, 1u);
-  QCOMPARE(receiver.transfers(), size_t(0));
+  CHECK(receiver.abortUndropped());
+  CHECK_EQUAL(receiver.transfers(), size_t(0));
+  CHECK(!receiver.completeManifest(102, preview.serialize(), &remote));
+  CHECK_EQUAL(platform->starts, 1u);
+  CHECK_EQUAL(platform->ready, 0u);
+  CHECK_EQUAL(platform->aborted, 1u);
+  CHECK_EQUAL(receiver.transfers(), size_t(0));
 }
 
-void FileDragPreviewTests::previewRejectsChangedItems()
+TEST(previewRejectsChangedItems)
 {
   DragEvents events;
   auto *platform = new TestDragComputer(&events);
   deskflow::Computer computer(platform, &events);
-  FileDragReceiver receiver(&events, &computer, m_tmp.filePath("Drops").toStdString());
+  FileDragReceiver receiver(&events, &computer, s_tmp / "Drops");
   DragRemote remote;
   Manifest preview{{dir("Album")}};
   Manifest changed{{dir("Other")}};
-  QVERIFY(receiver.begin(103, preview.serialize(), &remote, true));
+  CHECK(receiver.begin(103, preview.serialize(), &remote, true));
   receiver.startDrag();
-  QVERIFY(!receiver.completeManifest(103, changed.serialize(), &remote));
-  QCOMPARE(remote.cancels, 1u);
-  QCOMPARE(platform->ready, 0u);
-  QCOMPARE(receiver.transfers(), size_t(0));
+  CHECK(!receiver.completeManifest(103, changed.serialize(), &remote));
+  CHECK_EQUAL(remote.cancels, 1u);
+  CHECK_EQUAL(platform->ready, 0u);
+  CHECK_EQUAL(receiver.transfers(), size_t(0));
 }
 
-void FileDragPreviewTests::previewCompletesEmptyFolder()
+TEST(previewCompletesEmptyFolder)
 {
   DragEvents events;
   auto *platform = new TestDragComputer(&events);
   deskflow::Computer computer(platform, &events);
-  FileDragReceiver receiver(&events, &computer, m_tmp.filePath("Drops").toStdString());
+  FileDragReceiver receiver(&events, &computer, s_tmp / "Drops");
   DragRemote remote;
   Manifest preview{{dir("Empty")}};
-  QVERIFY(receiver.begin(104, preview.serialize(), &remote, true));
+  CHECK(receiver.begin(104, preview.serialize(), &remote, true));
   // Full list may arrive before the platform starts the pending drag.
-  QVERIFY(receiver.completeManifest(104, preview.serialize(), &remote));
-  QCOMPARE(platform->ready, 0u);
+  CHECK(receiver.completeManifest(104, preview.serialize(), &remote));
+  CHECK_EQUAL(platform->ready, 0u);
   receiver.startDrag();
-  QCOMPARE(platform->ready, 1u);
-  QCOMPARE(platform->starts, 1u);
+  CHECK_EQUAL(platform->ready, 1u);
+  CHECK_EQUAL(platform->starts, 1u);
 }
 
-void FileDragPreviewTests::clientDragReturnsAcrossEdge_data()
+TEST(clientDragReturnsAcrossEdge)
 {
-  QTest::addColumn<bool>("previewArrived");
-  QTest::addColumn<bool>("released");
-  QTest::addColumn<bool>("supportsReturn");
-  QTest::newRow("return-before-preview") << false << false << true;
-  QTest::newRow("return-while-scanning") << true << false << true;
-  QTest::newRow("dropped-transfer-keeps-receiving") << true << true << true;
-  QTest::newRow("legacy-peer-does-not-get-new-command") << true << false << false;
-}
-
-void FileDragPreviewTests::clientDragReturnsAcrossEdge()
-{
-  QFETCH(bool, previewArrived);
-  QFETCH(bool, released);
-  QFETCH(bool, supportsReturn);
-  DragEvents events;
-  auto *platform = new EdgeDragComputer(&events);
-  deskflow::Computer computer(platform, &events);
-  PrimaryClient primary("server", &computer);
-  deskflow::server::Config config(&events);
-  QVERIFY(config.addComputer("server"));
-  QVERIFY(config.addComputer("client"));
-  QVERIFY(config.connect("server", Direction::Right, 0, 1, "client", 0, 1));
-  QVERIFY(config.connect("client", Direction::Left, 0, 1, "server", 0, 1));
-  Server server(config, &primary, &computer, &events);
-  auto *stream = new DragStream;
-  auto *client = new EdgeDragClient("client", stream, &server, &events, true, supportsReturn);
-  server.adoptClient(client);
-  auto dispatch = [&](Event &&event) {
-    events.dispatchEvent(event);
-    Event::deleteData(event);
+  struct Case
+  {
+    const char *name;
+    bool previewArrived;
+    bool released;
+    bool supportsReturn;
   };
-  Server::SwitchToComputerInfo switchInfo("client");
-  dispatch(
-      Event(EventTypes::ServerSwitchToComputer, config.getInputFilter(), &switchInfo, Event::EventFlags::DontFreeData)
-  );
-  stream->codes.clear();
-  // The held button locks normal edge crossings, but the client's file drag
-  // must still reach the server. The mock platform exposes no file URLs.
-  dispatch(Event(
-      EventTypes::PrimaryComputerMotionOnSecondary, computer.getEventTarget(),
-      IPlatformComputer::MotionInfo::alloc(-600, 0)
-  ));
-  QVERIFY(std::find(stream->codes.begin(), stream->codes.end(), "DGHO") != stream->codes.end());
-  const uint32_t id = kClientTransferIdBase + 1;
-  const Manifest preview{{dir("Album")}};
-  if (previewArrived) {
-    server.fileDragIncoming(client, id, preview.serialize(), true);
-    QCOMPARE(server.fileDragReceiver().transfers(), size_t(1));
-  }
-  if (released) {
-    dispatch(Event(EventTypes::FileDragEnded, computer.getEventTarget(), new FileDragEndedInfo(id, true)));
-    platform->held = false;
+  const Case cases[] = {
+      {"return-before-preview", false, false, true},
+      {"return-while-scanning", true, false, true},
+      {"dropped-transfer-keeps-receiving", true, true, true},
+      {"legacy-peer-does-not-get-new-command", true, false, false},
+  };
+  for (const auto &[caseName, previewArrived, released, supportsReturn] : cases) {
+    const test::Case named(caseName);
+    DragEvents events;
+    auto *platform = new EdgeDragComputer(&events);
+    deskflow::Computer computer(platform, &events);
+    PrimaryClient primary("server", &computer);
+    deskflow::server::Config config(&events);
+    CHECK(config.addComputer("server"));
+    CHECK(config.addComputer("client"));
+    CHECK(config.connect("server", Direction::Right, 0, 1, "client", 0, 1));
+    CHECK(config.connect("client", Direction::Left, 0, 1, "server", 0, 1));
+    Server server(config, &primary, &computer, &events);
+    auto *stream = new DragStream;
+    auto *client = new EdgeDragClient("client", stream, &server, &events, true, supportsReturn);
+    server.adoptClient(client);
+    auto dispatch = [&](Event &&event) {
+      events.dispatchEvent(event);
+      Event::deleteData(event);
+    };
+    Server::SwitchToComputerInfo switchInfo("client");
+    dispatch(
+        Event(EventTypes::ServerSwitchToComputer, config.getInputFilter(), &switchInfo, Event::EventFlags::DontFreeData)
+    );
+    stream->codes.clear();
+    // The held button locks normal edge crossings, but the client's file drag
+    // must still reach the server. The mock platform exposes no file URLs.
     dispatch(Event(
-        EventTypes::PrimaryComputerButtonUp, config.getInputFilter(),
-        IPlatformComputer::ButtonInfo::alloc(kButtonLeft, 0)
+        EventTypes::PrimaryComputerMotionOnSecondary, computer.getEventTarget(),
+        IPlatformComputer::MotionInfo::alloc(-600, 0)
     ));
-  }
-  stream->codes.clear();
-  dispatch(Event(
-      EventTypes::PrimaryComputerMotionOnPrimary, computer.getEventTarget(),
-      IPlatformComputer::MotionInfo::alloc(1000, 500)
-  ));
-  const bool returned = supportsReturn && !released;
-  QCOMPARE(std::count(stream->codes.begin(), stream->codes.end(), "DGRT"), returned ? 1 : 0);
-  if (returned) {
-    // Cancellation and return precede enter; late previews must be refused.
-    const auto back = std::find(stream->codes.begin(), stream->codes.end(), "DGRT");
-    const auto enter = std::find(stream->codes.begin(), stream->codes.end(), "CINN");
-    QVERIFY(enter != stream->codes.end());
-    QVERIFY(back < enter);
-    QCOMPARE(server.fileDragReceiver().transfers(), size_t(0));
-    server.fileDragIncoming(client, id, preview.serialize(), true);
-    QCOMPARE(server.fileDragReceiver().transfers(), size_t(0));
-    QCOMPARE(platform->aborted, previewArrived ? 1u : 0u);
-  } else {
-    QCOMPARE(server.fileDragReceiver().transfers(), size_t(1));
-    QCOMPARE(platform->aborted, 0u);
+    CHECK(std::find(stream->codes.begin(), stream->codes.end(), "DGHO") != stream->codes.end());
+    const uint32_t id = kClientTransferIdBase + 1;
+    const Manifest preview{{dir("Album")}};
+    if (previewArrived) {
+      server.fileDragIncoming(client, id, preview.serialize(), true);
+      CHECK_EQUAL(server.fileDragReceiver().transfers(), size_t(1));
+    }
+    if (released) {
+      dispatch(Event(EventTypes::FileDragEnded, computer.getEventTarget(), new FileDragEndedInfo(id, true)));
+      platform->held = false;
+      dispatch(Event(
+          EventTypes::PrimaryComputerButtonUp, config.getInputFilter(),
+          IPlatformComputer::ButtonInfo::alloc(kButtonLeft, 0)
+      ));
+    }
+    stream->codes.clear();
+    dispatch(Event(
+        EventTypes::PrimaryComputerMotionOnPrimary, computer.getEventTarget(),
+        IPlatformComputer::MotionInfo::alloc(1000, 500)
+    ));
+    const bool returned = supportsReturn && !released;
+    CHECK_EQUAL(std::count(stream->codes.begin(), stream->codes.end(), "DGRT"), returned ? 1 : 0);
+    if (returned) {
+      // Cancellation and return precede enter; late previews must be refused.
+      const auto back = std::find(stream->codes.begin(), stream->codes.end(), "DGRT");
+      const auto enter = std::find(stream->codes.begin(), stream->codes.end(), "CINN");
+      CHECK(enter != stream->codes.end());
+      CHECK(back < enter);
+      CHECK_EQUAL(server.fileDragReceiver().transfers(), size_t(0));
+      server.fileDragIncoming(client, id, preview.serialize(), true);
+      CHECK_EQUAL(server.fileDragReceiver().transfers(), size_t(0));
+      CHECK_EQUAL(platform->aborted, previewArrived ? 1u : 0u);
+    } else {
+      CHECK_EQUAL(server.fileDragReceiver().transfers(), size_t(1));
+      CHECK_EQUAL(platform->aborted, 0u);
+    }
   }
 }
-
-QTEST_MAIN(FileDragPreviewTests)

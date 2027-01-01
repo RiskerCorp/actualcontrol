@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+// Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 import SwiftUI
 
@@ -34,31 +34,31 @@ struct ServerSettingsView: View {
                 OptionToggle(
                     title: "Trackpad gestures",
                     detail: "Swipes, pinch, rotate and smooth scrolling on the other Mac",
-                    isOn: model.option("trackpadGestures", \.server.trackpadGestures)
+                    isOn: model.option(.trackpadGestures, \.server.trackpadGestures)
                 )
                 Divider()
                 OptionToggle(
                     title: "Drag and drop",
                     detail: "Drag files and folders from one Mac to the other",
-                    isOn: model.option("fileDragDrop", \.server.fileDragDrop)
+                    isOn: model.option(.fileDragDrop, \.server.fileDragDrop)
                 )
                 Divider()
                 OptionToggle(
                     title: "Clipboard sharing",
                     detail: "Copy text on one Mac, paste it on the other",
-                    isOn: model.option("clipboard", \.server.clipboard)
+                    isOn: model.option(.clipboard, \.server.clipboard)
                 )
                 Divider()
                 OptionToggle(
                     title: "Touch ID permission in menu bar",
                     detail: "To unlock a locked client, the menu bar icon becomes the Touch ID glyph instead of showing a panel",
-                    isOn: model.option("touchIdInMenuBar", \.server.touchIdInMenuBar)
+                    isOn: model.option(.touchIdInMenuBar, \.server.touchIdInMenuBar)
                 )
                 Divider()
                 OptionToggle(
                     title: "Animated menu bar icon",
                     detail: "Shows the connection state with color and movement",
-                    isOn: model.option("animatedMenuBarIcon", \.animatedMenuBarIcon)
+                    isOn: model.option(.animatedMenuBarIcon, \.animatedMenuBarIcon)
                 )
             }
         }

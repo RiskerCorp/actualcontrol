@@ -4,87 +4,56 @@
  * SPDX-FileCopyrightText: (C) 2021 Barrier Contributors
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "SecureUtilsTests.h"
-
+#include "../Test.h"
 #include "net/SecureUtils.h"
 
-#include <QTemporaryDir>
-
 #include <cstdio>
+#include <memory>
+
 #include <openssl/pem.h>
 
 using namespace deskflow;
 
-void SecureUtilsTests::checkHex()
+namespace {
+
+using Certificate = std::unique_ptr<X509, decltype(&X509_free)>;
+
+Certificate read(const std::string &path)
 {
-  const QByteArray fingerprint(
-      "\x28\xFD\x0A\x98\x8A\x0E\xA1\x6C\xD7\xE8\x6C\xA7\xEE\x58\x41\x71\xCA\xB2\x8E\x49\x25\x94\x90\x25\x26\x05\x8D\xAF"
-      "\x63\xED\x2E\x30",
-      32
-  );
-  QCOMPARE(
-      deskflow::formatSSLFingerprint(fingerprint, true),
-      "28:FD:0A:98:8A:0E:A1:6C:D7:E8:6C:A7:EE:58:41:71:CA:B2:8E:49:25:94:90:25:26:05:8D:AF:63:ED:2E:30"
-  );
+  FILE *file = std::fopen(path.c_str(), "r");
+  Certificate certificate(file ? PEM_read_X509(file, nullptr, nullptr, nullptr) : nullptr, X509_free);
+  if (file)
+    std::fclose(file);
+  return certificate;
 }
 
-void SecureUtilsTests::checkArt()
-{
-  const QByteArray fingerprint(
-      "\x28\xFD\x0A\x98\x8A\x0E\xA1\x6C\xD7\xE8\x6C\xA7\xEE\x58\x41\x71\xCA\xB2\x8E\x49\x25\x94\x90\x25\x26\x05\x8D\xAF"
-      "\x63\xED\x2E\x30",
-      32
-  );
-  QCOMPARE(
-      deskflow::generateFingerprintArt(fingerprint), "╔═════════════════╗\n"
-                                                     "║*X+. .           ║\n"
-                                                     "║*oo +            ║\n"
-                                                     "║ + =             ║\n"
-                                                     "║  B  . .         ║\n"
-                                                     "║.+... o S        ║\n"
-                                                     "║E+ ++. .         ║\n"
-                                                     "║B*++..  .        ║\n"
-                                                     "║+o*o o .         ║\n"
-                                                     "║+o*Bo .          ║\n"
-                                                     "╚═════════════════╝"
-  );
-}
+} // namespace
 
-void SecureUtilsTests::certificateCarriesComputerName()
+TEST(certificateCarriesComputerName)
 {
-  QTemporaryDir dir;
-  QVERIFY(dir.isValid());
-  const auto read = [&](const QString &path) {
-    FILE *file = std::fopen(path.toLocal8Bit().constData(), "r");
-    X509 *cert = file ? PEM_read_X509(file, nullptr, nullptr, nullptr) : nullptr;
-    if (file)
-      std::fclose(file);
-    return cert;
+  const test::TempFolder folder;
+  const struct Case
+  {
+    const char *caseName;
+    const char *commonName;
+    const char *computerName;
+  } cases[] = {
+      {"name of a computer", "Mac mini de Alex", "Mac mini de Alex"},
+      // certificates from before carry a generic name: no computer name
+      {"generic", "", ""},
+      {"of Orbit", "Orbit", ""},
   };
-
-  const auto named = dir.filePath(QStringLiteral("named.pem"));
-  generatePemSelfSignedCert(named, 2048, QStringLiteral("Mac mini de Alex"));
-  X509 *cert = read(named);
-  QVERIFY(cert != nullptr);
-  QCOMPARE(sslCertComputerName(cert), QStringLiteral("Mac mini de Alex"));
-  X509_free(cert);
-
-  // certificates from before carry a generic name: no computer name
-  const auto generic = dir.filePath(QStringLiteral("generic.pem"));
-  generatePemSelfSignedCert(generic, 2048);
-  cert = read(generic);
-  QVERIFY(cert != nullptr);
-  QCOMPARE(sslCertComputerName(cert), QString());
-  X509_free(cert);
-  const auto orbit = dir.filePath(QStringLiteral("orbit.pem"));
-  generatePemSelfSignedCert(orbit, 2048, QStringLiteral("Orbit"));
-  cert = read(orbit);
-  QVERIFY(cert != nullptr);
-  QCOMPARE(sslCertComputerName(cert), QString());
-  X509_free(cert);
-  QCOMPARE(sslCertComputerName(nullptr), QString());
+  for (const auto &[caseName, commonName, computerName] : cases) {
+    const test::Case named(caseName);
+    const auto path = folder / "certificate.pem";
+    generatePemSelfSignedCert(path, 2048, commonName);
+    const auto certificate = read(path);
+    CHECK(certificate);
+    CHECK_EQUAL(sslCertComputerName(certificate.get()), computerName);
+    CHECK_EQUAL(sslCertFingerprint(certificate.get(), Fingerprint::Type::Sha256).data.size(), 32u);
+  }
+  CHECK_EQUAL(sslCertComputerName(nullptr), "");
 }
-
-QTEST_MAIN(SecureUtilsTests)

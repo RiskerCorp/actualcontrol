@@ -1,7 +1,7 @@
 <!-- SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux -->
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md. -->
-<!-- Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md. -->
+<!-- Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md. -->
 
 # File drag and drop: developer tools
 
@@ -11,15 +11,10 @@ None of this is part of the shipped app.
 
 ## Packaging
 
-`package-macos.sh <build-dir> <out-dir> "<codesign identity>"` turns a CMake
-build into a self-contained `Deskflow.app` (Qt bundled with `macdeployqt`,
-QtSvg added by hand because Homebrew ships it in its own keg), signs it and
-zips it. With an *Apple Development* identity the app runs on your own Macs;
-public releases need a *Developer ID Application* identity and notarization.
-
-Packaging a release needs a clean, `v*`-tagged tree and the dependency source
-cache, and bundles the legal documents and source archive. To package any build
-for testing on your own Macs, put `--dev` first: it skips that step.
+`package-macos.sh <build-dir> <out-dir> "<codesign identity>"` takes the app out
+of a CMake build, signs it and zips it. With an *Apple Development* identity the
+app runs on your own Macs; public releases need a *Developer ID Application*
+identity and notarization.
 
 ## End-to-end tests on one Mac
 

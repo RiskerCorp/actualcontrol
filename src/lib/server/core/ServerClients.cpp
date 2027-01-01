@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 // Server: clients that come and go
@@ -32,7 +33,7 @@ void Server::adoptClient(BaseClientProxy *client)
   // name must be in our configuration
   if (!m_config->isComputer(client->getName())) {
     LOG_WARN("unrecognised client name \"%s\", check server config", client->getName().c_str());
-    ipcSendToClient("unrecognisedClient", QString::fromStdString(client->getName()));
+    ipcSendToClient("unrecognisedClient", client->getName());
     closeClient(client, kMsgEUnknown);
     return;
   }
@@ -72,13 +73,13 @@ void Server::getClients(std::vector<std::string> &list) const
 void Server::sendConnectedClientsIpc() const
 {
   const auto primaryName = getName(m_primaryClient);
-  QStringList clientList;
+  std::string clientList;
   for (const auto &[name, _] : m_clients) {
     if (name != primaryName) {
-      clientList.append(QString::fromStdString(name));
+      clientList += (clientList.empty() ? "" : ",") + name;
     }
   }
-  ipcSendToClient("connectedClients", clientList.join(","));
+  ipcSendToClient("connectedClients", clientList);
 }
 
 void Server::handleClientDisconnected(BaseClientProxy *client)

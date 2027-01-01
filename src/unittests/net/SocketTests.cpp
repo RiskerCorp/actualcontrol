@@ -5,7 +5,9 @@
  * Actual Control file added: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
-#include "SocketTests.h"
+#include "../Test.h"
+#include "arch/Arch.h"
+#include "base/Log.h"
 
 #include "base/EventQueue.h"
 #include "common/Settings.h"
@@ -17,9 +19,6 @@
 #include "net/SecureUtils.h"
 #include "net/SocketMultiplexer.h"
 #include "net/TCPSocketFactory.h"
-
-#include <QDir>
-#include <QFile>
 
 #include <arpa/inet.h>
 #include <atomic>
@@ -34,6 +33,13 @@
 #include <thread>
 #include <unistd.h>
 #include <vector>
+
+namespace {
+
+Arch s_arch;
+Log s_log;
+
+} // namespace
 
 namespace {
 
@@ -76,21 +82,21 @@ std::string randomData(size_t size)
 Fingerprint ownFingerprint()
 {
   const auto path = Settings::value(Settings::Security::Certificate).toString();
-  FILE *file = std::fopen(path.toLocal8Bit().constData(), "r");
+  FILE *file = std::fopen(path.c_str(), "r");
   if (file == nullptr) {
     return {};
   }
   X509 *certificate = PEM_read_X509(file, nullptr, nullptr, nullptr);
   std::fclose(file);
-  const auto fingerprint = deskflow::sslCertFingerprint(certificate, QCryptographicHash::Sha256);
+  const auto fingerprint = deskflow::sslCertFingerprint(certificate, Fingerprint::Type::Sha256);
   X509_free(certificate);
   return fingerprint;
 }
 
 //! Both ends use the same certificate here, so the peer's is the own one.
-void setTrust(const QString &path, Trust trust)
+void setTrust(const std::string &path, Trust trust)
 {
-  QFile::remove(path);
+  std::filesystem::remove(path);
   if (trust == Trust::NoFile) {
     return;
   }
@@ -98,7 +104,7 @@ void setTrust(const QString &path, Trust trust)
   if (trust == Trust::Peer) {
     database.addTrusted(ownFingerprint());
   } else if (trust == Trust::OnlyOther) {
-    database.addTrusted({QCryptographicHash::Sha256, QByteArray(32, 'x')});
+    database.addTrusted({Fingerprint::Type::Sha256, std::string(32, 'x')});
   }
   database.write(path);
 }
@@ -222,187 +228,168 @@ private:
   std::vector<std::unique_ptr<End>> m_ends;
 };
 
-void addSecurityLevels()
+const struct
 {
-  QTest::addColumn<SecurityLevel>("level");
+  const char *name;
+  SecurityLevel level;
+} s_levels[] = {{"plain", SecurityLevel::PlainText}, {"tls", SecurityLevel::PeerAuth}};
 
-  QTest::newRow("plain") << SecurityLevel::PlainText;
-  QTest::newRow("tls") << SecurityLevel::PeerAuth;
-}
-
-void addDistrust()
+const struct
 {
-  QTest::addColumn<Trust>("trust");
-
-  QTest::newRow("only another computer") << Trust::OnlyOther;
-  QTest::newRow("empty list") << Trust::EmptyFile;
-  QTest::newRow("no list yet") << Trust::NoFile;
-}
+  const char *name;
+  Trust trust;
+} s_distrust[] = {
+    {"only another computer", Trust::OnlyOther}, {"empty list", Trust::EmptyFile}, {"no list yet", Trust::NoFile}
+};
 
 } // namespace
 
-void SocketTests::initTestCase()
+SETUP()
 {
-  m_arch.init();
-  new deskflow::core::ipc::CoreIpcServer(this); // not listening
+  s_arch.init();
 
-  QVERIFY(QDir().mkpath(Settings::tlsDir()));
+  std::filesystem::create_directories(Settings::tlsDir());
   deskflow::generatePemSelfSignedCert(Settings::value(Settings::Security::Certificate).toString());
-  QVERIFY(ownFingerprint().isValid());
+  CHECK(ownFingerprint().isValid());
 }
 
-void SocketTests::data_bothWays_arrivesWhole_data()
+TEST(data_bothWays_arrivesWhole)
 {
-  addSecurityLevels();
-}
+  for (const auto &[caseName, level] : s_levels) {
+    const test::Case named(caseName);
+    setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
+    setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
 
-void SocketTests::data_bothWays_arrivesWhole()
-{
-  QFETCH(SecurityLevel, level);
-  setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
-  setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
+    Network network(level);
+    network.listen();
+    auto &client = network.connect(level);
+    CHECK(network.waitUntil([&] {
+      return client.m_ready && network.m_server != nullptr && network.m_server->m_ready;
+    }));
+    auto &server = *network.m_server;
 
-  Network network(level);
-  network.listen();
-  auto &client = network.connect(level);
-  QVERIFY(network.waitUntil([&] {
-    return client.m_ready && network.m_server != nullptr && network.m_server->m_ready;
-  }));
-  auto &server = *network.m_server;
+    // more than the sockets buffer, so both have to stop and go on
+    const auto toServer = randomData(3'000'000);
+    const auto toClient = randomData(2'500'001);
+    for (size_t sent = 0; sent < toServer.size(); sent += 70'001) {
+      const auto part = toServer.substr(sent, 70'001);
+      client.m_socket->write(part.data(), static_cast<uint32_t>(part.size()));
+    }
+    server.m_socket->write(toClient.data(), static_cast<uint32_t>(toClient.size()));
 
-  // more than the sockets buffer, so both have to stop and go on
-  const auto toServer = randomData(3'000'000);
-  const auto toClient = randomData(2'500'001);
-  for (size_t sent = 0; sent < toServer.size(); sent += 70'001) {
-    const auto part = toServer.substr(sent, 70'001);
-    client.m_socket->write(part.data(), static_cast<uint32_t>(part.size()));
+    CHECK(network.waitUntil([&] {
+      return server.m_received.size() >= toServer.size() && client.m_received.size() >= toClient.size();
+    }));
+    CHECK(server.m_received == toServer);
+    CHECK(client.m_received == toClient);
   }
-  server.m_socket->write(toClient.data(), static_cast<uint32_t>(toClient.size()));
-
-  QVERIFY(network.waitUntil([&] {
-    return server.m_received.size() >= toServer.size() && client.m_received.size() >= toClient.size();
-  }));
-  QVERIFY(server.m_received == toServer);
-  QVERIFY(client.m_received == toClient);
 }
 
-void SocketTests::data_overBufferWhileBusy_arrivesWhole_data()
+TEST(data_overBufferWhileBusy_arrivesWhole)
 {
-  addSecurityLevels();
+  for (const auto &[caseName, level] : s_levels) {
+    const test::Case named(caseName);
+    setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
+    setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
+
+    Network network(level);
+    network.listen();
+    auto &client = network.connect(level);
+    CHECK(network.waitUntil([&] {
+      return client.m_ready && network.m_server != nullptr && network.m_server->m_ready;
+    }));
+
+    // The socket stops reading at 1 MB, here with the last bytes already taken
+    // from the network by TLS: nothing more arrives to make it read those.
+    const uint32_t limit = 1024 * 1024;
+    const auto data = randomData(limit + 8192);
+    network.m_server->m_socket->write(data.data(), static_cast<uint32_t>(data.size()));
+    CHECK_SOON(client.m_socket->getSize() > limit);
+
+    CHECK(network.waitUntil([&] { return client.m_received.size() >= data.size(); }));
+    CHECK(client.m_received == data);
+  }
 }
 
-void SocketTests::data_overBufferWhileBusy_arrivesWhole()
+TEST(close_afterSending_otherSideGetsEverything)
 {
-  QFETCH(SecurityLevel, level);
-  setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
-  setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
+  for (const auto &[caseName, level] : s_levels) {
+    const test::Case named(caseName);
+    setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
+    setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
 
-  Network network(level);
-  network.listen();
-  auto &client = network.connect(level);
-  QVERIFY(network.waitUntil([&] {
-    return client.m_ready && network.m_server != nullptr && network.m_server->m_ready;
-  }));
+    Network network(level);
+    network.listen();
+    auto &client = network.connect(level);
+    CHECK(network.waitUntil([&] {
+      return client.m_ready && network.m_server != nullptr && network.m_server->m_ready;
+    }));
 
-  // The socket stops reading at 1 MB, here with the last bytes already taken
-  // from the network by TLS: nothing more arrives to make it read those.
-  const uint32_t limit = 1024 * 1024;
-  const auto data = randomData(limit + 8192);
-  network.m_server->m_socket->write(data.data(), static_cast<uint32_t>(data.size()));
-  QTRY_VERIFY(client.m_socket->getSize() > limit);
+    // as the server that tells why it refuses a client
+    const auto last = randomData(100'000);
+    auto &socket = *network.m_server->m_socket;
+    socket.write(last.data(), static_cast<uint32_t>(last.size()));
+    socket.flush();
+    socket.close();
 
-  QVERIFY(network.waitUntil([&] { return client.m_received.size() >= data.size(); }));
-  QVERIFY(client.m_received == data);
+    CHECK(network.waitUntil([&] { return client.m_closed; }));
+    CHECK(client.m_received == last);
+  }
 }
 
-void SocketTests::close_afterSending_otherSideGetsEverything_data()
+TEST(listen_secondClient_connectsToo)
 {
-  addSecurityLevels();
+  for (const auto &[caseName, level] : s_levels) {
+    const test::Case named(caseName);
+    setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
+    setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
+
+    Network network(level);
+    network.listen();
+    network.connect(level);
+    CHECK(network.waitUntil([&] { return network.m_server != nullptr && network.m_server->m_ready; }));
+    const auto *first = network.m_server;
+
+    network.connect(level);
+
+    CHECK(network.waitUntil([&] { return network.m_server != first && network.m_server->m_ready; }));
+  }
 }
 
-void SocketTests::close_afterSending_otherSideGetsEverything()
+TEST(listen_afterCallerHungUp_acceptsTheNext)
 {
-  QFETCH(SecurityLevel, level);
-  setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
-  setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
+  for (const auto &[caseName, level] : s_levels) {
+    const test::Case named(caseName);
+    setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
+    setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
 
-  Network network(level);
-  network.listen();
-  auto &client = network.connect(level);
-  QVERIFY(network.waitUntil([&] {
-    return client.m_ready && network.m_server != nullptr && network.m_server->m_ready;
-  }));
+    Network network(level);
+    network.listen();
+    const int caller = network.connectRaw();
+    CHECK(caller != -1);
+    test::wait(std::chrono::milliseconds(50)); // the server knows, but did not accept yet
+    const linger reset{1, 0};
+    CHECK_EQUAL(::setsockopt(caller, SOL_SOCKET, SO_LINGER, &reset, sizeof(reset)), 0);
+    ::close(caller);
+    test::wait(std::chrono::milliseconds(50));
 
-  // as the server that tells why it refuses a client
-  const auto last = randomData(100'000);
-  auto &socket = *network.m_server->m_socket;
-  socket.write(last.data(), static_cast<uint32_t>(last.size()));
-  socket.flush();
-  socket.close();
+    auto &client = network.connect(level);
 
-  QVERIFY(network.waitUntil([&] { return client.m_closed; }));
-  QVERIFY(client.m_received == last);
-}
-
-void SocketTests::listen_secondClient_connectsToo_data()
-{
-  addSecurityLevels();
-}
-
-void SocketTests::listen_secondClient_connectsToo()
-{
-  QFETCH(SecurityLevel, level);
-  setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
-  setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
-
-  Network network(level);
-  network.listen();
-  network.connect(level);
-  QVERIFY(network.waitUntil([&] { return network.m_server != nullptr && network.m_server->m_ready; }));
-  const auto *first = network.m_server;
-
-  network.connect(level);
-
-  QVERIFY(network.waitUntil([&] { return network.m_server != first && network.m_server->m_ready; }));
-}
-
-void SocketTests::listen_afterCallerHungUp_acceptsTheNext_data()
-{
-  addSecurityLevels();
-}
-
-void SocketTests::listen_afterCallerHungUp_acceptsTheNext()
-{
-  QFETCH(SecurityLevel, level);
-  setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
-  setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
-
-  Network network(level);
-  network.listen();
-  const int caller = network.connectRaw();
-  QVERIFY(caller != -1);
-  QTest::qWait(50); // the server knows, but did not accept yet
-  const linger reset{1, 0};
-  QCOMPARE(::setsockopt(caller, SOL_SOCKET, SO_LINGER, &reset, sizeof(reset)), 0);
-  ::close(caller);
-  QTest::qWait(50);
-
-  auto &client = network.connect(level);
-
-  QVERIFY(network.waitUntil([&] {
-    return client.m_ready && network.m_server != nullptr && network.m_server->m_ready;
-  }));
+    CHECK(network.waitUntil([&] {
+      return client.m_ready && network.m_server != nullptr && network.m_server->m_ready;
+    }));
+  }
 }
 
 // The server sends a client away with a message, and waits until it is sent. The
 // mouse and keyboard hang meanwhile, so not for as long as that client likes.
-void SocketTests::flush_otherSideTakesNothing_givesUp()
+TEST(flush_otherSideTakesNothing_givesUp)
 {
   Network network(SecurityLevel::PlainText);
   network.listen();
   const int caller = network.connectRaw(); // never reads
-  QVERIFY(caller != -1);
-  QVERIFY(network.waitUntil([&] { return network.m_server != nullptr; }));
+  CHECK(caller != -1);
+  CHECK(network.waitUntil([&] { return network.m_server != nullptr; }));
   auto &socket = *network.m_server->m_socket;
   const auto data = randomData(20'000'000);
   socket.write(data.data(), static_cast<uint32_t>(data.size()));
@@ -412,68 +399,58 @@ void SocketTests::flush_otherSideTakesNothing_givesUp()
     socket.flush();
     flushed = true;
   });
-  const bool gaveUp = QTest::qWaitFor([&] { return flushed.load(); }, 5000);
+  const bool gaveUp = test::waitFor([&] { return flushed.load(); });
   ::close(caller); // ends the wait otherwise
   flush.join();
 
-  QVERIFY(gaveUp);
+  CHECK(gaveUp);
 }
 
-void SocketTests::connect_nobodyListens_fails_data()
+TEST(connect_nobodyListens_fails)
 {
-  addSecurityLevels();
+  for (const auto &[caseName, level] : s_levels) {
+    const test::Case named(caseName);
+    Network network(level);
+    auto &client = network.connect(level);
+
+    CHECK(network.waitUntil([&] { return client.m_closed; }));
+    CHECK(!client.m_ready);
+  }
 }
 
-void SocketTests::connect_nobodyListens_fails()
+TEST(tls_serverNotTrusted_clientHangsUp)
 {
-  QFETCH(SecurityLevel, level);
+  for (const auto &[caseName, trust] : s_distrust) {
+    const test::Case named(caseName);
+    setTrust(Settings::tlsTrustedServersDb(), trust);
+    setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
 
-  Network network(level);
-  auto &client = network.connect(level);
+    Network network(SecurityLevel::PeerAuth);
+    network.listen();
+    auto &client = network.connect(SecurityLevel::PeerAuth);
 
-  QVERIFY(network.waitUntil([&] { return client.m_closed; }));
-  QVERIFY(!client.m_ready);
+    CHECK(network.waitUntil([&] { return client.m_closed; }));
+    CHECK(!client.m_ready);
+  }
 }
 
-void SocketTests::tls_serverNotTrusted_clientHangsUp_data()
+TEST(tls_clientNotTrusted_serverRefuses)
 {
-  addDistrust();
+  for (const auto &[caseName, trust] : s_distrust) {
+    const test::Case named(caseName);
+    setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
+    setTrust(Settings::tlsTrustedClientsDb(), trust);
+
+    Network network(SecurityLevel::PeerAuth);
+    network.listen();
+    network.connect(SecurityLevel::PeerAuth);
+
+    CHECK(network.waitUntil([&] { return network.m_server != nullptr && network.m_server->m_refused; }));
+    CHECK(!network.m_server->m_ready);
+  }
 }
 
-void SocketTests::tls_serverNotTrusted_clientHangsUp()
-{
-  QFETCH(Trust, trust);
-  setTrust(Settings::tlsTrustedServersDb(), trust);
-  setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
-
-  Network network(SecurityLevel::PeerAuth);
-  network.listen();
-  auto &client = network.connect(SecurityLevel::PeerAuth);
-
-  QVERIFY(network.waitUntil([&] { return client.m_closed; }));
-  QVERIFY(!client.m_ready);
-}
-
-void SocketTests::tls_clientNotTrusted_serverRefuses_data()
-{
-  addDistrust();
-}
-
-void SocketTests::tls_clientNotTrusted_serverRefuses()
-{
-  QFETCH(Trust, trust);
-  setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
-  setTrust(Settings::tlsTrustedClientsDb(), trust);
-
-  Network network(SecurityLevel::PeerAuth);
-  network.listen();
-  network.connect(SecurityLevel::PeerAuth);
-
-  QVERIFY(network.waitUntil([&] { return network.m_server != nullptr && network.m_server->m_refused; }));
-  QVERIFY(!network.m_server->m_ready);
-}
-
-void SocketTests::tls_clientWithoutTls_isRefusedAndNextOneConnects()
+TEST(tls_clientWithoutTls_isRefusedAndNextOneConnects)
 {
   setTrust(Settings::tlsTrustedServersDb(), Trust::Peer);
   setTrust(Settings::tlsTrustedClientsDb(), Trust::Peer);
@@ -481,14 +458,12 @@ void SocketTests::tls_clientWithoutTls_isRefusedAndNextOneConnects()
   Network network(SecurityLevel::PeerAuth);
   network.listen();
   auto &stranger = network.connect(SecurityLevel::PlainText);
-  QVERIFY(network.waitUntil([&] { return stranger.m_ready; }));
+  CHECK(network.waitUntil([&] { return stranger.m_ready; }));
   const std::string message = "not a TLS handshake";
   stranger.m_socket->write(message.data(), static_cast<uint32_t>(message.size()));
-  QVERIFY(network.waitUntil([&] { return network.m_server != nullptr && network.m_server->m_refused; }));
-  QVERIFY(!network.m_server->m_ready);
+  CHECK(network.waitUntil([&] { return network.m_server != nullptr && network.m_server->m_refused; }));
+  CHECK(!network.m_server->m_ready);
 
   auto &client = network.connect(SecurityLevel::PeerAuth);
-  QVERIFY(network.waitUntil([&] { return client.m_ready && network.m_server->m_ready; }));
+  CHECK(network.waitUntil([&] { return client.m_ready && network.m_server->m_ready; }));
 }
-
-QTEST_MAIN(SocketTests)

@@ -3,20 +3,28 @@
  * SPDX-FileCopyrightText: (C) 2026 Deskflow Developers
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "OSXClipboardMonitorTests.h"
+#include "../Test.h"
+#include "base/Log.h"
 
 #include "deskflow/Clipboard.h"
 #include "platform/OSXClipboardMonitor.h"
 
-#include <QScopeGuard>
+#include "base/FinalAction.h"
 
 #include <chrono>
 #include <condition_variable>
 #include <future>
 #include <mutex>
 #include <utility>
+
+namespace {
+
+Log s_log;
+
+} // namespace
 
 using namespace std::chrono_literals;
 
@@ -27,7 +35,7 @@ struct Service
 {
   std::mutex mutex;
   std::condition_variable changed;
-  QString blockedStage;
+  std::string blockedStage;
   bool entered = false;
   bool released = false;
   bool destroyed = false;
@@ -36,7 +44,7 @@ struct Service
   std::optional<Monitor::Snapshot> next;
   Monitor::Snapshot written;
 
-  void stall(std::unique_lock<std::mutex> &lock, const QString &stage)
+  void stall(std::unique_lock<std::mutex> &lock, const std::string &stage)
   {
     if (blockedStage == stage) {
       entered = true;
@@ -112,84 +120,88 @@ void setText(Clipboard &clipboard, const std::string &text)
 }
 } // namespace
 
-void OSXClipboardMonitorTests::stalledService_data()
+TEST(stalledService)
 {
-  QTest::addColumn<QString>("stage");
-  QTest::newRow("pasteboard-creation") << QString("create");
-  QTest::newRow("pasteboard-synchronization-and-read") << QString("read");
-  QTest::newRow("pasteboard-write") << QString("write");
+  struct Case
+  {
+    const char *name;
+    std::string stage;
+  };
+  const Case cases[] = {
+      {"pasteboard-creation", "create"},
+      {"pasteboard-synchronization-and-read", "read"},
+      {"pasteboard-write", "write"},
+  };
+  for (const auto &[caseName, stage] : cases) {
+    const test::Case named(caseName);
+    auto service = std::make_shared<Service>();
+    service->blockedStage = stage;
+    const auto cleanup = deskflow::finally([&] { service->release(); });
+    Monitor monitor(factory(service));
+    Clipboard incoming;
+    setText(incoming, "network text");
+    if (stage == "write")
+      CHECK(monitor.copyFrom(&incoming));
+    CHECK(service->wait([&] { return service->entered; }));
+
+    // Model the input thread while the OS is deliberately held indefinitely.
+    auto input = std::async(std::launch::async, [&] {
+      monitor.synchronize();
+      monitor.copyFrom(&incoming);
+      Clipboard copy;
+      monitor.copyTo(&copy);
+      copy.open(0);
+      const auto result = copy.get(IClipboard::Format::Text);
+      copy.close();
+      return result;
+    });
+    const auto status = input.wait_for(500ms);
+    service->release();
+    CHECK(status == std::future_status::ready);
+    CHECK_EQUAL(input.get(), "network text");
+  }
 }
 
-void OSXClipboardMonitorTests::stalledService()
-{
-  QFETCH(QString, stage);
-  auto service = std::make_shared<Service>();
-  service->blockedStage = stage;
-  const auto cleanup = qScopeGuard([&] { service->release(); });
-  Monitor monitor(factory(service));
-  Clipboard incoming;
-  setText(incoming, "network text");
-  if (stage == "write")
-    QVERIFY(monitor.copyFrom(&incoming));
-  QVERIFY(service->wait([&] { return service->entered; }));
-
-  // Model the input thread while the OS is deliberately held indefinitely.
-  auto input = std::async(std::launch::async, [&] {
-    monitor.synchronize();
-    monitor.copyFrom(&incoming);
-    Clipboard copy;
-    monitor.copyTo(&copy);
-    copy.open(0);
-    const auto result = copy.get(IClipboard::Format::Text);
-    copy.close();
-    return result;
-  });
-  const auto status = input.wait_for(500ms);
-  service->release();
-  QVERIFY(status == std::future_status::ready);
-  QCOMPARE(input.get(), "network text");
-}
-
-void OSXClipboardMonitorTests::delayedReadCannotReplaceNetworkClipboard()
+TEST(delayedReadCannotReplaceNetworkClipboard)
 {
   auto service = std::make_shared<Service>();
   service->blockedStage = "read";
   Monitor::Snapshot stale;
   stale[0] = "old local text";
   service->next = stale;
-  const auto cleanup = qScopeGuard([&] { service->release(); });
+  const auto cleanup = deskflow::finally([&] { service->release(); });
   Monitor monitor(factory(service));
-  QVERIFY(service->wait([&] { return service->entered; }));
+  CHECK(service->wait([&] { return service->entered; }));
 
   Clipboard incoming;
   setText(incoming, "new network text");
-  QVERIFY(monitor.copyFrom(&incoming));
+  CHECK(monitor.copyFrom(&incoming));
   service->release();
-  QVERIFY(service->wait([&] { return service->writes > 0 && service->reads > 1; }));
-  QVERIFY(!monitor.synchronize());
+  CHECK(service->wait([&] { return service->writes > 0 && service->reads > 1; }));
+  CHECK(!monitor.synchronize());
   Clipboard copy;
-  QVERIFY(monitor.copyTo(&copy));
-  QVERIFY(copy.open(0));
-  QCOMPARE(copy.get(IClipboard::Format::Text), "new network text");
+  CHECK(monitor.copyTo(&copy));
+  CHECK(copy.open(0));
+  CHECK_EQUAL(copy.get(IClipboard::Format::Text), "new network text");
   copy.close();
 }
 
-void OSXClipboardMonitorTests::shutdownWhileServiceIsStalled()
+TEST(shutdownWhileServiceIsStalled)
 {
   auto service = std::make_shared<Service>();
   service->blockedStage = "read";
-  const auto cleanup = qScopeGuard([&] { service->release(); });
+  const auto cleanup = deskflow::finally([&] { service->release(); });
   auto monitor = std::make_unique<Monitor>(factory(service));
-  QVERIFY(service->wait([&] { return service->entered; }));
+  CHECK(service->wait([&] { return service->entered; }));
   auto shutdown = std::async(std::launch::async, [&] { monitor.reset(); });
   const auto status = shutdown.wait_for(500ms);
   service->release();
-  QVERIFY(status == std::future_status::ready);
+  CHECK(status == std::future_status::ready);
   shutdown.get();
-  QVERIFY(service->wait([&] { return service->destroyed; }));
+  CHECK(service->wait([&] { return service->destroyed; }));
 }
 
-void OSXClipboardMonitorTests::externalChangesArePublished()
+TEST(externalChangesArePublished)
 {
   auto service = std::make_shared<Service>();
   Monitor::Snapshot local;
@@ -203,32 +215,30 @@ void OSXClipboardMonitorTests::externalChangesArePublished()
     changed = monitor.synchronize() || changed;
     return changed;
   };
-  QTRY_VERIFY(observe());
-  QVERIFY(!monitor.synchronize());
+  CHECK_SOON(observe());
+  CHECK(!monitor.synchronize());
   Clipboard copy;
-  QVERIFY(monitor.copyTo(&copy));
-  QVERIFY(copy.open(0));
+  CHECK(monitor.copyTo(&copy));
+  CHECK(copy.open(0));
   for (size_t index = 0; index < local.size(); ++index) {
     const auto format = static_cast<IClipboard::Format>(index);
-    QVERIFY(copy.has(format));
-    QCOMPARE(copy.get(format), *local[index]);
+    CHECK(copy.has(format));
+    CHECK_EQUAL(copy.get(format), *local[index]);
   }
   copy.close();
 }
 
-void OSXClipboardMonitorTests::networkWriteDoesNotAnnounceLocalOwnership()
+TEST(networkWriteDoesNotAnnounceLocalOwnership)
 {
   auto service = std::make_shared<Service>();
   Monitor::Snapshot local;
   local[0] = "local text";
   service->next = local;
   Monitor monitor(factory(service));
-  QVERIFY(service->wait([&] { return service->reads > 0; }));
+  CHECK(service->wait([&] { return service->reads > 0; }));
   Clipboard incoming;
   setText(incoming, "network text");
-  QVERIFY(monitor.copyFrom(&incoming));
-  QVERIFY(service->wait([&] { return service->writes > 0; }));
-  QVERIFY(!monitor.synchronize());
+  CHECK(monitor.copyFrom(&incoming));
+  CHECK(service->wait([&] { return service->writes > 0; }));
+  CHECK(!monitor.synchronize());
 }
-
-QTEST_GUILESS_MAIN(OSXClipboardMonitorTests)

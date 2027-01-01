@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/ServerApp.h"
@@ -28,9 +28,6 @@
 #include "server/config/Config.h"
 #include "server/core/Server.h"
 
-// must be before computer header includes
-#include <QFileInfo>
-
 #include "platform/computer/OSXComputer.h"
 
 #include <fstream>
@@ -41,16 +38,16 @@ using namespace deskflow::server;
 // ServerApp
 //
 
-ServerApp::ServerApp(IEventQueue *events, const QString &processName) : App(events, processName)
+ServerApp::ServerApp(IEventQueue *events, const std::string &processName) : App(events, processName)
 {
-  m_name = Settings::value(Settings::Core::ComputerName).toString().toStdString();
+  m_name = Settings::value(Settings::Core::ComputerName).toString();
   // do nothing
 }
 
 void ServerApp::parseArgs()
 {
-  if (const auto address = Settings::value(Settings::Core::Interface).toString(); !address.isEmpty()) {
-    *m_deskflowAddress = NetworkAddress(address.toStdString(), Settings::value(Settings::Core::Port).toInt());
+  if (const auto address = Settings::value(Settings::Core::Interface).toString(); !address.empty()) {
+    *m_deskflowAddress = NetworkAddress(address, Settings::value(Settings::Core::Port).toInt());
   } else {
     *m_deskflowAddress = NetworkAddress(Settings::value(Settings::Core::Port).toInt());
   }
@@ -58,7 +55,7 @@ void ServerApp::parseArgs()
   try {
     m_deskflowAddress->resolve();
   } catch (SocketAddressException &e) {
-    LOG_CRIT("%s: %s" BYE, qPrintable(processName()), e.what(), qPrintable(processName()));
+    LOG_CRIT("%s: %s" BYE, processName().c_str(), e.what(), processName().c_str());
     bye(s_exitArgs);
   }
 }
@@ -72,8 +69,8 @@ void ServerApp::reloadSignalHandler(Arch::ThreadSignal, void *)
 void ServerApp::reloadConfig()
 {
   LOG_DEBUG("reload configuration");
-  // the options come from the settings the gui saved: read them again
-  Settings::save(false);
+  // the options come from the settings, which the gui changed
+  Settings::reload();
   if (loadConfig(Settings::serverConfigFile())) {
     if (m_server != nullptr) {
       m_server->setConfig(*m_config);
@@ -85,20 +82,19 @@ void ServerApp::reloadConfig()
 void ServerApp::loadConfig()
 {
   const auto path = Settings::serverConfigFile();
-  if (path.isEmpty()) {
+  if (path.empty()) {
     LOG_CRIT("no configuration path provided");
     bye(s_exitConfig);
   }
 
   if (!loadConfig(path)) {
-    LOG_CRIT("%s: failed to load config: %s", qPrintable(processName()), path.toStdString().c_str());
+    LOG_CRIT("%s: failed to load config: %s", processName().c_str(), path.c_str());
     bye(s_exitConfig);
   }
 }
 
-bool ServerApp::loadConfig(const QString &filename)
+bool ServerApp::loadConfig(const std::string &path)
 {
-  const auto path = filename.toStdString();
   try {
     // load configuration
     LOG_DEBUG("opening configuration \"%s\"", path.c_str());

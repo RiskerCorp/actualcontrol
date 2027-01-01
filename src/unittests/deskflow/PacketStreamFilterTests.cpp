@@ -5,7 +5,9 @@
  * Actual Control file added: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
-#include "PacketStreamFilterTests.h"
+#include "../Test.h"
+#include "arch/Arch.h"
+#include "base/Log.h"
 
 #include "FakeEventQueue.h"
 #include "deskflow/PacketStreamFilter.h"
@@ -14,6 +16,13 @@
 #include <algorithm>
 #include <cstring>
 #include <string>
+
+namespace {
+
+Arch s_arch;
+Log s_log;
+
+} // namespace
 
 namespace {
 
@@ -118,71 +127,69 @@ std::string message(const std::string &content)
 
 } // namespace
 
-void PacketStreamFilterTests::initTestCase()
+SETUP()
 {
-  m_arch.init();
+  s_arch.init();
 }
 
-void PacketStreamFilterTests::read_messageInPieces_waitsForWhole()
+TEST(read_messageInPieces_waitsForWhole)
 {
   Receiver receiver;
   const auto bytes = message("whole");
 
   for (const auto byte : bytes.substr(0, bytes.size() - 1)) {
     receiver.arrive(std::string(1, byte));
-    QCOMPARE(receiver.read(), "");
+    CHECK_EQUAL(receiver.read(), "");
   }
-  QCOMPARE(receiver.m_timesReady, 0);
+  CHECK_EQUAL(receiver.m_timesReady, 0);
 
   receiver.arrive(bytes.substr(bytes.size() - 1));
-  QCOMPARE(receiver.m_timesReady, 1);
-  QCOMPARE(receiver.read(), "whole");
+  CHECK_EQUAL(receiver.m_timesReady, 1);
+  CHECK_EQUAL(receiver.read(), "whole");
 }
 
-void PacketStreamFilterTests::read_messagesTogether_staySeparate()
+TEST(read_messagesTogether_staySeparate)
 {
   Receiver receiver;
 
   receiver.arrive(message("one") + message("three"));
 
-  QCOMPARE(receiver.read(), "one");
-  QCOMPARE(receiver.read(), "three");
-  QCOMPARE(receiver.read(), "");
+  CHECK_EQUAL(receiver.read(), "one");
+  CHECK_EQUAL(receiver.read(), "three");
+  CHECK_EQUAL(receiver.read(), "");
 }
 
-void PacketStreamFilterTests::read_tooLongMessage_reportsError()
+TEST(read_tooLongMessage_reportsError)
 {
   Receiver receiver;
 
   // 2 GB: it must not wait for that, nor keep it
   receiver.arrive(std::string("\x7f\xff\xff\xff", 4) + "start");
 
-  QCOMPARE(receiver.m_errors, 1);
-  QCOMPARE(receiver.read(), "");
+  CHECK_EQUAL(receiver.m_errors, 1);
+  CHECK_EQUAL(receiver.read(), "");
 }
 
-void PacketStreamFilterTests::shutdown_messageWaiting_isReadFirst()
+TEST(shutdown_messageWaiting_isReadFirst)
 {
   Receiver receiver;
   receiver.arrive(message("why it closes"));
 
   receiver.shutDown();
-  QCOMPARE(receiver.m_timesShutDown, 0);
+  CHECK_EQUAL(receiver.m_timesShutDown, 0);
 
-  QCOMPARE(receiver.read(), "why it closes");
-  QCOMPARE(receiver.m_timesShutDown, 1);
+  CHECK_EQUAL(receiver.read(), "why it closes");
+  CHECK_EQUAL(receiver.m_timesShutDown, 1);
 }
 
-void PacketStreamFilterTests::shutdown_halfMessage_reportsError()
+TEST(shutdown_halfMessage_reportsError)
 {
   Receiver receiver;
   receiver.arrive(message("cut off").substr(0, 8));
 
   receiver.shutDown();
 
-  QCOMPARE(receiver.m_errors, 1);
-  QCOMPARE(receiver.m_timesShutDown, 1);
-  QCOMPARE(receiver.read(), "");
+  CHECK_EQUAL(receiver.m_errors, 1);
+  CHECK_EQUAL(receiver.m_timesShutDown, 1);
+  CHECK_EQUAL(receiver.read(), "");
 }
-
-QTEST_MAIN(PacketStreamFilterTests)

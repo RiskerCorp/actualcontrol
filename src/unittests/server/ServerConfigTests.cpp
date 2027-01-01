@@ -3,11 +3,10 @@
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-FileCopyrightText: (C) 2014 - 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "ServerConfigTests.h"
-
+#include "../Test.h"
 #include "server/config/Config.h"
 
 class OnlySystemFilter : public InputFilter::Condition
@@ -31,33 +30,33 @@ public:
 
 using namespace deskflow::server;
 
-void ServerConfigTests::equalityCheck()
+TEST(equalityCheck)
 {
   Config a(nullptr);
   Config b(nullptr);
-  QVERIFY(a.addComputer("computerA"));
-  QVERIFY(a != b);
+  CHECK(a.addComputer("computerA"));
+  CHECK(a != b);
 
-  QVERIFY(b.addComputer("computerB"));
-  QVERIFY(a != b);
+  CHECK(b.addComputer("computerB"));
+  CHECK(a != b);
 
-  QVERIFY(a.addComputer("computerB"));
-  QVERIFY(a.addComputer("computerC"));
-  QVERIFY(a.connect("computerA", Direction::Bottom, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
-  QVERIFY(a.connect("computerB", Direction::Left, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
-  QVERIFY(b.addComputer("computerA"));
-  QVERIFY(b.addComputer("computerC"));
-  QVERIFY(b.connect("computerA", Direction::Bottom, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
-  QVERIFY(b.connect("computerB", Direction::Left, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
-  QVERIFY(a.addOption("computerA", kOptionClipboardSharing, 1));
-  QVERIFY(b.addOption("computerA", kOptionClipboardSharing, 1));
-  QVERIFY(a.addOption(std::string(), kOptionClipboardSharing, 1));
-  QVERIFY(b.addOption(std::string(), kOptionClipboardSharing, 1));
+  CHECK(a.addComputer("computerB"));
+  CHECK(a.addComputer("computerC"));
+  CHECK(a.connect("computerA", Direction::Bottom, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
+  CHECK(a.connect("computerB", Direction::Left, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
+  CHECK(b.addComputer("computerA"));
+  CHECK(b.addComputer("computerC"));
+  CHECK(b.connect("computerA", Direction::Bottom, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
+  CHECK(b.connect("computerB", Direction::Left, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
+  CHECK(a.addOption("computerA", kOptionClipboardSharing, 1));
+  CHECK(b.addOption("computerA", kOptionClipboardSharing, 1));
+  CHECK(a.addOption(std::string(), kOptionClipboardSharing, 1));
+  CHECK(b.addOption(std::string(), kOptionClipboardSharing, 1));
 
   a.getInputFilter()->addFilterRule(InputFilter::Rule{new OnlySystemFilter()});
   b.getInputFilter()->addFilterRule(InputFilter::Rule{new OnlySystemFilter()});
-  QVERIFY(a.addAlias("computerA", "aliasA"));
-  QVERIFY(b.addAlias("computerA", "aliasA"));
+  CHECK(a.addAlias("computerA", "aliasA"));
+  CHECK(b.addAlias("computerA", "aliasA"));
   /* TODO Fix linking to the proper libs
   NetworkAddress addr1("localhost", 8080);
   addr1.resolve();
@@ -66,100 +65,98 @@ void ServerConfigTests::equalityCheck()
   a.setDeskflowAddress(addr1);
   b.setDeskflowAddress(addr2);
   */
-  QVERIFY(a == b);
+  CHECK(a == b);
 }
 
-void ServerConfigTests::equalityCheck_diff_options()
+TEST(equalityCheck_diff_options)
 {
   Config a(nullptr);
   Config b(nullptr);
 
-  QVERIFY(a.addComputer("computerA"));
-  QVERIFY(b.addComputer("computerA"));
-  QVERIFY(a.addOption("computerA", kOptionClipboardSharing, 0));
-  QVERIFY(b.addOption("computerA", kOptionClipboardSharing, 1));
-  QVERIFY(a != b);
+  CHECK(a.addComputer("computerA"));
+  CHECK(b.addComputer("computerA"));
+  CHECK(a.addOption("computerA", kOptionClipboardSharing, 0));
+  CHECK(b.addOption("computerA", kOptionClipboardSharing, 1));
+  CHECK(a != b);
 }
 
-void ServerConfigTests::equalityCheck_diff_alias()
+TEST(equalityCheck_diff_alias)
 {
   Config a(nullptr);
   Config b(nullptr);
 
-  QVERIFY(a.addComputer("computerA"));
-  QVERIFY(b.addComputer("computerA"));
-  QVERIFY(b.addAlias("computerA", "aliasA"));
-  QVERIFY(a != b);
+  CHECK(a.addComputer("computerA"));
+  CHECK(b.addComputer("computerA"));
+  CHECK(b.addAlias("computerA", "aliasA"));
+  CHECK(a != b);
 
-  QVERIFY(a.addAlias("computerA", "aliasA"));
-  QVERIFY(b.addAlias("computerA", "aliasB"));
-  QVERIFY(a != b);
+  CHECK(a.addAlias("computerA", "aliasA"));
+  CHECK(b.addAlias("computerA", "aliasB"));
+  CHECK(a != b);
 }
 
-void ServerConfigTests::equalityCheck_diff_filters()
+TEST(equalityCheck_diff_filters)
 {
   Config a(nullptr);
   Config b(nullptr);
-  QVERIFY(a.addComputer("computerA"));
-  QVERIFY(b.addComputer("computerA"));
+  CHECK(a.addComputer("computerA"));
+  CHECK(b.addComputer("computerA"));
 
   a.getInputFilter()->addFilterRule(InputFilter::Rule{new OnlySystemFilter()});
-  QVERIFY(a != b);
+  CHECK(a != b);
 }
 
 // TODO FIX
 /*
-void ServerConfigTests::equalityCheck_diff_address()
+void equalityCheck_diff_address()
 {
   Config a(nullptr);
   Config b(nullptr);
-  QVERIFY(a.addComputer("computerA"));
-  QVERIFY(b.addComputer("computerA"));
+  CHECK(a.addComputer("computerA"));
+  CHECK(b.addComputer("computerA"));
   a.setDeskflowAddress(NetworkAddress(8000));
   b.setDeskflowAddress(NetworkAddress(9000));
-  QVERIFY(a != b);
+  CHECK(a != b);
 }
 */
 
-void ServerConfigTests::equalityCheck_diff_neighbours1()
+TEST(equalityCheck_diff_neighbours1)
 {
   Config a(nullptr);
   Config b(nullptr);
-  QVERIFY(a.addComputer("computerA"));
-  QVERIFY(a.addComputer("computerB"));
-  QVERIFY(a.connect("computerA", Direction::Bottom, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
-  QVERIFY(b.addComputer("computerA"));
-  QVERIFY(b.addComputer("computerB"));
-  QVERIFY(a != b);
-  QVERIFY(b != a);
+  CHECK(a.addComputer("computerA"));
+  CHECK(a.addComputer("computerB"));
+  CHECK(a.connect("computerA", Direction::Bottom, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
+  CHECK(b.addComputer("computerA"));
+  CHECK(b.addComputer("computerB"));
+  CHECK(a != b);
+  CHECK(b != a);
 }
 
-void ServerConfigTests::equalityCheck_diff_neighbours2()
+TEST(equalityCheck_diff_neighbours2)
 {
   Config a(nullptr);
   Config b(nullptr);
-  QVERIFY(a.addComputer("computerA"));
-  QVERIFY(a.addComputer("computerB"));
-  QVERIFY(a.connect("computerA", Direction::Bottom, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
-  QVERIFY(b.addComputer("computerA"));
-  QVERIFY(b.addComputer("computerB"));
-  QVERIFY(b.connect("computerA", Direction::Bottom, 0.0f, 0.25f, "computerB", 0.25f, 1.0f));
-  QVERIFY(a != b);
+  CHECK(a.addComputer("computerA"));
+  CHECK(a.addComputer("computerB"));
+  CHECK(a.connect("computerA", Direction::Bottom, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
+  CHECK(b.addComputer("computerA"));
+  CHECK(b.addComputer("computerB"));
+  CHECK(b.connect("computerA", Direction::Bottom, 0.0f, 0.25f, "computerB", 0.25f, 1.0f));
+  CHECK(a != b);
 }
 
-void ServerConfigTests::equalityCheck_diff_neighbours3()
+TEST(equalityCheck_diff_neighbours3)
 {
   Config a(nullptr);
   Config b(nullptr);
-  QVERIFY(a.addComputer("computerA"));
-  QVERIFY(a.addComputer("computerB"));
-  QVERIFY(a.addComputer("computerC"));
-  QVERIFY(a.connect("computerA", Direction::Bottom, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
-  QVERIFY(b.addComputer("computerA"));
-  QVERIFY(b.addComputer("computerB"));
-  QVERIFY(b.addComputer("computerC"));
-  QVERIFY(b.connect("computerA", Direction::Bottom, 0.0f, 0.5f, "computerC", 0.5f, 1.0f));
-  QVERIFY(a != b);
+  CHECK(a.addComputer("computerA"));
+  CHECK(a.addComputer("computerB"));
+  CHECK(a.addComputer("computerC"));
+  CHECK(a.connect("computerA", Direction::Bottom, 0.0f, 0.5f, "computerB", 0.5f, 1.0f));
+  CHECK(b.addComputer("computerA"));
+  CHECK(b.addComputer("computerB"));
+  CHECK(b.addComputer("computerC"));
+  CHECK(b.connect("computerA", Direction::Bottom, 0.0f, 0.5f, "computerC", 0.5f, 1.0f));
+  CHECK(a != b);
 }
-
-QTEST_MAIN(ServerConfigTests)

@@ -4,65 +4,74 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2011 Nick Bolton
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "ClipboardTests.h"
+#include "../Test.h"
+#include "base/Log.h"
 
 #include "deskflow/Clipboard.h"
 
-void ClipboardTests::initTestCase()
+namespace {
+
+const std::string kTestString1 = "deskflow rocks";
+const std::string kTestString2 = "String 020";
+Log s_log;
+
+} // namespace
+
+SETUP()
 {
-  m_log.setFilter(LogLevel::Level::Verbose);
+  s_log.setFilter(LogLevel::Level::Verbose);
 }
 
-void ClipboardTests::basicFunction()
+TEST(basicFunction)
 {
   Clipboard clipboard;
 
   std::string actual = clipboard.marshall();
   // seems to return "\0\0\0\0" but EXPECT_EQ can't assert this,
   // so instead, just assert that first char is '\0'.
-  QCOMPARE((int)actual[0], 0);
+  CHECK_EQUAL((int)actual[0], 0);
 
-  QVERIFY(clipboard.open(0));
-  QVERIFY(clipboard.empty());
-  QCOMPARE(clipboard.getTime(), 0);
+  CHECK(clipboard.open(0));
+  CHECK(clipboard.empty());
+  CHECK_EQUAL(clipboard.getTime(), 0);
 
   clipboard.close();
 
-  QVERIFY(clipboard.open(1));
-  QCOMPARE(clipboard.getTime(), 0);
+  CHECK(clipboard.open(1));
+  CHECK_EQUAL(clipboard.getTime(), 0);
 }
 
-void ClipboardTests::basicText()
+TEST(basicText)
 {
   using enum IClipboard::Format;
 
   Clipboard clipboard;
-  QVERIFY(clipboard.open(0));
-  QVERIFY(!clipboard.has(Text));
-  QCOMPARE(clipboard.get(Text), "");
+  CHECK(clipboard.open(0));
+  CHECK(!clipboard.has(Text));
+  CHECK_EQUAL(clipboard.get(Text), "");
 
   clipboard.add(Text, kTestString1);
-  QVERIFY(clipboard.has(Text));
-  QCOMPARE(clipboard.get(Text), kTestString1);
+  CHECK(clipboard.has(Text));
+  CHECK_EQUAL(clipboard.get(Text), kTestString1);
 
   std::string actual = clipboard.marshall();
   // string contains other data, but 8th char should be kText.
-  QCOMPARE(static_cast<char>(Text), actual.at(7));
-  QCOMPARE((int)actual[11], kTestString1.length());
+  CHECK_EQUAL(static_cast<char>(Text), actual.at(7));
+  CHECK_EQUAL((int)actual[11], kTestString1.length());
 
   // // marshall closes the clipboard
-  QVERIFY(clipboard.open(0));
-  QVERIFY(clipboard.empty());
+  CHECK(clipboard.open(0));
+  CHECK(clipboard.empty());
 
   clipboard.add(Text, kTestString2);
-  QCOMPARE(clipboard.get(Text), kTestString2);
+  CHECK_EQUAL(clipboard.get(Text), kTestString2);
   clipboard.close();
 }
 
-void ClipboardTests::longerText()
+TEST(longerText)
 {
   std::string text;
   text.append("Deskflow is Free and Open Source Software that lets you ");
@@ -85,14 +94,13 @@ void ClipboardTests::longerText()
   // char before the last stores a bit-shifted version of the number, each
   // 1 more power than the last, which is done by bit-shifting [0] by 24,
   // [1] by 16, [2] by 8 ([3] is not bit-shifted).
-  qInfo() << actual;
-  QCOMPARE(actual[8], 0);   // 287 >> 24 = 287 / (256^3) = 0
-  QCOMPARE(actual[9], 0);   // 287 >> 16 = 287 / (256^2) = 0
-  QCOMPARE(actual[10], 1);  // 287 >> 8 = 287 / (256^1) = 1(.121)
-  QCOMPARE(actual[11], 31); // 287 - 256 = 31
+  CHECK_EQUAL(actual[8], 0);   // 287 >> 24 = 287 / (256^3) = 0
+  CHECK_EQUAL(actual[9], 0);   // 287 >> 16 = 287 / (256^2) = 0
+  CHECK_EQUAL(actual[10], 1);  // 287 >> 8 = 287 / (256^1) = 1(.121)
+  CHECK_EQUAL(actual[11], 31); // 287 - 256 = 31
 }
 
-void ClipboardTests::htmlText()
+TEST(htmlText)
 {
   Clipboard clipboard;
   clipboard.open(0);
@@ -102,10 +110,10 @@ void ClipboardTests::htmlText()
   std::string actual = clipboard.marshall();
 
   // string contains other data, but 8th char should be kHTML.
-  QCOMPARE(static_cast<int>(IClipboard::Format::HTML), static_cast<int>(actual.at(7)));
+  CHECK_EQUAL(static_cast<int>(IClipboard::Format::HTML), static_cast<int>(actual.at(7)));
 }
 
-void ClipboardTests::dualText()
+TEST(dualText)
 {
   Clipboard clipboard;
   clipboard.open(0);
@@ -120,10 +128,10 @@ void ClipboardTests::dualText()
   // so if you right align 2, it will be "\0\0\0\2" in a string.
   // we assert that the char at the 4th index is 2 (the number of
   // formats that we've added).
-  QCOMPARE((int)actual[3], 2);
+  CHECK_EQUAL((int)actual[3], 2);
 }
 
-void ClipboardTests::marshalText()
+TEST(marshalText)
 {
   Clipboard clipboard;
   clipboard.open(0);
@@ -132,10 +140,10 @@ void ClipboardTests::marshalText()
 
   std::string actual = clipboard.marshall();
   // string contains other data, but should end in the string we added.
-  QCOMPARE(actual.substr(12), kTestString1);
+  CHECK_EQUAL(actual.substr(12), kTestString1);
 }
 
-void ClipboardTests::unMarshalText()
+TEST(unMarshalText)
 {
   Clipboard clipboard;
   std::string data;
@@ -146,11 +154,11 @@ void ClipboardTests::unMarshalText()
   clipboard.unmarshall(data, 0);
   clipboard.open(0);
 
-  QVERIFY(!clipboard.has(IClipboard::Format::Text));
+  CHECK(!clipboard.has(IClipboard::Format::Text));
   clipboard.close();
 }
 
-void ClipboardTests::unMarshalLongerText()
+TEST(unMarshalLongerText)
 {
   Clipboard clipboard;
 
@@ -178,11 +186,11 @@ void ClipboardTests::unMarshalLongerText()
 
   clipboard.unmarshall(data, 0);
   clipboard.open(0);
-  QCOMPARE(clipboard.get(IClipboard::Format::Text), text);
+  CHECK_EQUAL(clipboard.get(IClipboard::Format::Text), text);
   clipboard.close();
 }
 
-void ClipboardTests::unMarshalTextAndHtml()
+TEST(unMarshalTextAndHtml)
 {
   Clipboard clipboard;
   std::string data;
@@ -211,12 +219,12 @@ void ClipboardTests::unMarshalTextAndHtml()
 
   clipboard.unmarshall(data, 0);
   clipboard.open(0);
-  QCOMPARE(clipboard.get(IClipboard::Format::Text), kTestString1);
-  QCOMPARE(clipboard.get(IClipboard::Format::HTML), kTestString2);
+  CHECK_EQUAL(clipboard.get(IClipboard::Format::Text), kTestString1);
+  CHECK_EQUAL(clipboard.get(IClipboard::Format::HTML), kTestString2);
   clipboard.close();
 }
 
-void ClipboardTests::unMarshalUnknownFormats()
+TEST(unMarshalUnknownFormats)
 {
   // formats a newer or a hostile peer could send, up to the largest value
   const std::string unknownFormats[] = {
@@ -234,13 +242,13 @@ void ClipboardTests::unMarshalUnknownFormats()
 
   // the unknown ones are skipped, what follows still arrives
   clipboard.open(0);
-  QCOMPARE(clipboard.get(IClipboard::Format::Text), kTestString1);
-  QVERIFY(!clipboard.has(IClipboard::Format::HTML));
-  QVERIFY(!clipboard.has(IClipboard::Format::Bitmap));
+  CHECK_EQUAL(clipboard.get(IClipboard::Format::Text), kTestString1);
+  CHECK(!clipboard.has(IClipboard::Format::HTML));
+  CHECK(!clipboard.has(IClipboard::Format::Bitmap));
   clipboard.close();
 }
 
-void ClipboardTests::equalClipboards()
+TEST(equalClipboards)
 {
   Clipboard clipboard1;
   clipboard1.open(0);
@@ -251,8 +259,6 @@ void ClipboardTests::equalClipboards()
   Clipboard::copy(&clipboard2, &clipboard1);
 
   clipboard2.open(0);
-  QCOMPARE(clipboard2.get(IClipboard::Format::Text), kTestString1);
+  CHECK_EQUAL(clipboard2.get(IClipboard::Format::Text), kTestString1);
   clipboard2.close();
 }
-
-QTEST_MAIN(ClipboardTests)

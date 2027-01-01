@@ -54,9 +54,9 @@ jobs:
           fetch-depth: 0 # the version comes from the last v* tag
           persist-credentials: false
 
-      - name: Install Qt and dmgbuild
+      - name: Install OpenSSL and dmgbuild
         run: |
-          brew install --quiet qtbase qtsvg qttools qttranslations
+          brew install --quiet openssl
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet --require-hashes -r tools/release/requirements.txt
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
@@ -96,7 +96,7 @@ jobs:
       - name: Package
         id: package
         run: |
-          tools/filedrag/package-macos.sh --dev build dist "$IDENTITY"
+          tools/filedrag/package-macos.sh build dist "$IDENTITY"
           dmg=$(tools/release/make-dmg.sh "dist/Actual Control.app" dist "$IDENTITY")
           echo "DMG=$dmg" >> "$GITHUB_ENV"
           echo "file=$(basename "$dmg")" >> "$GITHUB_OUTPUT"

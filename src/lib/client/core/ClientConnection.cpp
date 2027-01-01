@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 // Client: connecting to the server, and losing it
@@ -383,8 +383,7 @@ void Client::handleHello()
   std::string protocolName;
   ProtocolUtil::readf(m_stream, kMsgHello, &protocolName, &serverMajor, &serverMinor);
 
-  if (const auto proto = networkProtocolFromString(QString::fromStdString(protocolName));
-      proto == NetworkProtocol::Unknown) {
+  if (const auto proto = networkProtocolFromString(protocolName); proto == NetworkProtocol::Unknown) {
     LOG_WARN("hello back received with protocol: '%s'", protocolName.c_str());
     sendConnectionFailedEvent("got invalid hello message from server");
     cleanupTimer();
@@ -464,12 +463,12 @@ void Client::handleResume()
 void Client::bindNetworkInterface(IDataSocket *socket) const
 {
   const auto address = Settings::value(Settings::Core::Interface).toString();
-  if (address.isEmpty())
+  if (address.empty())
     return;
 
-  LOG_DEBUG("bind to network interface: %s", qPrintable(address));
+  LOG_DEBUG("bind to network interface: %s", address.c_str());
 
-  NetworkAddress bindAddress(address.toStdString());
+  NetworkAddress bindAddress(address);
   bindAddress.resolve();
 
   socket->bind(bindAddress);

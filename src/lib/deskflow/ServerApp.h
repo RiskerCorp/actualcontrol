@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -46,7 +46,7 @@ class ServerApp : public App
   using ServerConfig = deskflow::server::Config;
 
 public:
-  explicit ServerApp(IEventQueue *events, const QString &processName = QString());
+  explicit ServerApp(IEventQueue *events, const std::string &processName = {});
   ~ServerApp() override = default;
 
   //
@@ -55,7 +55,7 @@ public:
 
   void parseArgs() override;
   void loadConfig() override;
-  bool loadConfig(const QString &filename) override;
+  bool loadConfig(const std::string &filename) override;
   deskflow::Computer *createComputer() override;
   int mainLoop() override;
   int runInner(StartupFunc startup) override;

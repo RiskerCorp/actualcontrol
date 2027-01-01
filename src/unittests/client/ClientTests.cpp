@@ -5,26 +5,36 @@
  * Actual Control file added: 2026-12-30 by A. Ichou; see NOTICE.md.
  */
 
-#include "ClientTests.h"
+#include "../Test.h"
+#include "arch/Arch.h"
+#include "base/Log.h"
 
 #include "ClientFixture.h"
 
-void ClientTests::initTestCase()
+// The client: mouse and clipboard
+
+namespace {
+
+Arch s_arch;
+Log s_log;
+
+} // namespace
+
+SETUP()
 {
   // a password only goes to a client connected over TLS
   Settings::setValue(Settings::Security::TlsEnabled, true);
 
-  m_arch.init();
+  s_arch.init();
   static TestAppUtil util;
-  new deskflow::core::ipc::CoreIpcServer(this); // not listening
 }
 
-void ClientTests::mouse_manyMovesAtOnce_endsAtLast()
+TEST(mouse_manyMovesAtOnce_endsAtLast)
 {
   TestClient client;
   client.connectFully();
   client.enter();
-  QCOMPARE(client.platform().m_cursor, std::make_pair(10, 20));
+  CHECK_EQUAL(client.platform().m_cursor, std::make_pair(10, 20));
 
   const std::string move(kMsgDMouseMove, 4);
   client.receiveTogether({
@@ -33,10 +43,10 @@ void ClientTests::mouse_manyMovesAtOnce_endsAtLast()
       move + bigEndian16(120) + bigEndian16(220),
   });
 
-  QCOMPARE(client.platform().m_cursor, std::make_pair(120, 220));
+  CHECK_EQUAL(client.platform().m_cursor, std::make_pair(120, 220));
 }
 
-void ClientTests::mouse_afterResolutionChange_waitsForServer()
+TEST(mouse_afterResolutionChange_waitsForServer)
 {
   TestClient client;
   client.connectFully();
@@ -44,18 +54,18 @@ void ClientTests::mouse_afterResolutionChange_waitsForServer()
   client.takeSent(kMsgDInfo);
 
   client.dispatch(EventTypes::ComputerShapeChanged);
-  QCOMPARE(client.takeSent(kMsgDInfo).size(), size_t{1});
+  CHECK_EQUAL(client.takeSent(kMsgDInfo).size(), size_t{1});
 
   // sent before the server knew the new resolution
   client.receive(kMsgDMouseMove, bigEndian16(100) + bigEndian16(200));
-  QCOMPARE(client.platform().m_cursor, std::make_pair(10, 20));
+  CHECK_EQUAL(client.platform().m_cursor, std::make_pair(10, 20));
 
   client.receive(kMsgCInfoAck);
   client.receive(kMsgDMouseMove, bigEndian16(110) + bigEndian16(210));
-  QCOMPARE(client.platform().m_cursor, std::make_pair(110, 210));
+  CHECK_EQUAL(client.platform().m_cursor, std::make_pair(110, 210));
 }
 
-void ClientTests::clipboard_copiedHere_isSentOnceOnLeaving()
+TEST(clipboard_copiedHere_isSentOnceOnLeaving)
 {
   TestClient client;
   client.connectFully();
@@ -63,19 +73,19 @@ void ClientTests::clipboard_copiedHere_isSentOnceOnLeaving()
 
   client.copy("copied");
   // the server hears of it at once, but gets the text when it needs it
-  QCOMPARE(client.takeSent(kMsgCClipboard).size(), size_t{1});
+  CHECK_EQUAL(client.takeSent(kMsgCClipboard).size(), size_t{1});
   client.m_events.dispatchAdded();
-  QCOMPARE(client.takeSentClipboard(), "");
+  CHECK_EQUAL(client.takeSentClipboard(), "");
 
   client.leave();
-  QCOMPARE(client.takeSentClipboard(), "copied");
+  CHECK_EQUAL(client.takeSentClipboard(), "copied");
 
   client.enter();
   client.leave();
-  QCOMPARE(client.takeSentClipboard(), "");
+  CHECK_EQUAL(client.takeSentClipboard(), "");
 }
 
-void ClientTests::clipboard_copiedHereWhileAway_isSentAtOnce()
+TEST(clipboard_copiedHereWhileAway_isSentAtOnce)
 {
   TestClient client;
   client.connectFully();
@@ -84,10 +94,10 @@ void ClientTests::clipboard_copiedHereWhileAway_isSentAtOnce()
   client.copy("copied");
   client.m_events.dispatchAdded();
 
-  QCOMPARE(client.takeSentClipboard(), "copied");
+  CHECK_EQUAL(client.takeSentClipboard(), "copied");
 }
 
-void ClientTests::clipboard_fromServer_isNotSentBack()
+TEST(clipboard_fromServer_isNotSentBack)
 {
   TestClient client;
   client.connectFully();
@@ -106,13 +116,13 @@ void ClientTests::clipboard_fromServer_isNotSentBack()
   client.receive(kMsgDClipboard, clipboard + '\2' + text(data.substr(0, half)));
   client.receive(kMsgDClipboard, clipboard + '\2' + text(data.substr(half)));
   client.receive(kMsgDClipboard, clipboard + '\3' + text(""));
-  QCOMPARE(client.platform().m_clipboardText, "from the server");
+  CHECK_EQUAL(client.platform().m_clipboardText, "from the server");
 
   client.leave();
-  QCOMPARE(client.takeSentClipboard(), "");
+  CHECK_EQUAL(client.takeSentClipboard(), "");
 }
 
-void ClientTests::clipboard_overLimitOfServer_isNotSent()
+TEST(clipboard_overLimitOfServer_isNotSent)
 {
   TestClient client;
   client.connectFully();
@@ -124,11 +134,9 @@ void ClientTests::clipboard_overLimitOfServer_isNotSent()
 
   client.copy(std::string(3000, 'x'));
   client.m_events.dispatchAdded();
-  QCOMPARE(client.takeSentClipboard(), "");
+  CHECK_EQUAL(client.takeSentClipboard(), "");
 
   client.copy(std::string(1000, 'x'));
   client.m_events.dispatchAdded();
-  QCOMPARE(client.takeSentClipboard().size(), size_t{1000});
+  CHECK_EQUAL(client.takeSentClipboard().size(), size_t{1000});
 }
-
-QTEST_MAIN(ClientTests)

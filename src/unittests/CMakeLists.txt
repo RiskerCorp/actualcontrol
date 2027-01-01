@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 ## Use To create tests
 function(create_test)
@@ -13,7 +13,7 @@ function(create_test)
     SOURCE #Single Source File
   )
   set(multiValueArgs
-    LIBS #Any Additional libs that are not Qt::Test or the DEPENDS lib
+    LIBS #Any Additional libs that are not the DEPENDS lib
   )
   cmake_parse_arguments(m "${options}" "${oneValueArgs}" "${multiValueArgs}" ${ARGN})
 
@@ -36,8 +36,13 @@ function(create_test)
   endif()
 
   # TestSettings.cpp keeps the test away from the settings of an installed Actual Control
-  add_executable(${m_NAME} ${m_SOURCE} ${CMAKE_SOURCE_DIR}/src/unittests/TestSettings.cpp)
-  target_link_libraries(${m_NAME} ${m_DEPENDS} ${m_LIBS} Qt::Test)
+  add_executable(${m_NAME}
+    ${m_SOURCE}
+    ${CMAKE_SOURCE_DIR}/src/unittests/Test.h
+    ${CMAKE_SOURCE_DIR}/src/unittests/TestMain.cpp
+    ${CMAKE_SOURCE_DIR}/src/unittests/TestSettings.cpp
+  )
+  target_link_libraries(${m_NAME} ${m_DEPENDS} ${m_LIBS} "-framework CoreFoundation")
   if (CMAKE_CXX_BYTE_ORDER STREQUAL "BIG_ENDIAN")
     target_compile_definitions(${m_NAME} PUBLIC WORDS_BIGENDIAN=1)
   endif()
@@ -57,7 +62,6 @@ function(create_test)
 endfunction()
 
 enable_testing()
-find_package(Qt6 ${REQUIRED_QT_VERSION} REQUIRED COMPONENTS Test)
 
 add_subdirectory(arch)
 add_subdirectory(base)

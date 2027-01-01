@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "server/ClientListener.h"
@@ -136,7 +136,7 @@ void ClientListener::handleClientConnecting()
   m_clientSockets.insert(rawSocketPointer);
 
   // the gui shows that a computer is connecting, until it is connected
-  ipcSendToClient(QStringLiteral("clientConnecting"));
+  ipcSendToClient("clientConnecting");
 
   m_events->addHandler(
       EventTypes::ClientListenerAccepted, rawSocketPointer->getEventTarget(),

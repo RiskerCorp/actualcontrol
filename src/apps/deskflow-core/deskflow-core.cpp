@@ -5,142 +5,88 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "CoreArgParser.h"
+#include "CoreArguments.h"
 
 #include "arch/Arch.h"
 #include "base/EventQueue.h"
 #include "base/Log.h"
 #include "common/Constants.h"
 #include "common/ExitCodes.h"
+#include "common/Settings.h"
 #include "deskflow/ClientApp.h"
 #include "deskflow/ServerApp.h"
 #include "deskflow/ipc/CoreIpcServer.h"
-
+#include "platform/OSXMainLoop.h"
 #include "platform/OSXQuitHandler.h"
 
-#include <QFileInfo>
-#include <QGuiApplication>
-#include <QSharedMemory>
-#include <QTextStream>
-#include <QThread>
+#include <filesystem>
+#include <thread>
 
-void qtMessageHandler(QtMsgType type, const QMessageLogContext &context, const QString &message)
+#include <fcntl.h>
+#include <sys/file.h>
+
+using deskflow::core::ipc::CoreIpcServer;
+
+namespace {
+
+//! False if another core of this user has it; it is free again when that one ends
+bool takeTurn()
 {
-  const auto utf8 = message.toUtf8();
-  switch (type) {
-  case QtDebugMsg:
-    CLOG->print(context.file, context.line, CLOG_TAG_DEBUG "%s", utf8.constData());
-    break;
-  case QtInfoMsg:
-    CLOG->print(context.file, context.line, CLOG_TAG_INFO "%s", utf8.constData());
-    break;
-  case QtWarningMsg:
-    CLOG->print(context.file, context.line, CLOG_TAG_WARN "%s", utf8.constData());
-    break;
-  case QtCriticalMsg:
-    CLOG->print(context.file, context.line, CLOG_TAG_ERR "%s", utf8.constData());
-    break;
-  case QtFatalMsg:
-    CLOG->print(context.file, context.line, CLOG_TAG_CRIT "%s", utf8.constData());
-    break;
-  }
-  if (type == QtFatalMsg) {
-    abort();
-  }
+  const auto path = deskflow::core::ipc::temporaryFolder() + "/" + kCoreBinName + ".lock";
+  const int file = open(path.c_str(), O_CREAT | O_RDWR | O_CLOEXEC, S_IRUSR | S_IWUSR);
+  // without the file nothing is known, which is no reason to do nothing
+  return file < 0 || flock(file, LOCK_EX | LOCK_NB) == 0;
 }
 
-void showHelp(const CoreArgParser &parser)
+App *createApp(CoreArguments::Mode mode, EventQueue &events, const std::string &processName)
 {
-  QTextStream(stdout) << parser.helpText();
-}
-
-App *createApp(const CoreArgParser &parser, EventQueue &events, const QString &processName)
-{
-  if (parser.serverMode()) {
+  if (mode == CoreArguments::Mode::Server)
     return new ServerApp(&events, processName);
-  } else if (parser.clientMode()) {
-    return new ClientApp(&events, processName);
-  }
-  return nullptr;
+  return new ClientApp(&events, processName);
 }
+
+} // namespace
 
 int main(int argc, char **argv)
 {
-  QCoreApplication::setApplicationName(QStringLiteral("%1 Core").arg(kAppName));
-  QGuiApplication app(argc, argv);
+  const auto arguments = CoreArguments::parse(argc, argv);
 
   // These are never destroyed: threads that nobody waits for (a slow file scan,
   // a Touch ID prompt, the drag helper) may still use them while we exit.
   auto *arch = new Arch; // NOSONAR
   arch->init();
   new Log; // NOSONAR
-  qInstallMessageHandler(qtMessageHandler);
 
-  CoreArgParser parser(QCoreApplication::arguments());
-
-  // Print any parser errors
-  if (!parser.errorText().isEmpty()) {
-    QTextStream(stdout) << parser.errorText() << "\n";
-  }
-
-  if (parser.help()) {
-    showHelp(parser);
-    return s_exitSuccess;
-  }
-
-  if (parser.version()) {
-    QTextStream(stdout) << parser.versionText();
-    return s_exitSuccess;
-  }
-
-  // Before we check any more args we need to check for a duplicate process.
-  // Create a shared memory segment with a unique key
-  // This is to prevent a new instance from running if one is already running
-  QSharedMemory sharedMemory(kCoreBinName);
-
-  // Attempt to attach first and detach in order to clean up stale shm chunks
-  // This can happen if the previous instance was killed or crashed
-  if (sharedMemory.attach())
-    sharedMemory.detach();
-
-  if (!sharedMemory.create(1) && parser.singleInstanceOnly()) {
+  if (!takeTurn() && !arguments.newInstance) {
     LOG_WARN("an instance of %s core is already running", kAppName);
     return s_exitDuplicate;
   }
-
-  parser.parse();
+  if (!arguments.settingsFile.empty())
+    Settings::setSettingsFile(arguments.settingsFile);
 
   auto &events = *new EventQueue; // NOSONAR
-  const auto processName = QFileInfo(argv[0]).fileName();
+  auto *app = createApp(arguments.mode, events, std::filesystem::path(argv[0]).filename());
+  installCocoaQuitHandler([](void *context) { static_cast<App *>(context)->quit(); }, app);
 
-  App *coreApp = createApp(parser, events, processName);
+  auto &server = CoreIpcServer::instance();
+  server.onStop = [app] { app->quit(); };
+  // like SIGHUP: the app takes its configuration again on its own thread
+  server.onReload = [&events] { events.addEvent(Event(EventTypes::ServerAppReloadConfig, events.getSystemTarget())); };
+  server.listen();
 
-  installCocoaQuitHandler([](void *context) { static_cast<App *>(context)->quit(); }, coreApp);
-
-  const auto ipcServer = new deskflow::core::ipc::CoreIpcServer(&app); // NOSONAR - Qt managed
-  QObject::connect(
-      ipcServer, &deskflow::core::ipc::IpcServer::stopProcessRequested, coreApp, &App::quit, Qt::DirectConnection
-  );
-  // like SIGHUP: the server reloads its configuration on its own thread
-  QObject::connect(ipcServer, &deskflow::core::ipc::IpcServer::reloadConfigRequested, &app, [&events] {
-    events.addEvent(Event(EventTypes::ServerAppReloadConfig, events.getSystemTarget()));
+  std::thread thread([app] {
+    app->run();
+    stopMainLoop();
   });
-  ipcServer->listen();
+  runMainLoop();
+  thread.join();
+  server.close();
 
-  QThread coreThread;
-  QObject::connect(&coreThread, &QThread::finished, &app, &QCoreApplication::quit);
-  coreApp->run(coreThread);
-
-  int exitCode = QGuiApplication::exec();
-  coreThread.wait();
-
-  if (exitCode == s_exitSuccess) {
-    exitCode = coreApp->getExitCode();
-  }
-  delete coreApp;
+  const int exitCode = app->getExitCode();
+  delete app;
 
   LOG_DEBUG("core exited, code: %d", exitCode);
   return exitCode;

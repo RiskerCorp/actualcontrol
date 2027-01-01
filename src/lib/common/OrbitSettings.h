@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include <QString>
+#include <string>
 
 //! Takes over the settings of Orbit, the name of this app until December 2026
 /*!
@@ -17,4 +17,4 @@ computers. Orbit's own folder stays as it is. Does nothing if @p newDir exists.
 
 @return whether the settings were taken over
 */
-bool importOrbitSettings(const QString &orbitDir, const QString &newDir);
+bool importOrbitSettings(const std::string &orbitDir, const std::string &newDir);

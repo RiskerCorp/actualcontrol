@@ -2,99 +2,83 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
-#include "SettingsTests.h"
+#include "../Test.h"
+#include "common/Settings.h"
 
-#include <QFile>
-#include <QSignalSpy>
+namespace {
 
-void SettingsTests::initTestCase()
+const test::TempFolder s_folder;
+const std::string s_file = s_folder / "Test.conf";
+
+} // namespace
+
+SETUP()
 {
-  QFile oldSettings(m_settingsFile);
-  if (oldSettings.exists())
-    oldSettings.remove();
+  Settings::setSettingsFile(s_file);
 }
 
-void SettingsTests::setSettingsFile()
+TEST(filesAreNextToTheSettings)
 {
-  Settings::setSettingsFile(m_settingsFile);
+  const auto folder = s_folder.path().string();
+  CHECK_EQUAL(Settings::settingsFile(), s_file);
+  CHECK_EQUAL(Settings::settingsPath(), folder);
+  CHECK_EQUAL(Settings::tlsDir(), folder + "/tls");
+  CHECK_EQUAL(Settings::tlsTrustedServersDb(), folder + "/tls/trusted-servers");
+  CHECK_EQUAL(Settings::tlsTrustedClientsDb(), folder + "/tls/trusted-clients");
 }
 
-void SettingsTests::settingsFile()
+TEST(everySetting_goesToTheFileAndBackToItsDefault)
 {
-  QVERIFY(Settings::settingsFile().endsWith(m_settingsFile));
-}
+  for (const auto key : Settings::validKeys()) {
+    if (key == Settings::Core::ComputerName)
+      continue; // see cleanComputerName
+    const test::Case named{std::string(key)};
+    const auto before = Settings::value(key);
+    CHECK_EQUAL(before.toString(), Settings::defaultValue(key).toString());
 
-void SettingsTests::settingsPath()
-{
-  QVERIFY(Settings::settingsPath().endsWith(m_settingsPath));
-}
+    Settings::setValue(key, "new value");
+    Settings::reload();
+    CHECK_EQUAL(Settings::value(key).toString(), "new value");
 
-void SettingsTests::tlsDir()
-{
-  QVERIFY(Settings::tlsDir().endsWith(m_expectedTlsDir));
-}
-
-void SettingsTests::tlsTrustedServersDb()
-{
-  QVERIFY(Settings::tlsTrustedServersDb().endsWith(m_expectedTlsServerDB));
-}
-
-void SettingsTests::tlsTrustedClientsDb()
-{
-  QVERIFY(Settings::tlsTrustedClientsDb().endsWith(m_expectedTlsClientDB));
-}
-
-void SettingsTests::checkValidSettings()
-{
-  QSignalSpy spy(Settings::instance(), &Settings::settingsChanged);
-  QVERIFY(spy.isValid());
-
-  const auto keysToCheck = QRegularExpression(QLatin1String("[^%1]").arg(Settings::Core::ComputerName));
-  const auto validKeys = Settings::validKeys().filter(keysToCheck);
-  for (const auto &setting : validKeys) {
-    const auto value = Settings::value(setting).toString();
-    QCOMPARE(Settings::defaultValue(setting).toString(), value);
-
-    Settings::setValue(setting, "NEW_VALUE");
-    QCOMPARE(spy.count(), 1);
-    QCOMPARE(qvariant_cast<QString>(spy.first().at(0)), setting);
-    QCOMPARE(Settings::value(setting).toString(), "NEW_VALUE");
-
-    Settings::setValue(setting);
-    QCOMPARE(spy.count(), 2);
-    QCOMPARE(Settings::value(setting).toString(), value);
-
-    // Reset the spy for the next loop
-    spy.clear();
-    QCOMPARE(spy.count(), 0);
+    Settings::setValue(key);
+    Settings::reload();
+    CHECK_EQUAL(Settings::value(key).toString(), before.toString());
   }
 }
 
-void SettingsTests::checkCleanComputerName()
+TEST(reload_takesWhatTheOtherProgramSet)
 {
-  const auto input = QStringLiteral("--!_ _-C@o#mpu$t%e^&*(r)= +Name\n[1]2|3?4--5>6<,7`~/8*90\\.lan--..    ..");
-  const auto expected = QStringLiteral("Computer_Name_1234--567890.lan");
+  Settings::setValue(Settings::Core::Port, 24801);
+  auto entries = IniFile::read(s_file);
+  CHECK_EQUAL(entries["core/port"], "24801");
+  entries["core/port"] = "24802";
+  CHECK(IniFile::write(s_file, entries));
 
-  Settings::setValue(Settings::Core::ComputerName, input);
-
-  QCOMPARE(Settings::value(Settings::Core::ComputerName).toString(), expected);
+  CHECK_EQUAL(Settings::value(Settings::Core::Port).toInt(), 24801);
+  Settings::reload();
+  CHECK_EQUAL(Settings::value(Settings::Core::Port).toInt(), 24802);
+  Settings::setValue(Settings::Core::Port);
 }
 
-void SettingsTests::checkCleanComputerName_LongName()
+TEST(replaceGroup_leavesNothingOfTheOldOne)
 {
-  QString input;
-  input.fill('f', 300);
-  input.prepend('.');
+  Settings::replaceGroup("internalConfig/screens", {{"size", 2}, {"1/name", "mini"}, {"2/name", "iMac"}});
+  Settings::replaceGroup("internalConfig/screens", {{"size", 1}, {"1/name", "book"}});
 
-  QString expected;
-  expected.fill('f', 255);
-
-  Settings::setValue(Settings::Core::ComputerName, input);
-
-  QCOMPARE(Settings::value(Settings::Core::ComputerName).toString(), expected);
+  CHECK_EQUAL(Settings::value("internalConfig/screens/1/name").toString(), "book");
+  CHECK_EQUAL(IniFile::read(s_file).contains("internalConfig/screens/2/name"), false);
 }
 
-QTEST_MAIN(SettingsTests)
+TEST(cleanComputerName)
+{
+  Settings::setValue(
+      Settings::Core::ComputerName, "--!_ _-C@o#mpu$t%e^&*(r)= +Name\n[1]2|3?4--5>6<,7`~/8*90\\.lan--..    .."
+  );
+  CHECK_EQUAL(Settings::value(Settings::Core::ComputerName).toString(), "Computer_Name_1234--567890.lan");
+
+  Settings::setValue(Settings::Core::ComputerName, "." + std::string(300, 'f'));
+  CHECK_EQUAL(Settings::value(Settings::Core::ComputerName).toString(), std::string(255, 'f'));
+}

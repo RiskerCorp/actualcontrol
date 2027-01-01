@@ -2,32 +2,35 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2025 Deskflow Developers
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
 
-#include <QByteArray>
-#include <QCryptographicHash>
-#include <QObject>
+#include <string>
 
+//! What a certificate is known by
 struct Fingerprint
 {
-  Q_GADGET
-  inline static QString m_type_sha1 = QStringLiteral("sha1");
-  inline static QString m_type_sha256 = QStringLiteral("sha256");
-  inline static QString m_type_invalid = QStringLiteral("invalid");
+  enum class Type
+  {
+    Invalid,
+    Sha1,
+    Sha256
+  };
 
-public:
-  // Since there is no "undefined" or "invalid" we will use MD4 the value of 0 as default.
-  // Any type that is not Sha1 or Sha256 will be considered invalid
-  QCryptographicHash::Algorithm type = QCryptographicHash::Md4;
-  QByteArray data;
+  Type type = Type::Invalid;
+  std::string data; //!< The bytes
 
   bool isValid() const;
-
   bool operator==(const Fingerprint &other) const = default;
-  QString toDbLine() const;
-  static Fingerprint fromDbLine(const QString &line);
-  static QString typeToString(QCryptographicHash::Algorithm type);
-  static QCryptographicHash::Algorithm typeFromString(const QString &type);
+
+  //! A line of a file with trusted computers; empty if this is not valid
+  std::string toDbLine() const;
+  static Fingerprint fromDbLine(const std::string &line);
 };
+
+//! @p bytes as hexadecimal digits, with a colon between them if @p separated
+std::string toHex(const std::string &bytes, bool separated = false);
+//! What is no digit in @p text is skipped
+std::string fromHex(const std::string &text);
