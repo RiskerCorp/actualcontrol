@@ -106,12 +106,13 @@ December 2026, A. Ichou:
 - **Without Qt**: the app is in Swift and its engine in C++, with only macOS and
   OpenSSL under it, and Sparkle for updates. The translations of the old windows are gone.
 - **New logo**: a mouse pointer that leaves a screen, made from the Nucleo icon
-  "square-pointer". It replaces Orbit's rings in the app icon and the menu bar,
-  where the pointer moves instead of the rings turning. The panel shows it once,
-  at the top.
+  "square-pointer". It replaces Orbit's rings in the app icon and the menu bar.
+  The panel shows it once, at the top.
 - **Support button removed**: About no longer has Orbit's Buy Me a Coffee button.
 - **No Touch ID in the menu bar**: unlocking the other Mac always asks for Touch
   ID in a small window. The setting to ask in the menu bar icon is gone.
+- **No animated menu bar icon**: it no longer moves or turns green with the
+  connection. The panel tells the state.
 
 Third-party libraries and artwork retain their respective licenses and
 ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/`.

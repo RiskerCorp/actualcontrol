@@ -48,12 +48,6 @@ struct ServerSettingsView: View {
                     detail: "Copy text on one Mac, paste it on the other",
                     isOn: model.option(.clipboard, \.server.clipboard)
                 )
-                Divider()
-                OptionToggle(
-                    title: "Animated menu bar icon",
-                    detail: "Shows the connection state with color and movement",
-                    isOn: model.option(.animatedMenuBarIcon, \.animatedMenuBarIcon)
-                )
             }
         }
     }

@@ -52,7 +52,6 @@ const std::vector<std::string_view> kValidKeys = {
     Settings::Log::Level,
     Settings::Log::ToFile,
     Settings::Log::GuiDebug,
-    Settings::Gui::AnimatedMenuBarIcon,
     Settings::Gui::IgnoreMissingKeyboardLayouts,
     Settings::Security::Certificate,
     Settings::Security::CheckPeers,

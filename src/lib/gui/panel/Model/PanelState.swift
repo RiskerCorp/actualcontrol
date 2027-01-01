@@ -8,8 +8,6 @@ struct PanelState: Equatable, Sendable {
     var mode = CoreMode.none
     var phase = ConnectionPhase.idle
     var statusText = ""
-    /// The menu bar icon follows the connection state
-    var animatedMenuBarIcon = false
     var server = ServerOptions()
     var client = ClientOptions()
     var servers: [FoundServer] = []

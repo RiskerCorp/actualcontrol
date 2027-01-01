@@ -5,24 +5,13 @@
 
 import SwiftUI
 
-/// Client mode: the server to connect to, among those found on the
-/// network, and the other options
+/// Client mode: the options of this Mac
 struct ClientSettingsView: View {
     let model: PanelModel
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionTitle(title: "Options")
-            SectionCard {
-                OptionToggle(
-                    title: "Animated menu bar icon",
-                    detail: "Shows the connection state with color and movement",
-                    isOn: model.option(.animatedMenuBarIcon, \.animatedMenuBarIcon)
-                )
-            }
-
             SectionTitle(title: "Lock screen")
-                .padding(.top, 8)
             SectionCard {
                 ScreenUnlockOption(model: model)
             }

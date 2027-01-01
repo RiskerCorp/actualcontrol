@@ -47,7 +47,6 @@ public:
   };
   struct Gui
   {
-    static constexpr std::string_view AnimatedMenuBarIcon = "gui/animatedMenuBarIcon";
     static constexpr std::string_view IgnoreMissingKeyboardLayouts = "gui/ignoreMissingKeyboardLayouts";
   };
   struct Log

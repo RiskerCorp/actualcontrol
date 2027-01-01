@@ -28,7 +28,6 @@ extension AppController {
         state.mode = core.mode
         state.phase = status.phase
         state.statusText = status.text
-        state.animatedMenuBarIcon = SettingsFile.bool(.animatedMenuBarIcon)
         state.server = ServerOptions(
             trackpadGestures: SettingsFile.bool(.trackpadGestures),
             fileDragDrop: SettingsFile.bool(.fileDragDrop),
@@ -78,8 +77,7 @@ extension AppController {
         case .setOption(let option, let isOn):
             SettingsFile.set(option, isOn)
             updatePanel()
-            // only the menu bar icon follows that one
-            if option != .animatedMenuBarIcon { core.reload() }
+            core.reload()
         case .pickServer(let address):
             useServer(address.trimmingCharacters(in: .whitespacesAndNewlines))
         case .connectClient(let address):

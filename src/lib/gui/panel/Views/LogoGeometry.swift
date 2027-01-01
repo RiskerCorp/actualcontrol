@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+// Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 import SwiftUI
 
@@ -11,10 +11,6 @@ import SwiftUI
 enum LogoGeometry {
     static let origin: CGFloat = 2
     static let size: CGFloat = 16
-    /// How far the pointer moves out of the screen, on both axes
-    static let travel: CGFloat = 1.5
-    /// The pointer moves out and back in this time
-    static let secondsPerMove = 2.4
 
     static let screen = Path { path in
         path.move(to: .init(x: 7.656, y: 10.957))

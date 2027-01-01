@@ -3,16 +3,10 @@
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
 // Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
-/// Connection state, as the status logo shows it
+/// Connection state, as the panel shows it
 enum ConnectionPhase: Sendable {
     case idle
     case waiting
     case connecting
     case connected
-
-    /// The logo's pointer moves while connecting and once connected
-    var isMoving: Bool { self == .connecting || self == .connected }
-
-    /// The logo is green while waiting for clients and once connected
-    var isGreen: Bool { self == .waiting || self == .connected }
 }

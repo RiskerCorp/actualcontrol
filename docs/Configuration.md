@@ -62,7 +62,6 @@ This section contains options used by the GUI it will begin with `[gui]`
 
 |Option                       | Valid Values      |Description|
 |:----------------------------|:-----------------:|:-----------|
-| animatedMenuBarIcon         | `true` or `false` | When `true` the menu bar icon shows the connection state with color and movement [default: false] |
 | ignoreMissingKeyboardLayouts | `true` or `false` | When `true` there is no message about keyboard layouts of the other computer that are missing on this one [default: false] |
 
 ### Log

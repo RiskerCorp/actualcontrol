@@ -13,7 +13,6 @@ enum Setting: String, CaseIterable {
     case coreMode = "core/coreMode"
     case lastVersion = "core/lastVersion"
     case port = "core/port"
-    case animatedMenuBarIcon = "gui/animatedMenuBarIcon"
     case ignoresMissingKeyboardLayouts = "gui/ignoreMissingKeyboardLayouts"
     case logFile = "log/file"
     case logsToFile = "log/toFile"

@@ -22,8 +22,6 @@ final class ActualControlPanelController: NSObject {
     private var outsideClickMonitor: Any?
     private var codeWindow: CodeWindow?
     private var statusItem: NSStatusItem?
-    private var statusLogo: StatusItemLogoView?
-    private var accessibilityObserver: (any NSObjectProtocol)?
     private var deactivationObserver: (any NSObjectProtocol)?
 
     /// A click on the menu bar icon closes the panel before it toggles it;
@@ -39,7 +37,6 @@ final class ActualControlPanelController: NSObject {
 
     func update(_ state: PanelState) {
         model.apply(state)
-        refreshStatusItem()
     }
 
     /// Puts Actual Control's icon in the menu bar; clicking it opens the panel
@@ -51,24 +48,8 @@ final class ActualControlPanelController: NSObject {
         button.action = #selector(statusItemClicked)
         button.setAccessibilityTitle("Actual Control")
         button.toolTip = "Actual Control"
-
-        let logo = StatusItemLogoView(side: 18)
-        logo.frame.origin = NSPoint(x: (button.bounds.width - 18) / 2, y: (button.bounds.height - 18) / 2)
-        logo.autoresizingMask = [.minXMargin, .maxXMargin, .minYMargin, .maxYMargin]
-        button.addSubview(logo)
-
+        button.image = MenuBarIcon.image
         statusItem = item
-        statusLogo = logo
-        accessibilityObserver = NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
-            object: nil,
-            queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                self?.refreshStatusItem()
-            }
-        }
-        refreshStatusItem()
     }
 
     /// Another Mac wants to connect for the first time: shows `code`, to type on
@@ -90,16 +71,6 @@ final class ActualControlPanelController: NSObject {
 
     @objc private func statusItemClicked() {
         toggle()
-    }
-
-    /// Plain logo, or animated with the connection state when the option is on
-    private func refreshStatusItem() {
-        guard let statusLogo else { return }
-        let animated = model.state.animatedMenuBarIcon
-        let phase = model.state.phase
-        statusLogo.isGreen = animated && phase.isGreen
-        statusLogo.isMoving = animated && phase.isMoving
-            && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
     var isShown: Bool {
