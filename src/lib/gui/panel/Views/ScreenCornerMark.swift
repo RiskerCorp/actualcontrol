@@ -21,8 +21,9 @@ struct ScreenCornerMark: View {
         UnevenRoundedRectangle(cornerRadii: radii)
             .fill(isDead ? AnyShapeStyle(.orange) : AnyShapeStyle(.white.opacity(isHovered ? 0.6 : 0.3)))
             .overlay {
+                // also there on a light wallpaper
                 UnevenRoundedRectangle(cornerRadii: radii)
-                    .strokeBorder(.black.opacity(0.25), lineWidth: isDead || isHovered ? 1 : 0)
+                    .strokeBorder(.black.opacity(0.25), lineWidth: 1)
             }
             .frame(width: Self.size, height: Self.size)
             .frame(width: Self.clickSize.width, height: Self.clickSize.height, alignment: corner.alignment)

@@ -11,6 +11,8 @@ import SwiftUI
 @MainActor
 final class ActualControlPanelController: NSObject {
     var onAction: ((PanelAction) -> Void)?
+    /// The panel opens
+    var onShow: (() -> Void)?
     /// The user closed the code of `showCode(_:computer:)`
     var onCodeCancelled: (() -> Void)?
 
@@ -89,6 +91,7 @@ final class ActualControlPanelController: NSObject {
     }
 
     func show() {
+        onShow?()
         // at most three quarters of the screen it opens on
         if let screen = statusItem?.button?.window?.screen ?? NSScreen.main {
             model.maxHeight = (screen.visibleFrame.height * 0.75).rounded()

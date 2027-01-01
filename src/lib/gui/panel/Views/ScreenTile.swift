@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+// Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 import SwiftUI
 
@@ -16,7 +16,8 @@ struct ScreenTile: View {
 
     var body: some View {
         RoundedRectangle(cornerRadius: Self.cornerRadius)
-            .fill(wallpaper)
+            .fill(color)
+            .overlay { wallpaper }
             .overlay(alignment: .top) {
                 if computer.isServer {
                     Rectangle()
@@ -38,6 +39,10 @@ struct ScreenTile: View {
                         .opacity(0.8)
                 }
                 .foregroundStyle(.white)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                // readable on any wallpaper
+                .background(.black.opacity(computer.wallpaper == nil ? 0 : 0.65), in: .rect(cornerRadius: 7))
                 .padding(.horizontal, 6)
                 .allowsHitTesting(false)
             }
@@ -58,7 +63,19 @@ struct ScreenTile: View {
         }
     }
 
-    private var wallpaper: LinearGradient {
+    /// Fills the screen, like the wallpaper of the Mac itself
+    @ViewBuilder private var wallpaper: some View {
+        if let wallpaper = computer.wallpaper {
+            Image(decorative: wallpaper.image, scale: 1)
+                .resizable()
+                .scaledToFill()
+                // what sticks out is not part of the screen
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// Without a wallpaper
+    private var color: LinearGradient {
         let colors: [Color] = computer.isServer
             ? [Color(red: 0.31, green: 0.55, blue: 0.84), Color(red: 0.12, green: 0.25, blue: 0.48)]
             : [Color(red: 0.43, green: 0.50, blue: 0.58), Color(red: 0.18, green: 0.22, blue: 0.28)]

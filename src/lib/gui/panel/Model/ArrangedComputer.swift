@@ -12,6 +12,8 @@ struct ArrangedComputer: Identifiable, Equatable, Sendable {
     var isConnected: Bool
     /// The cursor stays on this computer there, instead of crossing to another
     var deadCorners: Set<ScreenCorner> = []
+    /// Nil when there is none to show: a plain colour then
+    var wallpaper: Wallpaper?
 
     var id: String { name }
     var cell: GridCell { GridCell(column: column, row: row) }

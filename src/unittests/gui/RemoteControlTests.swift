@@ -75,7 +75,7 @@ private final class Impostor {
     var port: UInt16? { listener.port?.rawValue }
 }
 
-private func identity(_ name: String) throws -> TlsIdentity {
+func identity(_ name: String) throws -> TlsIdentity {
     let path = testFolder.appendingPathComponent(name + ".pem").path
     try CertificateFile.create(atPath: path, bits: 2048, name: name)
     return TlsIdentity(path: path)!

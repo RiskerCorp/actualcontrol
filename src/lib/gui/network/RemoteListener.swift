@@ -10,6 +10,8 @@ import Network
 @MainActor
 final class RemoteListener {
     var onRequest: (RemoteRequest) -> Void = { _ in }
+    /// JPEG, for the computer with that certificate; nil if it is not for that one
+    var wallpaper: (_ certificate: Data) async -> Data? = { _ in nil }
     /// It listens now, or it can't
     var onChange: () -> Void = {}
 
@@ -116,9 +118,12 @@ final class RemoteListener {
     }
 
     private func start(_ message: RemoteMessage, from connection: LineConnection) {
-        guard message.command == RemoteMessage.connect, let certificate = connection.otherCertificate else {
-            open[ObjectIdentifier(connection)] = nil
-            return connection.finish(with: RemoteMessage(ok: false, error: "Unknown command").line)
+        guard let certificate = connection.otherCertificate,
+              [RemoteMessage.connect, RemoteMessage.wallpaper].contains(message.command) else {
+            return refuse(connection, "Unknown command")
+        }
+        if message.command == RemoteMessage.wallpaper {
+            return sendWallpaper(to: certificate, over: connection)
         }
         let request = RemoteRequest(
             self, connection, name: message.name ?? "", server: message.server ?? "",
@@ -127,6 +132,22 @@ final class RemoteListener {
         open[ObjectIdentifier(connection)]?.request = request
         Log.info("remote control: \(request.name) asks this computer to connect to \(request.server)")
         onRequest(request)
+    }
+
+    private func sendWallpaper(to certificate: Data, over connection: LineConnection) {
+        Task { [weak self] in
+            guard let picture = await self?.wallpaper(certificate) else {
+                self?.refuse(connection, "No wallpaper")
+                return
+            }
+            // the other side closes the connection once it has it all
+            connection.send(RemoteMessage(picture: picture).line)
+        }
+    }
+
+    private func refuse(_ connection: LineConnection, _ error: String) {
+        open[ObjectIdentifier(connection)] = nil
+        connection.finish(with: RemoteMessage(ok: false, error: error).line)
     }
 }
 

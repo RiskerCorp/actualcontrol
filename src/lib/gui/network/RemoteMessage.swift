@@ -25,6 +25,12 @@ import Foundation
 /// screen. Both prove that they know the code, without sending it (see
 /// net/CodeProof.h), and trust each other from then on. Later it knows who asks
 /// by its certificate, the one its server uses too.
+///
+/// A server also asks its clients for their wallpaper, for its panel. Only a
+/// server that the client knows gets it, as JPEG:
+///
+///     -> {"command":"wallpaper"}
+///     <- {"picture":"..."}  or  {"ok":false,"error":"..."}
 struct RemoteMessage: Codable {
     var command: String?
     var name: String?
@@ -36,8 +42,10 @@ struct RemoteMessage: Codable {
     var confirm: Bool?
     var ok: Bool?
     var error: String?
+    var picture: Data?
 
     static let connect = "connect"
+    static let wallpaper = "wallpaper"
 
     /// How long the computer that asks has to answer a message, in seconds
     static let timeout: TimeInterval = 15

@@ -83,6 +83,7 @@ extension AppController {
     func foundComputersChanged() {
         status.serverName = foundServer?.name ?? ""
         updatePanel()
+        updateWallpapers(onlyMissing: true)
     }
 
     /// Uses the keyboard and mouse of the server at `address`, whatever this

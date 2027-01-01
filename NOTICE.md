@@ -113,6 +113,8 @@ December 2026, A. Ichou:
   ID in a small window. The setting to ask in the menu bar icon is gone.
 - **No animated menu bar icon**: it no longer moves or turns green with the
   connection. The panel tells the state.
+- **Wallpapers in the arrangement**: the panel shows each Mac with its own
+  wallpaper. A client sends it, small, only to a server it trusts.
 
 Third-party libraries and artwork retain their respective licenses and
 ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/`.

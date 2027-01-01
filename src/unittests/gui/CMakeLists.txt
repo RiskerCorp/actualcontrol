@@ -14,6 +14,7 @@ add_executable(AppTests
   SettingsTests.swift
   Test.swift
   UpdateTests.swift
+  WallpaperTests.swift
   ${CMAKE_SOURCE_DIR}/src/unittests/TestSettings.cpp
 )
 set_target_properties(AppTests PROPERTIES LINKER_LANGUAGE CXX)

@@ -60,11 +60,14 @@ extension AppController {
 
     private func panelArrangement() -> Arrangement {
         let serverName = SettingsFile.computerName
+        // also shown for a client that sends none
+        let serverWallpaper = wallpapers[serverName]
         let computers = arrangement.places.enumerated().filter { !$1.isEmpty }.map { place, name in
             ArrangedComputer(
                 name: name, column: place % arrangement.columns, row: place / arrangement.columns,
                 isServer: name == serverName, isConnected: connectedClients.contains(name),
-                deadCorners: ServerArrangement.deadCorners(of: name)
+                deadCorners: ServerArrangement.deadCorners(of: name),
+                wallpaper: wallpapers[name] ?? serverWallpaper
             )
         }
         return Arrangement(columns: arrangement.columns, rows: arrangement.rows, computers: computers)

@@ -85,6 +85,7 @@ extension AppController {
         }
         connectedClients = clients
         updatePanel()
+        updateWallpapers(onlyMissing: true)
         guard isServing else { return }
         if clientConnecting.isRunning {
             status.showClientConnecting()

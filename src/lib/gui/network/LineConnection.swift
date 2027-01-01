@@ -19,15 +19,16 @@ final class LineConnection {
     private(set) var isOpen = false
     private var isClosed = false
 
-    /// Longer lines are not for us
-    private static let longestLine = 4096
+    /// Longer ones are not for us
+    private let longestLine: Int
 
-    init(_ connection: NWConnection) {
+    init(_ connection: NWConnection, longestLine: Int = 4096) {
         self.connection = connection
+        self.longestLine = longestLine
     }
 
-    convenience init(to endpoint: NWEndpoint, using parameters: NWParameters) {
-        self.init(NWConnection(to: endpoint, using: parameters))
+    convenience init(to endpoint: NWEndpoint, using parameters: NWParameters, longestLine: Int = 4096) {
+        self.init(NWConnection(to: endpoint, using: parameters), longestLine: longestLine)
     }
 
     /// Set `onOpen` and the others first
@@ -93,7 +94,7 @@ final class LineConnection {
 
     private func receive() {
         guard !isClosed else { return }
-        connection.receive(minimumIncompleteLength: 1, maximumLength: Self.longestLine) { [weak self] data, _, isEnd, error in
+        connection.receive(minimumIncompleteLength: 1, maximumLength: longestLine) { [weak self] data, _, isEnd, error in
             MainActor.assumeIsolated { self?.received(data, isEnd: isEnd, error: error) }
         }
     }
@@ -105,7 +106,7 @@ final class LineConnection {
             received = Data(received[(end + 1)...])
             onLine(line)
         }
-        if isEnd || error != nil || received.count > Self.longestLine {
+        if isEnd || error != nil || received.count > longestLine {
             closed(error?.reason ?? "The other side closed the connection")
         } else {
             receive()

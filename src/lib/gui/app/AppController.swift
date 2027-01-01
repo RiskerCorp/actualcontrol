@@ -53,6 +53,11 @@ final class AppController {
     /// a button that would be stale ("Connect" on a Mac becoming a server)
     var modeChanges: [String: ModeChange] = [:]
 
+    /// Server: of this Mac and its clients, by name
+    var wallpapers: [String: Wallpaper] = [:]
+    /// On their way, by the name of the client
+    var wallpaperRequests: [String: WallpaperRequest] = [:]
+
     struct ModeChange {
         var end: Date
         /// Also ends once it advertises as a server
@@ -78,11 +83,13 @@ final class AppController {
 
         status.onChange = { [unowned self] in updatePanel() }
         panel.onAction = { [unowned self] in perform($0) }
+        panel.onShow = { [unowned self] in updateWallpapers() }
         panel.onCodeCancelled = { [unowned self] in codeRequest?.answer("It was refused there") }
 
         browser.onChange = { [unowned self] in foundComputersChanged() }
         listener.onRequest = { [unowned self] in take($0) }
         listener.onChange = { [unowned self] in advertise() }
+        listener.wallpaper = { [unowned self] in await wallpaper(for: $0) }
         sender.onAsk = { [unowned self] in otherMacAsked($0, server: $1, wrongCodes: $2) }
         sender.onRecognised = { [unowned self] in otherMacRecognised($0) }
         sender.onEnd = { [unowned self] in otherMacAnswered(error: $0) }
