@@ -29,8 +29,8 @@ There is no public download yet. When there is one, it will be under
 [Releases](https://github.com/RiskerCorp/actualcontrol/releases): put
 `Actual Control.app` in Applications on every Mac. macOS asks for
 **Accessibility** permission; if it blocks the first launch, allow it in System
-Settings → Privacy & Security. Every merge to `main` also makes a notarized
-[dmg](docs/dev/dmg.md).
+Settings → Privacy & Security. How a notarized dmg is made is in
+[dmg.md](docs/dev/dmg.md).
 
 On the Mac with the keyboard and mouse, open the panel (menu bar icon), choose
 **This Mac**, and click **Connect** next to the other Mac. The first time, that

@@ -4,15 +4,20 @@
 
 # The dmg
 
-Every merge to `main` runs [dmg.yml](../../.github/workflows/dmg.yml): it builds
-the app, runs the tests, signs the app, puts it in a disk image and has Apple
-notarize that. Changes to only `docs/` or `.md` files are skipped. The result,
+A merge to `main` does not make a dmg. Start one by hand:
+
+```bash
+gh workflow run dmg.yml -R RiskerCorp/actualcontrol --ref main
+```
+
+[dmg.yml](../../.github/workflows/dmg.yml) then builds the app, runs the tests,
+signs the app, puts it in a disk image and has Apple notarize that. The result,
 `ActualControl-<version>.dmg`, is at the bottom of the run under
 [Actions](https://github.com/RiskerCorp/actualcontrol/actions/workflows/dmg.yml)
 for 90 days. The last number of the version counts the commits since the last
 `v*` tag.
 
-A tag `vMAJOR.MINOR.PATCH` also gets a
+A tag `vMAJOR.MINOR.PATCH` makes one too, and gets a
 [release](https://github.com/RiskerCorp/actualcontrol/releases) with the dmg,
 which stays:
 

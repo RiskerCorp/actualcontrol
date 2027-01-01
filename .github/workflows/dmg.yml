@@ -2,22 +2,20 @@
 # SPDX-License-Identifier: MIT
 # Actual Control file added: 2026-12-31 by A. Ichou; see NOTICE.md.
 
-# Builds, tests, signs and notarizes ActualControl-<version>.dmg after every
-# merge to main. A tag like v1.4.0 also gets a release with the dmg. The secrets
-# it needs are in docs/dev/dmg.md.
+# Builds, tests, signs and notarizes ActualControl-<version>.dmg, only when asked:
+# started by hand, or by a tag like v1.4.0, which also gets a release with the
+# dmg. The secrets it needs are in docs/dev/dmg.md.
 name: dmg
 
 on:
   push:
-    branches: [main]
-    paths-ignore: ["**.md", "docs/**"] # not looked at for tags
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# only the newest main matters
+# only the newest run of a branch or tag matters
 concurrency:
   group: dmg-${{ github.ref }}
   cancel-in-progress: true

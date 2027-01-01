@@ -28,4 +28,12 @@ show_sidebar = False
 arrange_by = None
 icon_size = 112
 text_size = 13
-icon_locations = {name: (183, 184), "Applications": (497, 184)}
+icon_locations = {
+    name: (183, 184),
+    "Applications": (497, 184),
+    # Finder may show hidden files (Command-Shift-.): keep them below the window
+    ".background.tiff": (183, 1000),
+    ".VolumeIcon.icns": (497, 1000),
+    ".fseventsd": (183, 1200),
+    ".Trashes": (497, 1200),
+}
