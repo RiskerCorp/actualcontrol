@@ -19,6 +19,7 @@ private final class FakeCore {
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: program.path)
         process.executable = program
         process.mode = .client
+        process.isAllowed = { true }
     }
 
     var starts: Int {
@@ -42,15 +43,34 @@ func coreTests() async {
     for (name, script) in [("fails", "exit 1"), ("crashes", "kill -KILL $$")] {
         await Test("a core that \(name) starts again, until it is stopped") {
             let core = try FakeCore(name, script)
-            core.process.delayAfterFailure = 0.2
+            core.process.delayAfterFailure = 0.05
+            let start = ContinuousClock.now
             core.process.start()
             try await until("it started again and again") { core.starts == 4 }
+            // longer each time: 0.05, 0.1 and 0.2
+            expect(ContinuousClock.now - start >= .seconds(0.35), true)
             try await until("it waits to start again") { core.process.state == .retryPending }
             core.process.stop()
             expect(core.process.state, .stopped)
             try await Task.sleep(for: .seconds(0.5))
             expect(core.starts, 4)
         }
+    }
+
+    await Test("a core without the permission for the mouse and keyboard waits for it") {
+        let core = try FakeCore("forbidden", "exit 1")
+        core.process.delayAfterFailure = 0.05
+        var isAllowed = true
+        core.process.isAllowed = { isAllowed }
+        core.process.start()
+        isAllowed = false
+        try await until("it waits to start again") { core.process.state == .retryPending }
+        try await Task.sleep(for: .seconds(0.5))
+        expect(core.starts, 1)
+        expect(core.process.state, .retryPending)
+        isAllowed = true
+        try await until("it started again") { core.starts == 2 }
+        core.process.stop()
     }
 
     await Test("restarting waits for the end of the last one") {
@@ -82,6 +102,7 @@ func coreTests() async {
         let core = CoreProcess()
         core.executable = testFolder.appendingPathComponent("nothing")
         core.mode = .client
+        core.isAllowed = { true }
         var failures = 0
         core.onStartFailed = { failures += 1 }
         core.start()

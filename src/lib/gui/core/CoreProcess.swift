@@ -5,6 +5,7 @@
 // Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 import ActualControlBridge
+import ApplicationServices
 import Foundation
 
 /// Runs the core: the program that takes over the mouse and keyboard
@@ -18,6 +19,8 @@ final class CoreProcess {
     var onStartFailed: () -> Void = {}
     /// The configuration file a server starts with
     var serverConfiguration: () -> String = { "" }
+    /// Whether the user lets it take over the mouse and keyboard
+    var isAllowed: () -> Bool = { AXIsProcessTrusted() }
 
     var mode = CoreMode.none
     private(set) var state = ProcessState.stopped {
@@ -49,8 +52,12 @@ final class CoreProcess {
 
     private static let delay: TimeInterval = 1
     /// Before it starts again after it failed, which it may do for as long as
-    /// this Mac has no display, or no network
+    /// this Mac has no display, or no network. Twice as long after each failure
+    /// in a row: what caused it may not pass by itself
     var delayAfterFailure: TimeInterval = 5
+    private static let longestDelay: TimeInterval = 60
+    private var failures = 0
+    private var startTime = Date.distantPast
 
     /// Next to the one of the app
     var executable = Bundle.main.executableURL!.deletingLastPathComponent().appendingPathComponent(AppInfo.coreName)
@@ -59,6 +66,8 @@ final class CoreProcess {
         guard !isEnding, mode != .none, state == .stopped || state == .retryPending else {
             return Log.warning("not starting the core: it is \(state), as a \(mode)")
         }
+        // without it a client would connect, and be gone a second later
+        guard isAllowed() else { return startLater(delayAfterFailure) }
         Log.info("starting the core as a \(mode)")
         restartDelay.stop()
         state = .starting
@@ -82,6 +91,7 @@ final class CoreProcess {
             return onStartFailed()
         }
         state = .started
+        startTime = Date()
         // it needs a moment before it listens
         connectDelay.start(Self.delay) { [weak self] in self?.connect() }
     }
@@ -89,6 +99,7 @@ final class CoreProcess {
     func stop() {
         Log.info("stopping the core")
         startsWhenEnded = false
+        failures = 0
         switch state {
         case .stopped, .stopping:
             break
@@ -199,8 +210,11 @@ final class CoreProcess {
             replaceOther()
         } else if state == .started {
             // without end: only the user stops it
-            if exitCode != 0 { Log.warning("the core ended with \(process.terminationStatus)") }
-            startLater(exitCode == 0 ? Self.delay : delayAfterFailure)
+            guard exitCode != 0 else { return startLater(Self.delay) }
+            Log.warning("the core ended with \(process.terminationStatus)")
+            if Date().timeIntervalSince(startTime) > Self.longestDelay { failures = 0 }
+            startLater(min(delayAfterFailure * pow(2, Double(failures)), Self.longestDelay))
+            failures += 1
         } else {
             state = .stopped
         }
