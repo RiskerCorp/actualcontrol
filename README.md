@@ -24,6 +24,23 @@
   </picture>
 </p>
 
+## Why
+
+Because Universal Control drives me up the wall. It is a great idea that works
+right up to the moment you need it.
+
+- **It hiccups. All the time.** The cursor sticks at the edge, lags behind your
+  hand, or does not come across at all.
+- **The fix is a joke.** [Apple's advice](https://support.apple.com/en-us/102459)
+  when it does not connect: turn it off on every device, restart them all, and
+  turn it on again.
+- **It is picky.** Every Mac needs the same Apple Account, with Bluetooth, Wi-Fi
+  and Handoff on. Good luck with the Mac from work.
+- **It stops at three.** One Mac and two others, and that is it.
+
+Actual Control does the same job, without the drama. It needs your network, by
+cable or Wi-Fi, and nothing else. The one thing you lose is the iPad.
+
 ## What it does
 
 - **Drag and drop**: drag files and folders to the other Mac and drop them
