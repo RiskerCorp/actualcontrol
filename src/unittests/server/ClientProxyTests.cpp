@@ -23,6 +23,7 @@
 #include "server/ClientProxy1_8.h"
 #include "server/ClientProxy1_9.h"
 
+#include <atomic>
 #include <memory>
 #include <string>
 #include <vector>
@@ -591,6 +592,16 @@ TEST(fileDragClientStateAndHandOver)
 TEST(fileDragParallelTransfersTakeTurns)
 {
   using namespace deskflow::filedrag;
+  // a worker thread adds an event for everything it has ready
+  struct CountingEventQueue : MockEventQueue
+  {
+    void addEvent(Event &&) override
+    {
+      ++count;
+    }
+    std::atomic<uint32_t> count = 0;
+  };
+
   const test::TempFolder dir;
   const std::string a = dir / "a.bin";
   const std::string b = dir / "b.bin";
@@ -598,20 +609,21 @@ TEST(fileDragParallelTransfersTakeTurns)
   std::ofstream(a, std::ios::binary) << std::string(kChunkSize * chunksEach, 'a');
   std::ofstream(b, std::ios::binary) << std::string(kChunkSize * chunksEach, 'b');
 
-  MockEventQueue events;
+  CountingEventQueue events;
   auto *stream = new CapturingStream;
   TestProxy1_9 proxy("client", stream, reinterpret_cast<Server *>(0x1), &events);
   stream->take();
 
   // collect messages, pumping until the worker threads caught up
-  auto pumpMessages = [&](long dataWanted) {
+  auto pumpMessages = [&](long dataWanted, uint32_t eventsWanted = 0) {
     std::vector<std::string> all;
     for (int i = 0; i < 200; ++i) {
       proxy.pump();
       auto m = stream->takeMessages();
       all.insert(all.end(), m.begin(), m.end());
       if (std::count_if(all.begin(), all.end(), [](const std::string &x) { return x.starts_with("DGDT"); }) >=
-          dataWanted)
+              dataWanted &&
+          events.count >= eventsWanted)
         break;
       test::wait(std::chrono::milliseconds(5));
     }
@@ -633,7 +645,8 @@ TEST(fileDragParallelTransfersTakeTurns)
 
   // a second drag does not cut the first one
   CHECK(proxy.startFileDrag({b}));
-  msgs = pumpMessages(0);
+  // and is read to its end too: a file list, the chunks and the end for each
+  msgs = pumpMessages(0, 2 * (chunksEach + 2));
   CHECK_EQUAL(std::count_if(msgs.begin(), msgs.end(), [](const std::string &m) { return m.starts_with("DGBN"); }), 1L);
   CHECK_EQUAL(dataOf(msgs, 1) + dataOf(msgs, 2), 0L); // window still full
   CHECK_EQUAL(std::count_if(msgs.begin(), msgs.end(), [](const std::string &m) { return m.starts_with("DGCN"); }), 0L);
