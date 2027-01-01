@@ -5,6 +5,7 @@ To build Deskflow you need at least:
     - Xcode with Swift 6
     - [cmake] 3.29+
     - [openssl] 3.0+
+    - a network the first time: CMake downloads [sparkle]
 
 By default a build of Deskflow will: 
      - The GUI application `deskflow`
@@ -22,6 +23,8 @@ Deskflow supports the following CMake options:
 | ENABLE_COVERAGE          | Enable test coverage                    | OFF                | `gcov` |
 | SKIP_BUILD_TESTS         | Skip running of tests at build time     | OFF                | |
 | APPLE_CODESIGN_DEV       | Apple codesign cert ID for development  | Not set            | | 
+| UPDATE_KEY               | Public key updates are signed with; without it the app has no updates | Not set | |
+| UPDATE_FEED              | Address where the app looks for updates | Releases on GitHub | |
 
 Example cmake configuration:
 `cmake -S. -Bbuild -DCMAKE_INSTALL_PREFIX=<INSTALLPREFIX>`
@@ -57,3 +60,4 @@ After configuring you should be able to run make to build all targets.
 
 [cmake]:https://cmake.org/
 [openssl]:https://www.openssl.org/
+[sparkle]:https://sparkle-project.org/

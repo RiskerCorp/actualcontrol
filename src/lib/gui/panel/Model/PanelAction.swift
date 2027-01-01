@@ -17,6 +17,9 @@ enum PanelAction: Sendable {
     case setScrollSpeed(Double)
     case setScreenUnlockPassword(String)
     case removeScreenUnlockPassword
+    case setAutomaticUpdates(Bool)
+    /// Installs the version that is ready, or looks for one
+    case updateNow
     case restart
     case quit
 }

@@ -66,8 +66,9 @@ December 2026, A. Ichou:
 - **Dead corners and Mission Control**: leaving the server past a Dock that
   slid out no longer opens Mission Control, and a dead corner works on each
   display of the server.
-- **Updater removed**: the app no longer checks GitHub for releases, downloads
-  them or installs them. The unused Deskflow version check is gone too.
+- **Updates with Sparkle**: the updater of Orbit and the unused version check of
+  Deskflow are gone. Sparkle installs new versions without a question, while no
+  one uses the Mac. The panel has a switch for it, under About.
 - **Notarized dmg**: a GitHub workflow builds, tests, signs and notarizes a disk
   image on request or for a version tag (`docs/dev/dmg.md`).
 - **Core fixes**: the unlock password is no longer typed once the Mac is
@@ -101,7 +102,7 @@ December 2026, A. Ichou:
 - **Inverted scrolling removed**: scrolling follows the direction of the Mac
   with the mouse. The scroll scale settings stay.
 - **Without Qt**: the app is in Swift and its engine in C++, with only macOS and
-  OpenSSL under it. The translations of the old windows are gone.
+  OpenSSL under it, and Sparkle for updates. The translations of the old windows are gone.
 - **New logo**: a mouse pointer that leaves a screen, made from the Nucleo icon
   "square-pointer". It replaces Orbit's rings in the app icon and the menu bar,
   where the pointer moves instead of the rings turning. The panel shows it once,

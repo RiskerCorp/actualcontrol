@@ -37,7 +37,9 @@ On the Mac with the keyboard and mouse, open the panel (menu bar icon), choose
 Mac shows a code of four digits: type it in the panel. The other Mac needs no
 keyboard or mouse for this, only an unlocked screen.
 
-Actual Control does not check for updates or install them.
+Actual Control updates itself: every day it looks on GitHub for a new version,
+and installs it while no one uses the Mac. Turn that off in the panel, under
+**?**.
 
 ## Settings
 

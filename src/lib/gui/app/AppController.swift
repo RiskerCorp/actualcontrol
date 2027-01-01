@@ -25,6 +25,10 @@ final class AppController {
     var connectedClients: [String] = []
     /// Server: a computer is connecting, until it is connected or this ends
     let clientConnecting = Delay()
+    var isCopyingFiles = false
+
+    /// Nil in a build that has none
+    let updates = Updates.isInThisBuild ? Updates() : nil
 
     // the panel
     var isPanelUpdatePending = false
@@ -85,12 +89,16 @@ final class AppController {
         sender.onAsk = { [unowned self] in otherMacAsked($0, server: $1, wrongCodes: $2) }
         sender.onRecognised = { [unowned self] in otherMacRecognised($0) }
         sender.onEnd = { [unowned self] in otherMacAnswered(error: $0) }
+
+        updates?.onChange = { [unowned self] in updatePanel() }
+        updates?.whenUnused.isBusy = { [unowned self] in isCopyingFiles }
     }
 
     func start() {
         panel.installStatusItem()
         checkCertificate()
         setMode(CoreMode(stored: SettingsFile.integer(.coreMode)))
+        updates?.start()
     }
 
     /// Before the app quits

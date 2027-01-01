@@ -21,6 +21,8 @@ enum CoreMessage: Equatable {
     /// name in it if it has one
     case peerFingerprint(hex: String, name: String)
     case missingKeyboardLayouts(String)
+    /// Dragged files are on their way to or from another computer
+    case copyingFiles(Bool)
     /// The server asks for Touch ID in the menu bar icon to unlock a client
     case touchIdRequest(nonce: String, reason: String)
     case touchIdCancel(nonce: String)
@@ -50,6 +52,8 @@ enum CoreMessage: Equatable {
             self = .peerFingerprint(hex: hex.filter { $0 != ":" }, name: name.trimmingCharacters(in: .whitespaces))
         case "missingKeyboardLayouts":
             self = .missingKeyboardLayouts(arguments)
+        case "copyingFiles":
+            self = .copyingFiles(arguments == "1")
         case "touchIdRequest":
             let (nonce, reason) = halves(":")
             guard !nonce.isEmpty else { return nil }

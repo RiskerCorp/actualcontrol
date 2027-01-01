@@ -76,6 +76,17 @@ install(
 )
 
 if (BUILD_OSX_BUNDLE)
+  # Without what only programmers and sandboxed apps need
+  install(
+    DIRECTORY "${SPARKLE_FRAMEWORK}"
+    DESTINATION "${CMAKE_PROJECT_PROPER_NAME}.app/Contents/Frameworks"
+    USE_SOURCE_PERMISSIONS
+    PATTERN Headers EXCLUDE
+    PATTERN PrivateHeaders EXCLUDE
+    PATTERN Modules EXCLUDE
+    PATTERN XPCServices EXCLUDE
+  )
+
   set_target_properties(${target} PROPERTIES
     INSTALL_RPATH "@loader_path/../Libraries;@loader_path/../Frameworks"
     MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_BINARY_DIR}/deskflow.plist"

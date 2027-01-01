@@ -15,9 +15,10 @@ Original author notices are preserved in the source files.
 | Component | License |
 | --- | --- |
 | OpenSSL 4 | Apache-2.0; linked using the Deskflow OpenSSL exception |
+| Sparkle 2 | MIT; it holds bsdiff (BSD-2-Clause), sais-lite (MIT), ed25519 (zlib) and code of Mark Hamlin (BSD-2-Clause) |
 
-Its license and authors are in `third-party/openssl/`. The app uses no other
-libraries than that one and those of macOS.
+Their licenses are in `third-party/`. The app uses no other libraries than these
+and those of macOS.
 
 ## Images and icons
 

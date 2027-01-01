@@ -117,12 +117,19 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
   add_definitions(-DNDEBUG)
 endif()
 
+# A build that people get updates itself (docs/dev/dmg.md); one from source has
+# no key, and then no updates
+set(UPDATE_KEY "" CACHE STRING "The public key that new versions are signed with")
+set(UPDATE_FEED "${CMAKE_PROJECT_HOMEPAGE_URL}/releases/latest/download/appcast.xml"
+  CACHE STRING "Where the app looks for new versions")
+
 # Set Output Folders
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/lib")
 
 include(cmake/Libraries.cmake)
 configure_libs()
+include(cmake/Sparkle.cmake)
 
 if(ENABLE_COVERAGE)
   message(STATUS "Enabling code coverage")
@@ -191,12 +198,10 @@ if(BUILD_OSX_BUNDLE)
     set(_codesign_identity "${APPLE_CODESIGN_DEV}")
   endif()
   install(CODE "
-    set(app \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\")
-    foreach(part \"/Contents/MacOS/actualcontrol-drag-helper\" \"/Contents/MacOS/actualcontrol-core\" \"\")
-      execute_process(
-        COMMAND /usr/bin/codesign --force --sign \"${_codesign_identity}\" --options runtime \"\${app}\${part}\"
-        COMMAND_ERROR_IS_FATAL ANY
-      )
-    endforeach()
+    execute_process(
+      COMMAND \"${PROJECT_SOURCE_DIR}/tools/release/sign-app.sh\"
+        \"\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app\" \"${_codesign_identity}\"
+      COMMAND_ERROR_IS_FATAL ANY
+    )
   ")
 endif()

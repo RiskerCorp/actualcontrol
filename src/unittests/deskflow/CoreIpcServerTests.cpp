@@ -9,11 +9,13 @@
 #include "arch/Arch.h"
 #include "common/Constants.h"
 #include "common/VersionInfo.h"
+#include "deskflow/FileDrag.h"
 #include "deskflow/ScreenUnlock.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "deskflow/ipc/CoreIpcServer.h"
 
 #include <cstdlib>
+#include <memory>
 
 #include <fcntl.h>
 #include <sys/socket.h>
@@ -182,6 +184,22 @@ TEST(reloadAndStop_reachTheCore)
   CHECK(gui.gets("ok\nbye\n"));
   CHECK(other.gets("bye\n"));
   CHECK_EQUAL(stops, 1);
+}
+
+TEST(copiesAtOnce_areToldOnce)
+{
+  using deskflow::filedrag::CopyInProgress;
+  Gui gui;
+  gui.send("noop\n"); // from here on it gets everything
+  CHECK(gui.gets("ok\n"));
+  auto first = std::make_unique<CopyInProgress>();
+  auto second = std::make_unique<CopyInProgress>();
+  CHECK(gui.gets("copyingFiles=1\n"));
+  first.reset();
+  ipcSendToClient("noop");
+  CHECK(gui.gets("noop\n"));
+  second.reset();
+  CHECK(gui.gets("copyingFiles=0\n"));
 }
 
 TEST(close_endsEverything)

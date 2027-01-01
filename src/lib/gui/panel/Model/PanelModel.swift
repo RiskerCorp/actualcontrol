@@ -138,6 +138,15 @@ final class PanelModel {
         send(.removeScreenUnlockPassword)
     }
 
+    func setAutomaticUpdates(_ isOn: Bool) {
+        state.updates?.isAutomatic = isOn
+        send(.setAutomaticUpdates(isOn))
+    }
+
+    func updateNow() {
+        send(.updateNow)
+    }
+
     func restart() {
         send(.restart)
     }

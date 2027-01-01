@@ -7,7 +7,7 @@ import Foundation
 // The tests of the app, in Swift. CTest runs them as one program.
 
 Task { @MainActor in
-    for tests in [remoteControlTests, arrangementTests, coreTests, settingsTests] {
+    for tests in [remoteControlTests, arrangementTests, coreTests, settingsTests, updateTests] {
         await tests()
     }
     exit(Test.failures == 0 ? 0 : 1)

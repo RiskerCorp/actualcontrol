@@ -18,6 +18,8 @@ struct PanelState: Equatable, Sendable {
     /// The other Mac asked to connect to this one, until it does or when it failed
     var connectRequest: ConnectRequest?
     var arrangement = Arrangement()
+    /// Nil in a build that has no updates
+    var updates: UpdateOptions?
 
     /// Whose keyboard and mouse this Mac uses; nil before the first choice
     var keyboardSource: KeyboardSource? {

@@ -33,6 +33,7 @@ extension AppController {
         case .retryIn(let seconds): status.retryDelay = seconds
         case .peerFingerprint(let hex, let name): Task { await checkCertificate(hex, of: name) }
         case .missingKeyboardLayouts(let layouts): Task { await tellMissing(layouts) }
+        case .copyingFiles(let isCopying): isCopyingFiles = isCopying
         case .touchIdRequest(let nonce, let reason): panel.beginTouchId(nonce, reason: reason)
         case .touchIdCancel(let nonce): panel.cancelTouchId(nonce)
         }
@@ -65,8 +66,11 @@ extension AppController {
         guard !core.isEnding else { return }
         updateStatus()
         updateAdvertising()
-        // a server that stops doesn't say that its clients are gone
-        if state == .stopped || state == .retryPending { clientsChanged(to: []) }
+        // one that stops doesn't say that its clients are gone
+        if state == .stopped || state == .retryPending {
+            clientsChanged(to: [])
+            isCopyingFiles = false
+        }
         updatePanel()
         if state == .stopped { startIfWanted() }
     }

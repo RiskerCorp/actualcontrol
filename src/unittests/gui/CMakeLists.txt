@@ -13,6 +13,7 @@ add_executable(AppTests
   RemoteControlTests.swift
   SettingsTests.swift
   Test.swift
+  UpdateTests.swift
   ${CMAKE_SOURCE_DIR}/src/unittests/TestSettings.cpp
 )
 set_target_properties(AppTests PROPERTIES LINKER_LANGUAGE CXX)

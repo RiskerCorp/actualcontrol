@@ -56,6 +56,7 @@ extension AppController {
             }
         state.selectedServer = foundServer?.address
         state.connectRequest = connectRequest
+        state.updates = updates?.options
         state.arrangement = panelArrangement()
         return state
     }
@@ -115,6 +116,10 @@ extension AppController {
             ScreenUnlockPassword.remove()
             screenUnlockError = nil
             updatePanel()
+        case .setAutomaticUpdates(let isOn):
+            updates?.isAutomatic = isOn
+        case .updateNow:
+            updates?.updateNow()
         case .restart:
             restartCore()
         case .quit:

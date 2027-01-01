@@ -117,5 +117,7 @@ func coreTests() async {
         expect(CoreMessage(command: "peerFingerprint", arguments: "ab01"), .peerFingerprint(hex: "ab01", name: ""))
         expect(CoreMessage(command: "touchIdRequest", arguments: "7:unlock: mini"), .touchIdRequest(nonce: "7", reason: "unlock: mini"))
         expect(CoreMessage(command: "connectionState", arguments: "Listening"), .connectionState(.listening))
+        expect(CoreMessage(command: "copyingFiles", arguments: "1"), .copyingFiles(true))
+        expect(CoreMessage(command: "copyingFiles", arguments: "0"), .copyingFiles(false))
     }
 }

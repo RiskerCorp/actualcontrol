@@ -1,12 +1,16 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+// Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 import AppKit
 import SwiftUI
 
-/// Actual Control's icon, name and build, and the projects it is made from
+/// Actual Control's icon, name and build, its updates, and the projects it is
+/// made from
 struct AboutView: View {
+    let model: PanelModel
+
     private static let deskflowURL = URL(string: "https://github.com/deskflow/deskflow")!
     private static let coffeeURL = URL(string: "https://buymeacoffee.com/mmmago")!
 
@@ -15,6 +19,14 @@ struct AboutView: View {
             header
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 8)
+
+            if let updates = model.state.updates {
+                SectionTitle(title: "Updates")
+                SectionCard {
+                    UpdateRows(model: model, updates: updates)
+                }
+                .padding(.bottom, 8)
+            }
 
             SectionTitle(title: "Acknowledgements")
             SectionCard {

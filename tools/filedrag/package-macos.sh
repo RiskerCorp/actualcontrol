@@ -10,11 +10,7 @@ BUILD=$1
 OUT=$2
 ID=$3
 APP="$OUT/Actual Control.app"
-# Apple only notarizes signatures with a secure timestamp
-TIMESTAMP=--timestamp=none
-if [[ "$ID" == "Developer ID Application"* ]]; then
-  TIMESTAMP=--timestamp
-fi
+HERE=$(cd "$(dirname "$0")" && pwd)
 
 rm -rf "$OUT"
 cmake --install "$BUILD" --prefix "$OUT" > "$OUT.install.log" 2>&1
@@ -25,14 +21,15 @@ for bin in "Actual Control" actualcontrol-core actualcontrol-drag-helper; do
   strip -S "$APP/Contents/MacOS/$bin"
 done
 
-for part in /Contents/MacOS/actualcontrol-drag-helper /Contents/MacOS/actualcontrol-core ""; do
-  codesign --force --sign "$ID" --options runtime "$TIMESTAMP" "$APP$part"
-done
-codesign --verify --deep --strict "$APP"
+# The oldest macOS it starts on: an update must not go to an older one
+MACOS=$(vtool -show-build "$APP/Contents/MacOS/Actual Control" | awk '$1 == "minos" {print $2}')
+plutil -replace LSMinimumSystemVersion -string "$MACOS" "$APP/Contents/Info.plist"
 
-# Only libraries of macOS itself: others are not in the app
+"$HERE/../release/sign-app.sh" "$APP" "$ID"
+
+# Only Sparkle, and the libraries of macOS itself: others are not in the app
 for bin in "$APP/Contents/MacOS/"*; do
-  if otool -L "$bin" | tail -n +2 | grep -vE "^[[:space:]]+(/usr/lib|/System/Library)/"; then
+  if otool -L "$bin" | tail -n +2 | grep -vE "^[[:space:]]+(/usr/lib|/System/Library|@rpath/Sparkle\.framework)/"; then
     echo "error: $bin needs a library that is not part of macOS" >&2
     exit 1
   fi

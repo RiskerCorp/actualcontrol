@@ -10,10 +10,12 @@
 
 #include "common/Constants.h"
 #include "common/HomePath.h"
+#include "deskflow/ipc/CoreIpc.h"
 
 #include "base/Log.h"
 
 #include <algorithm>
+#include <mutex>
 #include <set>
 #include <stdexcept>
 #include <system_error>
@@ -115,7 +117,28 @@ std::string uniqueName(const std::string &name, std::set<std::string> &used)
   }
 }
 
+//! Transfers in progress. A worker thread may end one while another begins: the
+//! messages must go out in the order of the count.
+std::mutex s_copiesMutex;
+int s_copies = 0;
+
 } // namespace
+
+CopyInProgress::CopyInProgress()
+{
+  std::scoped_lock lock(s_copiesMutex);
+  if (s_copies++ == 0) {
+    ipcSendToClient("copyingFiles", "1");
+  }
+}
+
+CopyInProgress::~CopyInProgress()
+{
+  std::scoped_lock lock(s_copiesMutex);
+  if (--s_copies == 0) {
+    ipcSendToClient("copyingFiles", "0");
+  }
+}
 
 //
 // Manifest

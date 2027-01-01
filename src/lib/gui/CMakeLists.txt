@@ -25,7 +25,7 @@ if(BUILD_TESTS)
   target_compile_options(gui PRIVATE "$<$<COMPILE_LANGUAGE:Swift>:-enable-testing>")
 endif()
 target_include_directories(gui INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/modules")
-target_link_libraries(gui PUBLIC actualcontrol_bridge)
+target_link_libraries(gui PUBLIC actualcontrol_bridge Sparkle)
 
 # Programs with it are linked with clang, as they hold C++ too: tell the linker
 # where the Swift runtime is (it ships with macOS; the objects ask for it)

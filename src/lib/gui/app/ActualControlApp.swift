@@ -79,7 +79,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let prompt = ["AXTrustedCheckOptionPrompt": true]
         guard AXIsProcessTrustedWithOptions(prompt as CFDictionary) else { exit(1) }
 
-        if resetsSettings { SettingsFile.clear() }
+        if resetsSettings {
+            SettingsFile.clear()
+            // whether it updates by itself
+            UserDefaults.standard.removePersistentDomain(forName: AppInfo.identifier)
+        }
         let controller = AppController()
         self.controller = controller
         onlyInstance.onSecondStart = { controller.panel.show() }

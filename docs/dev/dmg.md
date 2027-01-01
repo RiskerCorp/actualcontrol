@@ -19,7 +19,7 @@ for 90 days. The last number of the version counts the commits since the last
 
 A tag `vMAJOR.MINOR.PATCH` makes one too, and gets a
 [release](https://github.com/RiskerCorp/actualcontrol/releases) with the dmg,
-which stays:
+which stays. Every installed Actual Control then updates itself to it:
 
 ```bash
 git tag -a v1.4.0 -m "Actual Control 1.4.0"
@@ -31,7 +31,7 @@ is built for the macOS of the build machine.
 
 ## Secrets
 
-Five repository secrets, set once by someone who may sign for the Apple team:
+Six repository secrets, set once by someone who may sign for the Apple team:
 
 | Secret | What |
 | --- | --- |
@@ -40,6 +40,7 @@ Five repository secrets, set once by someone who may sign for the Apple team:
 | `NOTARY_KEY_P8` | an App Store Connect team key with the *Developer* role, the whole `.p8` file |
 | `NOTARY_KEY_ID` | the ID of that key |
 | `NOTARY_ISSUER_ID` | the issuer ID, above the list of keys |
+| `SPARKLE_PRIVATE_KEY` | the key that updates are signed with |
 
 1. Xcode → Settings → Accounts → the team → Manage Certificates → **+** →
    *Developer ID Application*. Only the Account Holder can do this.
@@ -64,9 +65,34 @@ Five repository secrets, set once by someone who may sign for the Apple team:
    ```
 
    Then delete the `.p12`: whoever has it can sign as you.
+5. Make the key for updates:
+
+   ```bash
+   tools/release/make-update-key.sh
+   ```
+
+   It puts the private half in the secret, without showing it, and the public
+   half in `tools/release/update-key.pub`. Commit that file: it goes into the app.
 
 When the certificate expires, the workflow stops with an error; dmgs that were
 made before keep working. Repeat steps 1, 2 and 4.
+
+## Updates
+
+The app updates itself with [Sparkle](https://sparkle-project.org). Every day it
+reads `appcast.xml` of the latest release, which the workflow adds to each
+release. It takes a new version only if that is signed with the update key, and
+installs it once no one has used the Mac for five minutes and no files are being
+copied. A dmg of a run started by hand is not a release, so no one gets it by
+itself; who installs it still gets the next release.
+
+A build from source has no key and leaves updates alone. Someone who gives out
+builds of their own sets `-DUPDATE_KEY` and `-DUPDATE_FEED`.
+
+If the update key is lost, or someone else may have it: delete
+`update-key.pub`, make a new one and release. Installed apps accept the new key
+because the dmg is notarized and signed by the same Apple team; don't change that
+team in the same release.
 
 ## On your own Mac
 
