@@ -34,8 +34,6 @@ extension AppController {
         case .peerFingerprint(let hex, let name): Task { await checkCertificate(hex, of: name) }
         case .missingKeyboardLayouts(let layouts): Task { await tellMissing(layouts) }
         case .copyingFiles(let isCopying): isCopyingFiles = isCopying
-        case .touchIdRequest(let nonce, let reason): panel.beginTouchId(nonce, reason: reason)
-        case .touchIdCancel(let nonce): panel.cancelTouchId(nonce)
         }
     }
 

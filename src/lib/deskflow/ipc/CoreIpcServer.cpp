@@ -11,7 +11,6 @@
 #include "base/Log.h"
 #include "common/Constants.h"
 #include "common/VersionInfo.h"
-#include "deskflow/ScreenUnlock.h"
 
 #include <cerrno>
 #include <cstdlib>
@@ -220,17 +219,6 @@ void CoreIpcServer::handle(int socket, const std::string &message)
     hello(socket, arguments);
   } else if (command == "noop") {
     send(socket, "ok");
-  } else if (command == "touchIdResult") {
-    // "<nonce>:<0|1|u>", from the gui showing Touch ID in its menu bar icon
-    using screenunlock::menubar::Answer;
-    if (const auto colon = arguments.find(':'); colon != std::string::npos) {
-      const auto answer = arguments.substr(colon + 1);
-      screenunlock::menubar::deliver(
-          arguments.substr(0, colon), answer == "1"   ? Answer::Succeeded
-                                      : answer == "u" ? Answer::NotShown
-                                                      : Answer::Failed
-      );
-    }
   } else if (command == "stop") {
     send(socket, "ok");
     broadcast("bye");

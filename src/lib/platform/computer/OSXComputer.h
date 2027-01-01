@@ -397,10 +397,6 @@ private:
   // (kOptionTrackpadGestures; written by setOptions(), read by the event tap)
   std::atomic<bool> m_trackpadGestures{true};
 
-  // primary: Touch ID for a screen unlock in the gui's menu bar icon rather
-  // than in a panel of our own (kOptionTouchIdInMenuBar)
-  std::atomic<bool> m_touchIdInMenuBar{false};
-
   // primary: physical left releases seen by the tap; an incoming drag is only
   // started if the user did not release the button since it began
   std::atomic<uint32_t> m_leftReleases{0};

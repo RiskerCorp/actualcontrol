@@ -27,7 +27,6 @@ enum Setting: String, CaseIterable {
     case gridRows = "server/gridHeight"
     case gridColumns = "server/gridWidth"
     case trackpadGestures = "server/trackpadGestures"
-    case touchIdInMenuBar = "server/touchIdInMenuBar"
 }
 
 extension SettingsFile {

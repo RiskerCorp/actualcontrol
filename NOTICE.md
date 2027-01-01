@@ -110,6 +110,8 @@ December 2026, A. Ichou:
   where the pointer moves instead of the rings turning. The panel shows it once,
   at the top.
 - **Support button removed**: About no longer has Orbit's Buy Me a Coffee button.
+- **No Touch ID in the menu bar**: unlocking the other Mac always asks for Touch
+  ID in a small window. The setting to ask in the menu bar icon is gone.
 
 Third-party libraries and artwork retain their respective licenses and
 ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/`.

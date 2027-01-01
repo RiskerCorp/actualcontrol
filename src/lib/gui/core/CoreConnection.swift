@@ -20,22 +20,10 @@ final class CoreConnection {
         case failed
     }
 
-    enum Request {
+    enum Request: String {
         case stop
         /// Take the settings again
         case reload
-        case touchIdResult(nonce: String, success: Bool)
-        /// The menu bar icon is not in sight, so nothing was asked
-        case touchIdNotShown(nonce: String)
-
-        fileprivate var line: String {
-            switch self {
-            case .stop: "stop"
-            case .reload: "reload"
-            case .touchIdResult(let nonce, let success): "touchIdResult=\(nonce):\(success ? "1" : "0")"
-            case .touchIdNotShown(let nonce): "touchIdResult=\(nonce):u"
-            }
-        }
     }
 
     var onEvent: (Event) -> Void = { _ in }
@@ -65,8 +53,8 @@ final class CoreConnection {
     }
 
     func send(_ request: Request) {
-        guard isConnected else { return Log.warning("no connection to the core for: \(request.line)") }
-        connection?.send(Data(request.line.utf8))
+        guard isConnected else { return Log.warning("no connection to the core for: \(request.rawValue)") }
+        connection?.send(Data(request.rawValue.utf8))
     }
 
     private func lost(_ reason: String) {

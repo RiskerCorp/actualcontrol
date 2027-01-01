@@ -84,7 +84,6 @@ public:
     static constexpr std::string_view SwitchDelay = "server/switchDelay";
     static constexpr std::string_view SwitchDoubleTap = "server/switchDoubleTap";
     static constexpr std::string_view TrackpadGestures = "server/trackpadGestures";
-    static constexpr std::string_view TouchIdInMenuBar = "server/touchIdInMenuBar";
   };
 
   //! Each computer has these, in a section of its own: see key()

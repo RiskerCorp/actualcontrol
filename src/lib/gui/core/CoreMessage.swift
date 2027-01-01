@@ -23,18 +23,9 @@ enum CoreMessage: Equatable {
     case missingKeyboardLayouts(String)
     /// Dragged files are on their way to or from another computer
     case copyingFiles(Bool)
-    /// The server asks for Touch ID in the menu bar icon to unlock a client
-    case touchIdRequest(nonce: String, reason: String)
-    case touchIdCancel(nonce: String)
 
     /// Nil when it is none of these
     init?(command: String, arguments: String) {
-        /// The part before the first `separator`, and the rest
-        func halves(_ separator: Character) -> (String, String) {
-            let parts = arguments.split(separator: separator, maxSplits: 1, omittingEmptySubsequences: false)
-            return (String(parts[0]), parts.count > 1 ? String(parts[1]) : "")
-        }
-
         switch command {
         case "connectionState":
             guard let state = ConnectionState(rawValue: arguments) else { return nil }
@@ -48,18 +39,13 @@ enum CoreMessage: Equatable {
         case "retryIn":
             self = .retryIn(Int(arguments) ?? 0)
         case "peerFingerprint":
-            let (hex, name) = halves(" ")
-            self = .peerFingerprint(hex: hex.filter { $0 != ":" }, name: name.trimmingCharacters(in: .whitespaces))
+            let parts = arguments.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: false)
+            let name = parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces) : ""
+            self = .peerFingerprint(hex: parts[0].filter { $0 != ":" }, name: name)
         case "missingKeyboardLayouts":
             self = .missingKeyboardLayouts(arguments)
         case "copyingFiles":
             self = .copyingFiles(arguments == "1")
-        case "touchIdRequest":
-            let (nonce, reason) = halves(":")
-            guard !nonce.isEmpty else { return nil }
-            self = .touchIdRequest(nonce: nonce, reason: reason)
-        case "touchIdCancel":
-            self = .touchIdCancel(nonce: arguments)
         default:
             return nil
         }

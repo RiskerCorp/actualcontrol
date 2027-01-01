@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 // OSXComputer: Touch ID and the lock screen
@@ -24,40 +25,17 @@ uint32_t OSXComputer::requestUserAuthentication(const std::string &reason)
 {
   auto *events = m_events;
   void *target = getEventTarget();
-  auto post = [events, target](uint32_t request, bool success) {
+  return deskflow::screenunlock::osx::authenticate(reason, [events, target](uint32_t request, bool success) {
     events->addEvent(Event(
         EventTypes::PrimaryComputerUserAuthenticated, target,
         new deskflow::screenunlock::UserAuthenticationData(request, success)
     ));
-  };
-
-  // in the gui's menu bar icon, if the gui is there to show it
-  if (m_touchIdInMenuBar && deskflow::screenunlock::menubar::available()) {
-    deskflow::screenunlock::osx::cancelAuthentication();
-    const auto request = deskflow::screenunlock::osx::nextRequest();
-    deskflow::screenunlock::menubar::request(reason, [post, request, reason](auto answer) {
-      using deskflow::screenunlock::menubar::Answer;
-      if (answer != Answer::NotShown) {
-        post(request, answer == Answer::Succeeded);
-        return;
-      }
-      // the icon is folded behind the menu bar's « and Control Center's
-      // icon could not be found: the panel instead
-      LOG_DEBUG("screen unlock: no menu bar icon in sight, touch id in the panel");
-      if (deskflow::screenunlock::osx::authenticate(reason, post, request) == 0) {
-        post(request, false);
-      }
-    });
-    return request;
-  }
-  deskflow::screenunlock::menubar::cancel();
-  return deskflow::screenunlock::osx::authenticate(reason, post);
+  });
 }
 
 void OSXComputer::cancelUserAuthentication()
 {
   deskflow::screenunlock::osx::cancelAuthentication();
-  deskflow::screenunlock::menubar::cancel();
 }
 
 bool OSXComputer::isScreenLocked() const

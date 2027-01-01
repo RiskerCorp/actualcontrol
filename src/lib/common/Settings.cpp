@@ -76,7 +76,6 @@ const std::vector<std::string_view> kValidKeys = {
     Settings::Server::SwitchDelay,
     Settings::Server::SwitchDoubleTap,
     Settings::Server::TrackpadGestures,
-    Settings::Server::TouchIdInMenuBar,
 };
 
 // "daemon" is no longer used: its old keys are cleaned up

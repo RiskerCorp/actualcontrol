@@ -79,9 +79,6 @@ final class AppController {
         status.onChange = { [unowned self] in updatePanel() }
         panel.onAction = { [unowned self] in perform($0) }
         panel.onCodeCancelled = { [unowned self] in codeRequest?.answer("It was refused there") }
-        // the server unlocks a locked client after Touch ID in the menu bar icon
-        panel.onTouchIdResult = { [unowned self] in core.send(.touchIdResult(nonce: $0, success: $1)) }
-        panel.onTouchIdNotShown = { [unowned self] in core.send(.touchIdNotShown(nonce: $0)) }
 
         browser.onChange = { [unowned self] in foundComputersChanged() }
         listener.onRequest = { [unowned self] in take($0) }

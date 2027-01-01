@@ -468,7 +468,6 @@ void OSXComputer::screensaver(bool activate)
 void OSXComputer::resetOptions()
 {
   m_trackpadGestures = true;
-  m_touchIdInMenuBar = false;
 }
 
 void OSXComputer::setOptions(const OptionsList &options)
@@ -477,9 +476,6 @@ void OSXComputer::setOptions(const OptionsList &options)
     if (options[i] == kOptionTrackpadGestures) {
       m_trackpadGestures = (options[i + 1] != 0);
       LOG_DEBUG("trackpad gestures %s", m_trackpadGestures ? "enabled" : "disabled");
-    } else if (options[i] == kOptionTouchIdInMenuBar) {
-      m_touchIdInMenuBar = (options[i + 1] != 0);
-      LOG_DEBUG("touch id for screen unlock in the %s", m_touchIdInMenuBar ? "menu bar" : "panel");
     }
   }
 }

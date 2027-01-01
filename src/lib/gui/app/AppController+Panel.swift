@@ -32,8 +32,7 @@ extension AppController {
         state.server = ServerOptions(
             trackpadGestures: SettingsFile.bool(.trackpadGestures),
             fileDragDrop: SettingsFile.bool(.fileDragDrop),
-            clipboard: SettingsFile.bool(.clipboard),
-            touchIdInMenuBar: SettingsFile.bool(.touchIdInMenuBar)
+            clipboard: SettingsFile.bool(.clipboard)
         )
         state.client = ClientOptions(
             host: serverAddress,
