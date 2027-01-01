@@ -21,10 +21,11 @@ private func picture(gray: UInt8) -> CGImage {
     )!
 }
 
-/// A file as macOS has them: a light version, a dark one, and which is which
+/// As macOS has them: a light version, a dark one, and which is which. Not HEIC,
+/// which a virtual machine may not be able to write.
 private func wallpaperFile(_ name: String, _ tag: String, _ versions: [String: Any]) throws -> URL {
-    let url = testFolder.appendingPathComponent(name + ".heic")
-    let file = CGImageDestinationCreateWithURL(url as CFURL, UTType.heic.identifier as CFString, 2, nil)!
+    let url = testFolder.appendingPathComponent(name + ".tiff")
+    let file = CGImageDestinationCreateWithURL(url as CFURL, UTType.tiff.identifier as CFString, 2, nil)!
     let list = try PropertyListSerialization.data(fromPropertyList: versions, format: .binary, options: 0)
     let metadata = CGImageMetadataCreateMutable()
     let space = "http://ns.apple.com/namespace/1.0/" as CFString
