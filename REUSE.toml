@@ -41,6 +41,11 @@ SPDX-FileCopyrightText = "Nucleo"
 SPDX-License-Identifier = "LicenseRef-Nucleo"
 
 [[annotations]]
+path = "docs/images/panel-*.png"
+SPDX-FileCopyrightText = ["2026 Lucas Magotteaux", "2027 A. Ichou"]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+[[annotations]]
 path = "tools/release/dmg/*.png"
 SPDX-FileCopyrightText = "2026 A. Ichou"
 SPDX-License-Identifier = "MIT"

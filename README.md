@@ -5,63 +5,82 @@
 
 <p align="center"><img src="docs/images/actualcontrol-icon.png" width="128" alt="Actual Control icon"></p>
 
-# Actual Control
+<h1 align="center">Actual Control</h1>
 
-One keyboard, mouse and trackpad for several Macs, with drag and drop of
-files between them, like Universal Control. macOS only.
+<p align="center">
+  One keyboard, mouse and trackpad for all your Macs.<br>
+  Move the cursor off the edge of one screen, and it goes on at the next Mac.
+</p>
 
-## Features
+<p align="center">
+  <a href="https://github.com/RiskerCorp/actualcontrol/releases/latest"><b>Download for Mac</b></a><br>
+  <sub>macOS 27 or later, on a Mac with Apple silicon. Free and open source.</sub>
+</p>
 
-- **Drag and drop**: drag files and folders from one Mac to the other and
-  drop them anywhere. They show up at once with a Finder-style progress, and
-  several transfers can run together.
-- **Trackpad gestures**: swipes (Spaces, Mission Control), pinch, rotate,
-  smooth scrolling and swiping between pages work on the other Mac, as does
-  the Accessibility Zoom gesture.
-- **Clipboard**: copy text, HTML or images on one Mac, paste on the other.
-- **Touch ID unlock**: unlock a locked client with Touch ID on the server.
-- **One cursor**: the cursor only shows on the Mac you are using.
-- **Encrypted**: everything goes over one TLS connection on your network.
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-dark.png">
+  <img align="right" width="320" src="docs/images/panel-light.png" alt="The panel of Actual Control, with two connected Macs">
+</picture>
+
+## What it does
+
+- **Drag and drop**: drag files and folders to the other Mac and drop them
+  anywhere, with the progress you know from Finder.
+- **Trackpad gestures**: swipe between Spaces, open Mission Control, pinch,
+  rotate and scroll smoothly on the other Mac.
+- **Clipboard**: copy text or images on one Mac, paste them on the other.
+- **Touch ID**: unlock the other Mac with the Touch ID of the one you sit at.
+- **Always back**: after sleep, or days apart, your Macs connect again by
+  themselves.
+- **Private**: everything between your Macs is encrypted and stays on your own
+  network. You need no account.
 
 ## Install
 
-There is no public download yet. When there is one, it will be under
-[Releases](https://github.com/RiskerCorp/actualcontrol/releases): put
-`Actual Control.app` in Applications on every Mac. macOS asks for
-**Accessibility** permission; if it blocks the first launch, allow it in System
-Settings → Privacy & Security. How a notarized dmg is made is in
-[dmg.md](docs/dev/dmg.md).
+1. [Download](https://github.com/RiskerCorp/actualcontrol/releases/latest) the
+   dmg and drag Actual Control to Applications, on every Mac.
+2. Open it. macOS asks for **Accessibility**, to move the cursor and type, and
+   for your **local network**, to find your other Macs. Allow both.
+3. On the Mac with the keyboard and mouse, click the icon in the menu bar and
+   choose **This Mac**. Then click **Connect** next to the other Mac.
+4. The first time, the other Mac shows a code of four digits. Type it on the Mac
+   you sit at. The other Mac needs no keyboard or mouse for this, only an
+   unlocked screen.
 
-On the Mac with the keyboard and mouse, open the panel (menu bar icon), choose
-**This Mac**, and click **Connect** next to the other Mac. The first time, that
-Mac shows a code of four digits: type it in the panel. The other Mac needs no
-keyboard or mouse for this, only an unlocked screen.
+New versions install themselves while no one uses the Mac. Turn that off in the
+panel, under **?**.
 
-Actual Control updates itself: every day it looks on GitHub for a new version,
-and installs it while no one uses the Mac. Turn that off in the panel, under
-**?**.
-
-## Settings
-
-The options are in the Actual Control panel (menu bar icon): trackpad gestures,
-drag and drop and clipboard on the server, Touch ID unlock on the client. They
-are saved in `~/Library/Actual Control/Actual Control.conf`.
+<br clear="right">
 
 ## Coming from Orbit
 
-Actual Control used to be called Orbit. It copies Orbit's settings,
-certificate and trusted computers the first time it starts.
+Actual Control is a fork of Orbit. The first time you open it, it takes over
+Orbit's settings and trusted computers. Switch all your Macs at the same time, as
+the two do not find each other. macOS asks for the permissions again, and Touch
+ID unlock has to be turned on again.
 
-- Switch all your Macs at the same time: the two do not find each other on the
-  network.
-- macOS asks for the Accessibility permission again.
-- Touch ID unlock has to be turned on again with the password of the Mac.
+## Build it yourself
+
+You need Xcode, CMake, Ninja and OpenSSL.
+
+```bash
+cmake -S . -B build -G Ninja
+cmake --build build
+```
+
+The app is then in `build/bin`. It does not update itself. More is in
+[build.md](docs/dev/build.md), and all settings are in
+[Configuration.md](docs/Configuration.md).
+
+Something wrong, or missing? [Open an issue](https://github.com/RiskerCorp/actualcontrol/issues).
 
 ## License
 
 GNU General Public License, version 2 only, with the OpenSSL exception
-([LICENSE](LICENSE), [LICENSES](LICENSES)). Actual Control is based on Orbit and
-[Deskflow](https://github.com/deskflow/deskflow) and is not affiliated with
-them, or with Apple; the authors and changes are in [NOTICE.md](NOTICE.md).
-The source of a release is this repository at the tag of that release; see also
-the [third-party notices](THIRD_PARTY_NOTICES.md).
+([LICENSE](LICENSE), [LICENSES](LICENSES)). Actual Control is based on
+[Orbit](https://github.com/mmmago/orbit) by Lucas Magotteaux and on
+[Deskflow](https://github.com/deskflow/deskflow). It is not affiliated with
+them, or with Apple. The authors and changes are in [NOTICE.md](NOTICE.md), the
+libraries in the [third-party notices](THIRD_PARTY_NOTICES.md).
