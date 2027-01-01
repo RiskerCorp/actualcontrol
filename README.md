@@ -17,12 +17,12 @@
   <sub>macOS 27 or later, on a Mac with Apple silicon. Free and open source.</sub>
 </p>
 
-<br>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-dark.png">
-  <img align="right" width="320" src="docs/images/panel-light.png" alt="The panel of Actual Control, with two connected Macs">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-dark.png">
+    <img width="380" src="docs/images/panel-light.png" alt="The panel of Actual Control, with two connected Macs">
+  </picture>
+</p>
 
 ## What it does
 
@@ -51,8 +51,6 @@
 
 New versions install themselves while no one uses the Mac. Turn that off in the
 panel, under **?**.
-
-<br clear="right">
 
 ## Coming from Orbit
 
