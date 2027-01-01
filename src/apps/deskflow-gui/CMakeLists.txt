@@ -27,8 +27,7 @@ if(BUILD_OSX_BUNDLE)
 
   # ActualControl.icns: the app icon before macOS 26, a picture of
   # ActualControl.icon; Deskflow*: its logo, in the panel's About
-  set(platform_extra ../res/ActualControl.icns ../res/DeskflowMark@2x.png ../res/DeskflowWordmark@2x.png
-    ../res/BuyMeACoffee.png)
+  set(platform_extra ../res/ActualControl.icns ../res/DeskflowMark@2x.png ../res/DeskflowWordmark@2x.png)
 
   # ActualControl.icon: the app icon, made with Icon Composer. actool compiles
   # it; it comes with Xcode, not with the command line tools alone.

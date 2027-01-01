@@ -107,12 +107,8 @@ December 2026, A. Ichou:
   "square-pointer". It replaces Orbit's rings in the app icon and the menu bar,
   where the pointer moves instead of the rings turning. The panel shows it once,
   at the top.
+- **Support button removed**: About no longer has Orbit's Buy Me a Coffee button.
 
 Third-party libraries and artwork retain their respective licenses and
 ownership; see `THIRD_PARTY_NOTICES.md` and `third-party/`.
 The macOS app includes these documents in `Contents/Resources/Legal/`.
-
-The Buy Me a Coffee button in About uses the service's official yellow
-button image (<https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png>)
-and links to the support page of the maker of Orbit. The Buy Me a Coffee name
-and artwork belong to their respective owners.

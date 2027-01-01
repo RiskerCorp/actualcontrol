@@ -12,7 +12,6 @@ struct AboutView: View {
     let model: PanelModel
 
     private static let deskflowURL = URL(string: "https://github.com/deskflow/deskflow")!
-    private static let coffeeURL = URL(string: "https://buymeacoffee.com/mmmago")!
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -51,10 +50,6 @@ struct AboutView: View {
                 }
                 .padding(.vertical, 12)
             }
-
-            coffee
-                .frame(maxWidth: .infinity)
-                .padding(.top, 8)
         }
     }
 
@@ -74,21 +69,6 @@ struct AboutView: View {
                 .monospacedDigit()
                 .textSelection(.enabled)
         }
-    }
-
-    private var coffee: some View {
-        Link(destination: Self.coffeeURL) {
-            if let button = Bundle.main.image(forResource: "BuyMeACoffee") {
-                Image(nsImage: button)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 98)
-            } else {
-                Label("Buy me a coffee", systemImage: "cup.and.saucer.fill")
-            }
-        }
-        .accessibilityLabel("Buy me a coffee")
-        .help("Support the maker of Orbit on Buy Me a Coffee")
     }
 
     /// "Version 1.27.0 (build 36)": the last part of Actual Control's version counts

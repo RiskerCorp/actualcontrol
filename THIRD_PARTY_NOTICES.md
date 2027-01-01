@@ -28,12 +28,6 @@ and those of macOS.
 - Actual Control's logo is the icon "square-pointer" from Nucleo, resized and
   recoloured. Copyright (c) Nucleo, <https://nucleoapp.com/license>. It is used
   under that license, see `LICENSES/LicenseRef-Nucleo.txt`.
-- The optional Buy Me a Coffee button uses the service's official promotional
-  button image, obtained from
-  <https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png>. The service
-  provides promotional buttons through <https://buymeacoffee.com/brand>.
-  Its name and artwork remain with their respective owners; no ownership of
-  those marks or endorsement is claimed.
 
 ## Source access and your rights
 
