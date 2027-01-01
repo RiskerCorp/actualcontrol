@@ -33,21 +33,12 @@ struct ServerSettingsView: View {
             SectionCard {
                 OptionToggle(
                     title: "Trackpad gestures",
-                    detail: "Swipes, pinch, rotate and smooth scrolling on the other Mac",
                     isOn: model.option(.trackpadGestures, \.server.trackpadGestures)
                 )
                 Divider()
-                OptionToggle(
-                    title: "Drag and drop",
-                    detail: "Drag files and folders from one Mac to the other",
-                    isOn: model.option(.fileDragDrop, \.server.fileDragDrop)
-                )
+                OptionToggle(title: "Drag and drop", isOn: model.option(.fileDragDrop, \.server.fileDragDrop))
                 Divider()
-                OptionToggle(
-                    title: "Clipboard sharing",
-                    detail: "Copy text on one Mac, paste it on the other",
-                    isOn: model.option(.clipboard, \.server.clipboard)
-                )
+                OptionToggle(title: "Clipboard sharing", isOn: model.option(.clipboard, \.server.clipboard))
             }
         }
     }
