@@ -18,10 +18,7 @@
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/panel-dark.png">
-    <img width="380" src="docs/images/panel-light.png" alt="The panel of Actual Control, with two connected Macs">
-  </picture>
+  <img width="830" src="docs/images/two-macs.svg" alt="The cursor goes from the screen of a MacBook to that of an iMac">
 </p>
 
 ## Why

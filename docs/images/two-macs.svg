@@ -1,0 +1,73 @@
+<!-- SPDX-FileCopyrightText: 2027 A. Ichou -->
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Actual Control file added: 2027-01-01 by A. Ichou; see NOTICE.md. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 24 1632 776" role="img" aria-label="The cursor goes from a MacBook to an iMac">
+  <defs>
+    <linearGradient id="sky" gradientUnits="userSpaceOnUse" x1="200" y1="780" x2="1500" y2="60">
+      <stop offset="0" stop-color="#062063"/><stop offset=".5" stop-color="#083c9f"/><stop offset="1" stop-color="#0b62e6"/>
+    </linearGradient>
+    <linearGradient id="wave1" gradientUnits="userSpaceOnUse" x1="200" y1="700" x2="1500" y2="200">
+      <stop offset="0" stop-color="#2f86ff"/><stop offset=".5" stop-color="#1b74fb"/><stop offset="1" stop-color="#7cc0ff"/>
+    </linearGradient>
+    <linearGradient id="wave2" gradientUnits="userSpaceOnUse" x1="100" y1="760" x2="1600" y2="330">
+      <stop offset="0" stop-color="#0c4fd0"/><stop offset=".55" stop-color="#0b55dc"/><stop offset="1" stop-color="#3c96ff"/>
+    </linearGradient>
+    <linearGradient id="wave3" gradientUnits="userSpaceOnUse" x1="100" y1="800" x2="1600" y2="480">
+      <stop offset="0" stop-color="#05205f"/><stop offset=".6" stop-color="#073392"/><stop offset="1" stop-color="#0a4cc8"/>
+    </linearGradient>
+    <linearGradient id="trail" gradientUnits="userSpaceOnUse" x1="262" y1="0" x2="1196" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".4" stop-color="#fff" stop-opacity=".7"/><stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="trailGap" gradientUnits="userSpaceOnUse" x1="262" y1="0" x2="1196" y2="0">
+      <stop offset="0" stop-color="#1877ff" stop-opacity="0"/><stop offset=".4" stop-color="#1b7bff"/><stop offset="1" stop-color="#3f97ff"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e3e5e9"/><stop offset="1" stop-color="#b4b8bf"/>
+    </linearGradient>
+    <linearGradient id="stand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8d9199"/><stop offset=".35" stop-color="#c3c6cc"/><stop offset="1" stop-color="#d9dbe0"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eceef1"/><stop offset=".45" stop-color="#c6c9cf"/><stop offset="1" stop-color="#85898f"/>
+    </linearGradient>
+    <radialGradient id="ground"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+    <clipPath id="laptop"><path d="M102 436a12 12 0 0 1 12-12H626a12 12 0 0 1 12 12V760H102Z"/></clipPath>
+    <clipPath id="imac"><rect x="798" y="62" width="816" height="459" rx="4"/></clipPath>
+    <clipPath id="gap"><rect x="638" y="0" width="160" height="800"/></clipPath>
+    <clipPath id="onMacs"><path d="M0 0H638V800H0ZM798 0H1680V800H798Z"/></clipPath>
+    <g id="wallpaper">
+      <rect width="1680" height="800" fill="url(#sky)"/>
+      <path fill="url(#wave1)" d="M0 640C300 470 470 560 720 470S1180 60 1700 190V800H0Z"/>
+      <path fill="url(#wave2)" d="M0 720C260 570 520 640 800 540S1250 250 1700 330V800H0Z"/>
+      <path fill="url(#wave3)" d="M0 790C300 680 560 730 860 630S1330 420 1700 470V800H0Z"/>
+    </g>
+    <filter id="soft" x="-60%" y="-40%" width="220%" height="190%"><feDropShadow dx="0" dy=".8" stdDeviation="1.1" flood-color="#000" flood-opacity=".4"/></filter>
+  </defs>
+
+  <ellipse cx="370" cy="783" rx="360" ry="14" fill="url(#ground)"/>
+  <ellipse cx="1206" cy="783" rx="260" ry="14" fill="url(#ground)"/>
+
+  <g id="imac-body">
+    <path fill="url(#stand)" d="M1112 600H1300L1318 760H1094Z"/>
+    <rect x="1066" y="758" width="280" height="22" rx="8" fill="url(#base)"/>
+    <rect x="776" y="40" width="860" height="577" rx="24" fill="url(#metal)"/>
+    <path fill="#9a9ea6" d="M776 543V64a24 24 0 0 1 24-24H1612a24 24 0 0 1 24 24V543Z"/>
+    <path fill="#0a0b0d" d="M778 543V64a22 22 0 0 1 22-22H1612a22 22 0 0 1 22 22V543Z"/>
+    <use href="#wallpaper" clip-path="url(#imac)"/>
+  </g>
+
+  <g id="laptop-body">
+    <path fill="#9a9ea6" d="M89 764V432a22 22 0 0 1 22-22H629a22 22 0 0 1 22 22V764Z"/>
+    <path fill="#0a0b0d" d="M91 764V433a21 21 0 0 1 21-21H628a21 21 0 0 1 21 21V764Z"/>
+    <use href="#wallpaper" clip-path="url(#laptop)"/>
+    <path fill="#0a0b0d" d="M324 424H416V432a8 8 0 0 1-8 8H332a8 8 0 0 1-8-8Z"/>
+    <path fill="url(#base)" d="M36 760H704V766C704 776 690 782 672 782H68C50 782 36 776 36 766Z"/>
+    <path fill="#a3a7ae" d="M316 760H424a8 8 0 0 1-8 7H324a8 8 0 0 1-8-7Z"/>
+  </g>
+
+  <path clip-path="url(#onMacs)" fill="url(#trail)" d="M249.8 673.0L278.9 676.6L308.1 677.9L337.4 677.1L366.9 674.3L396.7 669.7L426.7 663.3L457.0 655.4L487.6 646.1L518.5 635.5L549.8 623.8L581.4 611.1L613.5 597.6L646.0 583.5L678.9 568.8L712.3 553.8L746.2 538.6L780.7 523.3L815.7 508.1L851.3 493.2L887.5 478.6L924.4 464.6L961.8 451.2L1000.0 438.7L1038.9 427.2L1078.5 416.8L1118.9 407.7L1160.0 400.0L1201.9 393.9L1198.1 366.1L1155.2 373.6L1113.3 382.7L1072.4 393.2L1032.3 404.9L993.1 417.7L954.8 431.5L917.2 446.0L880.4 461.2L844.3 476.9L809.0 492.9L774.2 509.1L740.1 525.4L706.6 541.5L673.6 557.4L641.1 572.9L609.1 587.9L577.6 602.2L546.5 615.6L515.7 628.0L485.3 639.3L455.2 649.4L425.4 658.0L395.8 665.0L366.4 670.3L337.1 673.7L308.0 675.1L279.1 674.2L250.2 671.0Z"/>
+  <path clip-path="url(#gap)" fill="url(#trailGap)" d="M249.8 673.0L278.9 676.6L308.1 677.9L337.4 677.1L366.9 674.3L396.7 669.7L426.7 663.3L457.0 655.4L487.6 646.1L518.5 635.5L549.8 623.8L581.4 611.1L613.5 597.6L646.0 583.5L678.9 568.8L712.3 553.8L746.2 538.6L780.7 523.3L815.7 508.1L851.3 493.2L887.5 478.6L924.4 464.6L961.8 451.2L1000.0 438.7L1038.9 427.2L1078.5 416.8L1118.9 407.7L1160.0 400.0L1201.9 393.9L1198.1 366.1L1155.2 373.6L1113.3 382.7L1072.4 393.2L1032.3 404.9L993.1 417.7L954.8 431.5L917.2 446.0L880.4 461.2L844.3 476.9L809.0 492.9L774.2 509.1L740.1 525.4L706.6 541.5L673.6 557.4L641.1 572.9L609.1 587.9L577.6 602.2L546.5 615.6L515.7 628.0L485.3 639.3L455.2 649.4L425.4 658.0L395.8 665.0L366.4 670.3L337.1 673.7L308.0 675.1L279.1 674.2L250.2 671.0Z"/>
+
+  <path filter="url(#soft)" transform="translate(1188 352) scale(6.4)" fill="#000" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"
+    d="M0 0V16.2L3.7 12.7L6.1 18.4L8.9 17.2L6.5 11.6H11.6Z"/>
+</svg>
