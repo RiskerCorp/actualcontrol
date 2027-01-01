@@ -111,6 +111,24 @@ final class PanelModel {
         send(.moveComputer(from: from, to: to))
     }
 
+    /// Keeps the cursor on `computer` in that corner, or lets it cross there again
+    func toggleDeadCorner(_ corner: ScreenCorner, of computer: ArrangedComputer.ID) {
+        guard let index = state.arrangement.computers.firstIndex(where: { $0.id == computer }) else { return }
+        let isDead = !state.arrangement.computers[index].deadCorners.contains(corner)
+        if isDead {
+            state.arrangement.computers[index].deadCorners.insert(corner)
+        } else {
+            state.arrangement.computers[index].deadCorners.remove(corner)
+        }
+        send(.setDeadCorner(computer: computer, corner, isDead))
+    }
+
+    func setScrollSpeed(_ speed: Double) {
+        guard speed != state.client.scrollSpeed else { return }
+        state.client.scrollSpeed = speed
+        send(.setScrollSpeed(speed))
+    }
+
     /// Stores this Mac's password, checked first, for the server's Touch ID
     func setScreenUnlockPassword(_ password: String) {
         send(.setScreenUnlockPassword(password))

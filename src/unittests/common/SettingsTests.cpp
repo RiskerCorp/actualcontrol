@@ -2,6 +2,7 @@
  * Deskflow -- mouse and keyboard sharing utility
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "SettingsTests.h"
@@ -19,11 +20,6 @@ void SettingsTests::initTestCase()
 void SettingsTests::setSettingsFile()
 {
   Settings::setSettingsFile(m_settingsFile);
-}
-
-void SettingsTests::setStateFile()
-{
-  Settings::setStateFile(m_stateFile);
 }
 
 void SettingsTests::settingsFile()
@@ -99,16 +95,6 @@ void SettingsTests::checkCleanComputerName_LongName()
   Settings::setValue(Settings::Core::ComputerName, input);
 
   QCOMPARE(Settings::value(Settings::Core::ComputerName).toString(), expected);
-}
-
-void SettingsTests::checkClearState()
-{
-  Settings::setValue(Settings::Gui::WindowGeometry, QRect(1, 2, 3, 4));
-  QVERIFY(Settings::value(Settings::Gui::WindowGeometry).toRect().isValid());
-
-  Settings::clearState();
-
-  QVERIFY(!Settings::value(Settings::Gui::WindowGeometry).toRect().isValid());
 }
 
 QTEST_MAIN(SettingsTests)

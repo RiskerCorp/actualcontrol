@@ -73,32 +73,20 @@ public:
   void saveSettings(QSettings &settings) const;
 
   const KeySequence &keySequence() const;
-  void setKeySequence(const KeySequence &seq);
 
   int type() const;
-  void setType(int t);
 
   QStringList typeComputerNames() const;
-  void clearComputers();
-  void addComputer(const QString &computer);
-  void removeComputer(const QString &computer);
 
   const QString &switchComputerName() const;
-  void setSwitchComputerName(const QString &n);
 
   int switchDirection() const;
-  void setSwitchDirection(int d);
 
   int lockCursorMode() const;
-  void setLockCursorMode(int m);
 
   bool activeOnRelease() const;
-  void setActiveOnRelease(bool b);
 
   bool haveComputers() const;
-  void setHaveComputers(bool b);
-
-  void setRestartServer(bool b);
 
   bool operator==(const Action &a) const = default;
 

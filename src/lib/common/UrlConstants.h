@@ -17,4 +17,3 @@ const auto kOrgDomain = QStringLiteral("riskercorp.github.io");
 
 const auto kUrlApp = QStringLiteral("https://github.com/RiskerCorp/actualcontrol");
 const auto kUrlHelp = QStringLiteral("%1/issues").arg(kUrlApp);
-const auto kUrlWiki = QStringLiteral("%1#readme").arg(kUrlApp);

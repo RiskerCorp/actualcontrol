@@ -3,6 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2025 Chris Rizzitello <sithlord48@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "I18NTests.h"
@@ -20,7 +21,6 @@ void I18NTests::initTestCase()
   if (oldSettings.exists())
     oldSettings.remove();
   Settings::setSettingsFile(m_settingsFile);
-  Settings::setStateFile(m_stateFile);
 
   m_myTDir = QStringLiteral("%1/translations").arg(QCoreApplication::applicationDirPath());
   const auto srcTDir = QStringLiteral("%1/../../../translations").arg(QCoreApplication::applicationDirPath());

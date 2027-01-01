@@ -126,7 +126,6 @@ void ServerProxy::handleData()
 ServerProxy::ConnectionResult ServerProxy::parseHandshakeMessage(const uint8_t *code)
 {
   using enum ConnectionResult;
-  using enum deskflow::core::ConnectionRefusal;
 
   if (memcmp(code, kMsgQInfo, 4) == 0) {
     queryInfo();
@@ -171,25 +170,25 @@ ServerProxy::ConnectionResult ServerProxy::parseHandshakeMessage(const uint8_t *
     int32_t minor;
     ProtocolUtil::readf(m_stream, kMsgEIncompatible + 4, &major, &minor);
     LOG_ERR("server has incompatible version %d.%d", major, minor);
-    requestRefuseConnection(IncompatibleVersion, "server has incompatible version");
+    requestRefuseConnection("server has incompatible version");
     return Disconnect;
   }
 
   else if (memcmp(code, kMsgEBusy, 4) == 0) {
     LOG_ERR("server already has a connected client with name \"%s\"", m_client->getName().c_str());
-    requestRefuseConnection(AlreadyConnected, "server already has a connected client with our name");
+    requestRefuseConnection("server already has a connected client with our name");
     return Disconnect;
   }
 
   else if (memcmp(code, kMsgEUnknown, 4) == 0) {
     LOG_ERR("server refused client with name \"%s\"", m_client->getName().c_str());
-    requestRefuseConnection(UnknownClient, "server refused client with our name");
+    requestRefuseConnection("server refused client with our name");
     return Disconnect;
   }
 
   else if (memcmp(code, kMsgEBad, 4) == 0) {
     LOG_ERR("server disconnected due to a protocol error");
-    requestRefuseConnection(ProtocolError, "server reported a protocol error");
+    requestRefuseConnection("server reported a protocol error");
     return Disconnect;
   } else {
     return Unknown;
@@ -339,10 +338,11 @@ void ServerProxy::requestDisconnect(const char *message)
   ));
 }
 
-void ServerProxy::requestRefuseConnection(deskflow::core::ConnectionRefusal reason, const char *message)
+void ServerProxy::requestRefuseConnection(const char *message)
 {
   m_events->addEvent(Event(
-      EventTypes::ClientDisconnectRequested, m_stream->getEventTarget(), new Client::DisconnectRequest(reason, message)
+      EventTypes::ClientDisconnectRequested, m_stream->getEventTarget(),
+      new Client::DisconnectRequest(Client::DisconnectRequest::Kind::Refuse, message)
   ));
 }
 

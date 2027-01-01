@@ -43,7 +43,7 @@ asked shows a code on its screen, to type there: whoever asks can see that
 screen. Both prove that they know the code, without sending it (see
 CodeProof), and trust each other from then on. Later it knows who asks by the
 fingerprint of its certificate, the one its server uses too (see
-MainWindow::handleConnectRequest).
+AppController::handleConnectRequest).
 */
 namespace actualcontrol::remote {
 

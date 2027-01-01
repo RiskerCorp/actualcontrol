@@ -321,7 +321,6 @@ void ServerProxyTests::parseHandshakeMessage_protocolError_queuesRefusalRequest(
   const auto *request = disconnectRequest(events);
   QVERIFY(request != nullptr);
   QVERIFY(request->kind() == Client::DisconnectRequest::Kind::Refuse);
-  QVERIFY(request->refusalReason() == deskflow::core::ConnectionRefusal::ProtocolError);
   QCOMPARE(QString::fromUtf8(request->message()), QStringLiteral("server reported a protocol error"));
 }
 

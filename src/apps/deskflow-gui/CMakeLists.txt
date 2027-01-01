@@ -56,7 +56,6 @@ endif()
 
 add_executable(${target} MACOSX_BUNDLE
   ${platform_extra}
-  ../res/actualcontrol.qrc
   deskflow-gui.cpp
 )
 
@@ -67,7 +66,7 @@ target_link_libraries(
   gui
   common
   Qt6::Core
-  Qt6::Widgets
+  Qt6::Gui
   Qt6::Network)
 
 install(

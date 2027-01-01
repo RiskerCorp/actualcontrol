@@ -90,3 +90,11 @@ create_test(
   SOURCE FileDragPreviewTests.cpp
   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
 )
+
+create_test(
+  NAME WheelLinesTests
+  DEPENDS app
+  LIBS arch base io
+  SOURCE WheelLinesTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)

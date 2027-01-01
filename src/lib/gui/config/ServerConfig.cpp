@@ -13,11 +13,7 @@
 #include "common/Hotkey.h"
 #include "common/Settings.h"
 
-#include <QAbstractButton>
-#include <QPushButton>
-
-using enum ComputerConfig::SwitchCorner;
-using enum ComputerConfig::Fix;
+#include <QFile>
 
 static const struct
 {
@@ -49,12 +45,6 @@ bool ServerConfig::save(const QString &fileName) const
   file.close();
 
   return true;
-}
-
-bool ServerConfig::operator==(const ServerConfig &sc) const
-{
-  return m_computers == sc.m_computers && //
-         m_Hotkeys == sc.m_Hotkeys;       //
 }
 
 void ServerConfig::save(QFile &file) const
@@ -190,26 +180,6 @@ QString ServerConfig::getServerName() const
   return Settings::value(Settings::Core::ComputerName).toString();
 }
 
-void ServerConfig::updateServerName()
-{
-  for (auto &computer : computers()) {
-    if (computer.isServer()) {
-      computer.setName(Settings::value(Settings::Core::ComputerName).toString());
-      break;
-    }
-  }
-}
-
-QString ServerConfig::configFile() const
-{
-  return Settings::value(Settings::Server::ExternalConfigFile).toString();
-}
-
-bool ServerConfig::useExternalConfig() const
-{
-  return Settings::value(Settings::Server::ExternalConfig).toBool();
-}
-
 bool ServerConfig::isFull() const
 {
   bool isFull = true;
@@ -265,16 +235,6 @@ bool ServerConfig::ensureServer()
   return fixNoServer(computerName, serverIndex);
 }
 
-void ServerConfig::setConfigFile(const QString &configFile) const
-{
-  Settings::setValue(Settings::Server::ExternalConfigFile, configFile);
-}
-
-void ServerConfig::setUseExternalConfig(bool useExternalConfig) const
-{
-  Settings::setValue(Settings::Server::ExternalConfig, useExternalConfig);
-}
-
 bool ServerConfig::findComputerName(const QString &name, int &index)
 {
   bool found = false;
@@ -312,5 +272,14 @@ bool ServerConfig::moveComputer(int from, int to)
     return false;
   if (from != to)
     m_computers.swapItemsAt(from, to);
+  return true;
+}
+
+bool ServerConfig::setDeadCorner(const QString &computer, SwitchCorner corner, bool dead)
+{
+  int index = -1;
+  if (computer.isEmpty() || !findComputerName(computer, index))
+    return false;
+  m_computers[index].setDeadCorner(corner, dead);
   return true;
 }

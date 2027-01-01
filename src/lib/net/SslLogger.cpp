@@ -101,11 +101,9 @@ void SslLogger::logSecureConnectInfo(const SSL *ssl)
       };
       if (parts.size() > 2) {
         LOG_DEBUG("network encryption protocol: %s", parts[1].c_str());
-        ipcSendToClient("secureSocket", parts[1].c_str());
       } else {
         LOG_ERR("could not split cipher for protocol");
         LOG_DEBUG("network encryption protocol: %s", msg);
-        ipcSendToClient("secureSocket", msg);
       }
     } else {
       LOG_ERR("could not get secure socket cipher");

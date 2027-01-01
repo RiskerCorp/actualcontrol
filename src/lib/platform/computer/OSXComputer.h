@@ -11,6 +11,7 @@
 #pragma once
 
 #include "deskflow/PlatformComputer.h"
+#include "deskflow/WheelLines.h"
 #include "platform/OSXClipboardMonitor.h"
 #include "platform/OSXCursorHold.h"
 #include "platform/OSXMouseButtonCapture.h"
@@ -283,6 +284,10 @@ private:
   Shape m_shape;
   std::vector<CGRect> m_displays;
   mutable Cursor m_cursor;
+
+  // fakeMouseWheel() is const
+  mutable deskflow::WheelLines m_wheelX;
+  mutable deskflow::WheelLines m_wheelY;
 
   // mouse event number (needed for macOS 27)
   uint32_t m_mouseEventNumber = 0;

@@ -9,6 +9,8 @@ set(target gui)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 set (platform_sources
+  Alert.h
+  Alert.mm
   OSXHelpers.h
   OSXHelpers.mm
   ActualControlPanel.h
@@ -20,28 +22,20 @@ add_subdirectory(panel)
 
 add_library(${target} STATIC
   ${platform_sources}
-  ComputerSetupModel.cpp
-  ComputerSetupModel.h
+  controller/AppController.cpp
+  controller/AppController.h
+  controller/AppControllerCore.cpp
+  controller/AppControllerModes.cpp
+  controller/AppControllerPanel.cpp
+  controller/AppControllerSecurity.cpp
   Diagnostic.cpp
   Diagnostic.h
-  Logger.cpp
-  Logger.h
-  mainwindow/MainWindow.cpp
-  mainwindow/MainWindow.h
-  mainwindow/MainWindow.ui
-  mainwindow/MainWindowCore.cpp
-  mainwindow/MainWindowMenus.cpp
-  mainwindow/MainWindowModes.cpp
-  mainwindow/MainWindowNetwork.cpp
-  mainwindow/MainWindowPanel.cpp
-  mainwindow/MainWindowSecurity.cpp
   ActualControlDiscovery.cpp
   ActualControlDiscovery.h
   ActualControlRemoteControl.cpp
   ActualControlRemoteControl.h
   Messages.cpp
   Messages.h
-  StyleUtils.h
   TlsUtility.cpp
   TlsUtility.h
   config/ComputerConfig.h
@@ -51,93 +45,15 @@ add_library(${target} STATIC
   config/ComputerList.h
   config/ServerConfig.cpp
   config/ServerConfig.h
+  core/ConnectionStatus.cpp
+  core/ConnectionStatus.h
   core/CoreProcess.cpp
   core/CoreProcess.h
   core/CoreProcessControl.cpp
-  core/NetworkMonitor.cpp
-  core/NetworkMonitor.h
-  dialogs/AboutDialog.cpp
-  dialogs/AboutDialog.h
-  dialogs/AboutDialog.ui
-  dialogs/ActionDialog.cpp
-  dialogs/ActionDialog.h
-  dialogs/ActionDialog.ui
-  dialogs/ClientConfigDialog.h
-  dialogs/ClientConfigDialog.cpp
-  dialogs/ClientConfigDialog.ui
-  dialogs/ComputerSettingsDialog.cpp
-  dialogs/ComputerSettingsDialog.h
-  dialogs/ComputerSettingsDialog.ui
-  dialogs/FingerprintDialog.cpp
-  dialogs/FingerprintDialog.h
-  dialogs/HelpDialog.cpp
-  dialogs/HelpDialog.h
-  dialogs/HotkeyDialog.cpp
-  dialogs/HotkeyDialog.h
-  dialogs/HotkeyDialog.ui
-  dialogs/serverconfig/ServerConfigDialog.cpp
-  dialogs/serverconfig/ServerConfigDialog.h
-  dialogs/serverconfig/ServerConfigDialog.ui
-  dialogs/serverconfig/ServerConfigDialogComputers.cpp
-  dialogs/serverconfig/ServerConfigDialogHotkeys.cpp
-  dialogs/serverconfig/ServerConfigDialogOptions.cpp
-  dialogs/SettingsDialog.cpp
-  dialogs/SettingsDialog.h
-  dialogs/SettingsDialog.ui
   ipc/IpcClient.cpp
   ipc/IpcClient.h
   ipc/CoreIpcClient.cpp
   ipc/CoreIpcClient.h
-  validators/AliasValidator.cpp
-  validators/AliasValidator.h
-  validators/ComputerDuplicationsValidator.cpp
-  validators/ComputerDuplicationsValidator.h
-  validators/ComputerLineNameValidator.cpp
-  validators/ComputerLineNameValidator.h
-  validators/ComputerNameValidator.cpp
-  validators/ComputerNameValidator.h
-  validators/EmptyStringValidator.cpp
-  validators/EmptyStringValidator.h
-  validators/IStringValidator.cpp
-  validators/IStringValidator.h
-  validators/LineEditValidator.cpp
-  validators/LineEditValidator.h
-  validators/SpacesValidator.cpp
-  validators/SpacesValidator.h
-  validators/ValidationError.cpp
-  validators/ValidationError.h
-  validators/IpAddressValidator.cpp
-  validators/IpAddressValidator.h
-  widgets/ArrangementView.cpp
-  widgets/ArrangementView.h
-  widgets/ComputerSetupView.cpp
-  widgets/ComputerSetupView.h
-  widgets/FingerprintPreview.cpp
-  widgets/FingerprintPreview.h
-  widgets/KeySequenceWidget.cpp
-  widgets/KeySequenceWidget.h
-  widgets/LogDock.cpp
-  widgets/LogDock.h
-  widgets/LogWidget.h
-  widgets/LogWidget.cpp
-  widgets/ModeCard.cpp
-  widgets/ActualControlIcons.cpp
-  widgets/ActualControlIcons.h
-  widgets/ActualControlLogo.cpp
-  widgets/ActualControlLogo.h
-  widgets/ActualControlStatusIcon.cpp
-  widgets/ActualControlStatusIcon.h
-  widgets/ModeCard.h
-  widgets/NewComputerWidget.cpp
-  widgets/NewComputerWidget.h
-  widgets/RemoveComputerWidget.cpp
-  widgets/RemoveComputerWidget.h
-  widgets/SearchWidget.h
-  widgets/SearchWidget.cpp
-  widgets/StatusBar.cpp
-  widgets/StatusBar.h
-  widgets/SettingsDialogButtonBox.cpp
-  widgets/SettingsDialogButtonBox.h
 )
 
 target_link_libraries(${target}
@@ -145,13 +61,13 @@ target_link_libraries(${target}
     common
     platform
     net
-    Qt6::Widgets
+    Qt6::Gui
     Qt6::Network
 )
 
 target_link_libraries(${target} PRIVATE actualcontrol_panel)
 add_dependencies(${target} actualcontrol_panel_header)
-set_source_files_properties(ActualControlPanel.mm OSXScreenUnlockPassword.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+set_source_files_properties(ActualControlPanel.mm Alert.mm OSXScreenUnlockPassword.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 find_library(OPEN_DIRECTORY_LIBRARY OpenDirectory)
 find_library(SECURITY_LIBRARY Security)
 find_library(SYSTEM_CONFIGURATION_LIBRARY SystemConfiguration)

@@ -8,94 +8,117 @@
 
 #include "Messages.h"
 
-#include "Logger.h"
-
 #include "common/Settings.h"
 #include "common/UrlConstants.h"
 #include "common/VersionInfo.h"
+#include "gui/Alert.h"
 
-#include <QMessageBox>
-#include <memory>
+#include <QCoreApplication>
+#include <QDateTime>
+#include <QMutex>
+#include <QTextStream>
+#include <QThread>
+
+#include <cstdlib>
 
 namespace deskflow::gui::messages {
 
-struct Errors
-{
-  static std::unique_ptr<QMessageBox> s_criticalMessage;
-  static QStringList s_ignoredErrors;
+namespace {
+
+const auto kForceDebugMessages = QStringList{
+    QStringLiteral("No functional TLS backend was found"), QStringLiteral("No TLS backend is available"),
+    QStringLiteral("QSslSocket::connectToHostEncrypted: TLS initialization failed"),
+    QStringLiteral("Retrying to obtain clipboard."), QStringLiteral("Unable to obtain clipboard.")
 };
 
-std::unique_ptr<QMessageBox> Errors::s_criticalMessage;
-QStringList Errors::s_ignoredErrors;
+bool s_logDebug = false;
 
-void raiseCriticalDialog()
+QMutex s_errorMutex;
+bool s_isErrorShown = false;
+QStringList s_ignoredErrors;
+
+void log(QtMsgType type, const QString &message, const QString &fileLine)
 {
-  if (Errors::s_criticalMessage) {
-    Errors::s_criticalMessage->raise();
+  if (kForceDebugMessages.contains(message))
+    type = QtDebugMsg;
+
+  QString typeString;
+  auto *out = stdout;
+  switch (type) {
+  case QtDebugMsg:
+    if (!s_logDebug)
+      return;
+    typeString = QStringLiteral("DEBUG");
+    break;
+  case QtInfoMsg:
+    typeString = QStringLiteral("INFO");
+    break;
+  case QtWarningMsg:
+    typeString = QStringLiteral("WARNING");
+    out = stderr;
+    break;
+  case QtCriticalMsg:
+    typeString = QStringLiteral("CRITICAL");
+    out = stderr;
+    break;
+  case QtFatalMsg:
+    typeString = QStringLiteral("FATAL");
+    out = stderr;
+    break;
   }
+
+  const auto time = QDateTime::currentDateTime().toString(Qt::ISODateWithMs);
+  QTextStream stream(out);
+  stream << QStringLiteral("[%1] %2: %3\n").arg(time, typeString, message);
+  if (!fileLine.isEmpty())
+    stream << '\t' << fileLine << '\n';
 }
 
-void showErrorDialog(const QString &message, const QString &fileLine, QtMsgType type)
+actualcontrol::Alert errorAlert(const QString &title, const QString &message, const QString &fileLine)
 {
-  auto errorType = QtFatalMsg ? QObject::tr("fatal error") : QObject::tr("error");
-  auto title = QStringLiteral("%1 %2").arg(kAppName, errorType);
-  auto text = QObject::tr(
-                  R"(<p>Please <a href="%1">report a bug</a>)"
-                  " and copy/paste the following error:</p><pre>v%2\n%3\n%4</pre>"
-  )
-                  .arg(kUrlHelp, kVersion, message, fileLine);
+  const auto text =
+      QObject::tr("Please report it, with this text, at %1\n\nv%2\n%3\n%4").arg(kUrlHelp, kVersion, message, fileLine);
+  return {.title = title.toStdString(), .text = text.toStdString()};
+}
+
+void showFatalError(const QString &message, const QString &fileLine)
+{
+  // wait for the user: the app is gone after this. only the main thread can
+  if (QCoreApplication::instance() && QThread::currentThread() == QCoreApplication::instance()->thread())
+    actualcontrol::showAlert(errorAlert(QObject::tr("%1 has to stop").arg(kAppName), message, fileLine));
+}
+
+void showError(const QString &message, const QString &fileLine)
+{
+  {
+    const QMutexLocker lock(&s_errorMutex);
+    // one at a time; the others are in the log
+    if (s_isErrorShown || s_ignoredErrors.contains(message))
+      return;
+    s_isErrorShown = true;
+  }
+  auto alert = errorAlert(QObject::tr("Something went wrong in %1").arg(kAppName), message, fileLine);
+  alert.checkbox = QObject::tr("Don't show this again").toStdString();
+  // the message handler must not wait for it
+  actualcontrol::showAlertLater(alert, [message](const actualcontrol::AlertAnswer &answer) {
+    const QMutexLocker lock(&s_errorMutex);
+    s_isErrorShown = false;
+    if (answer.isChecked)
+      s_ignoredErrors.append(message);
+  });
+}
+
+void handleMessage(QtMsgType type, const QMessageLogContext &context, const QString &message)
+{
+  const auto fileLine =
+      context.file ? QStringLiteral("%1:%2").arg(context.file, QString::number(context.line)) : QString();
+  log(type, message, fileLine);
+
+  if (type == QtCriticalMsg)
+    showError(message, fileLine);
 
   if (type == QtFatalMsg) {
-    text.prepend(QObject::tr("<p>Sorry, a fatal error has occurred and the application must now exit.</p>\n"));
-    // create a blocking message box for fatal errors, as we want to wait
-    // until the dialog is dismissed before aborting the app.
-    QMessageBox::critical(nullptr, title, text, QMessageBox::Abort);
-    return;
-  }
-
-  text.prepend(QObject::tr("<p>Sorry, a critical error has occurred.</p>\n"));
-  if (!Errors::s_ignoredErrors.contains(message)) {
-    // prevent message boxes piling up by deleting the last one if it exists.
-    // if none exists yet, then nothing will happen.
-    Errors::s_criticalMessage.reset();
-
-    // as we don't abort for critical messages, create a new non-blocking
-    // message box. this is so that we don't block the message handler; if we
-    // did, we would prevent new messages from being logged properly.
-    // the memory will stay allocated until the app exits, which is acceptable.
-    Errors::s_criticalMessage =
-        std::make_unique<QMessageBox>(QMessageBox::Critical, title, text, QMessageBox::Ok | QMessageBox::Ignore);
-
-    QObject::connect(
-        Errors::s_criticalMessage.get(), &QMessageBox::finished, //
-        [message](int result) {
-          if (result == QMessageBox::Ignore) {
-            Errors::s_ignoredErrors.append(message);
-          }
-        }
-    );
-    Errors::s_criticalMessage->open();
-  }
-}
-
-QString fileLine(const QMessageLogContext &context)
-{
-  if (!context.file) {
-    return {};
-  }
-  return QStringLiteral("%1:%2").arg(context.file, QString::number(context.line));
-}
-
-void messageHandler(QtMsgType type, const QMessageLogContext &context, const QString &message)
-{
-  const auto fileLine = messages::fileLine(context);
-  Logger::instance()->handleMessage(type, fileLine, message);
-
-  if (type == QtFatalMsg || type == QtCriticalMsg) {
-    showErrorDialog(message, fileLine, type);
-  }
-
-  if (type == QtFatalMsg) {
+    showFatalError(message, fileLine);
     // developers: if you hit this line in your debugger, traverse the stack
     // to find the cause of the fatal error. important: crash the app on fatal
     // error to prevent the app being used in a broken state.
@@ -108,54 +131,13 @@ void messageHandler(QtMsgType type, const QMessageLogContext &context, const QSt
   }
 }
 
-void showCloseReminder(QWidget *parent)
+} // namespace
+
+void installHandler()
 {
-  auto message = QObject::tr(
-                     "<p>%1 will continue to run in the background and can be accessed via the %1 icon in your "
-                     "system notifications area. This setting can be disabled.</p>"
-  )
-                     .arg(kAppName);
-
-  QMessageBox::information(parent, kAppName, message);
-}
-
-void showFirstConnectedMessage(QWidget *parent)
-{
-  auto message = QObject::tr("<p>%1 is now connected!</p>").arg(kAppName);
-
-  if (Settings::value(Settings::Core::CoreMode).value<Settings::CoreMode>() == Settings::Server) {
-    message.append(
-        QObject::tr(
-            "<p>Try moving your mouse to your other computer. Once there, go ahead "
-            "and type something.</p>"
-            "<p>Don't forget, you can copy and paste between computers too.</p>"
-        )
-    );
-  } else {
-    message.append(QObject::tr("<p>Try controlling this computer remotely.</p>"));
-  }
-
-  if (!Settings::value(Settings::Gui::CloseToTray).toBool()) {
-    message.append(
-        QObject::tr(
-            "<p>As you do not have the setting enabled to keep %1 running in "
-            "the background, you'll need to keep this window open or minimized "
-            "to keep %1 running.</p>"
-        )
-            .arg(kAppName)
-    );
-  } else {
-    message.append(
-        QObject::tr(
-            "<p>You can now close this window and %1 will continue to run in "
-            "the background. This setting can be disabled.</p>"
-        )
-            .arg(kAppName)
-    );
-  }
-
-  const auto title = QObject::tr("%1 Connected").arg(kAppName);
-  QMessageBox::information(parent, title, message);
+  // now, not in the handler: loading the settings also logs
+  s_logDebug = Settings::value(Settings::Log::GuiDebug).toBool();
+  qInstallMessageHandler(handleMessage);
 }
 
 } // namespace deskflow::gui::messages

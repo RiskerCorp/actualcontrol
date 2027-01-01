@@ -9,11 +9,6 @@
 
 #include <QString>
 
-#include <functional>
-
 void requestOSXNotificationPermission();
 bool isOSXDevelopmentBuild();
 bool showOSXNotification(const QString &title, const QString &body);
-void forceAppActive();
-void macOSNativeHide();
-void installQuitHandler(std::function<bool()> shouldQuit);

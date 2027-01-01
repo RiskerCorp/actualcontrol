@@ -18,10 +18,14 @@ struct ServerSettingsView: View {
 
             SectionTitle(
                 title: "Arrange computers",
-                detail: "Drag the screens to place the computers. The cursor goes across the edges they share."
+                detail: "Drag the screens to place the computers. The cursor goes across the edges they share. Click a corner to keep it from crossing there."
             )
             .padding(.top, 8)
-            ArrangementCanvas(arrangement: model.state.arrangement, onMove: model.moveComputer)
+            ArrangementCanvas(
+                arrangement: model.state.arrangement,
+                onMove: model.moveComputer,
+                onCorner: model.toggleDeadCorner
+            )
                 .background(.fill.quaternary, in: .rect(cornerRadius: 10))
 
             SectionTitle(title: "Options")

@@ -142,8 +142,6 @@ void CoreProcess::handleLogLines(const QString &text)
         qDebug("osx notification was not shown");
       }
     }
-
-    Q_EMIT logLine(line);
   }
 }
 
@@ -246,26 +244,10 @@ void CoreProcess::onCoreIpcMessageReceived(const QString &command, const QString
   } else if (command == "connectedClients") {
     const auto clients = args.isEmpty() ? QStringList() : args.split(",");
     Q_EMIT connectedClientsChanged(clients);
-  } else if (command == "secureSocket") {
-    Q_EMIT secureSocket(true);
-    if (args != m_secureSocketVersion) {
-      m_secureSocketVersion = args;
-      Q_EMIT securityLevelChanged(args);
-    }
   } else if (command == "unrecognisedClient") {
     Q_EMIT unrecognisedClient(args);
   } else if (command == "clientConnecting") {
     Q_EMIT clientConnecting();
-  } else if (command == "connectionRefused") {
-    const auto metaEnum = QMetaEnum::fromType<deskflow::core::ConnectionRefusal>();
-    bool ok = false;
-    const auto reason =
-        static_cast<deskflow::core::ConnectionRefusal>(metaEnum.keyToValue(args.toUtf8().constData(), &ok));
-    if (ok) {
-      Q_EMIT connectionRefused(reason);
-    } else {
-      qWarning("core ipc got unknown connection refusal: %s", args.toUtf8().constData());
-    }
   } else if (command == "retryIn") {
     Q_EMIT retryIn(args.toInt());
   } else if (command == "peerFingerprint") {

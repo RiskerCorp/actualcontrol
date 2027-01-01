@@ -52,16 +52,7 @@ public:
   };
   struct Gui
   {
-    inline static const auto Autohide = QStringLiteral("gui/autoHide");
-    inline static const auto AutoStartCore = QStringLiteral("gui/startCoreWithGui");
-    inline static const auto CloseReminder = QStringLiteral("gui/closeReminder");
-    inline static const auto CloseToTray = QStringLiteral("gui/closeToTray");
-    inline static const auto LogExpanded = QStringLiteral("gui/logExpanded");
-    inline static const auto SymbolicTrayIcon = QStringLiteral("gui/symbolicTrayIcon");
     inline static const auto AnimatedMenuBarIcon = QStringLiteral("gui/animatedMenuBarIcon");
-    inline static const auto WindowGeometry = QStringLiteral("gui/windowGeometry");
-    inline static const auto ShownFirstConnectedMessage = QStringLiteral("gui/shownFirstConnectedMessage");
-    inline static const auto ShowVersionInTitle = QStringLiteral("gui/showVersionInTitle");
     inline static const auto IgnoreMissingKeyboardLayouts = QStringLiteral("gui/ignoreMissingKeyboardLayouts");
   };
   struct Log
@@ -159,8 +150,6 @@ public:
 
   static Settings *instance();
   static void setSettingsFile(const QString &settingsFile = QString());
-  static void setStateFile(const QString &stateFile = QString());
-  static void clearState();
   static void setValue(const QString &key = QString(), const QVariant &value = QVariant());
   static QVariant value(const QString &key = QString());
   static QVariant defaultValue(const QString &key);
@@ -200,7 +189,6 @@ private:
    */
   void upgradeSettings();
   void cleanSettings();
-  void cleanStateSettings();
 
   /**
    * @brief write an initial computer name
@@ -221,7 +209,6 @@ private:
   void checkIfSettingsWritableChange();
 
   QSettings *m_settings = nullptr;
-  QSettings *m_stateSettings = nullptr;
   bool m_settingsWritable;
   QFileSystemWatcher *m_settingsWatcher = nullptr;
   std::shared_ptr<QSettingsProxy> m_settingsProxy;
@@ -259,15 +246,7 @@ private:
     , Log::Level
     , Log::ToFile
     , Log::GuiDebug
-    , Gui::Autohide
-    , Gui::AutoStartCore
-    , Gui::CloseReminder
-    , Gui::CloseToTray
-    , Gui::LogExpanded
-    , Gui::SymbolicTrayIcon
     , Gui::AnimatedMenuBarIcon
-    , Gui::ShownFirstConnectedMessage
-    , Gui::ShowVersionInTitle
     , Gui::IgnoreMissingKeyboardLayouts
     , Security::Certificate
     , Security::CheckPeers
@@ -296,11 +275,7 @@ private:
 
   // When checking the default values this list contains the ones that default to false.
   inline static const QStringList m_defaultFalseValues = {
-      Gui::Autohide
-    , Gui::AnimatedMenuBarIcon
-    , Gui::AutoStartCore
-    , Gui::ShownFirstConnectedMessage
-    , Gui::ShowVersionInTitle
+      Gui::AnimatedMenuBarIcon
     , Gui::IgnoreMissingKeyboardLayouts
     , Core::PreventSleep
     , Core::EnableEnterCommand
@@ -321,20 +296,11 @@ private:
 
   // When checking the default values this list contains the ones that default to true.
   inline static const QStringList m_defaultTrueValues = {
-      Gui::CloseToTray
-    , Gui::CloseReminder
-    , Gui::LogExpanded
-    , Gui::SymbolicTrayIcon
-    , Security::TlsEnabled
+      Security::TlsEnabled
     , Security::CheckPeers
     , Server::EnableClipboard
     , Server::EnableFileDragDrop
     , Server::TrackpadGestures
-  };
-
-  // Settings saved in our State file
-  inline static const QStringList m_stateKeys = {
-      Gui::WindowGeometry
   };
 
   // Contains settings keys to be upgraded.

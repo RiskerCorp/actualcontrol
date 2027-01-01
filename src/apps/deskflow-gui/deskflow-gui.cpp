@@ -12,15 +12,14 @@
 #include "common/I18N.h"
 #include "common/UrlConstants.h"
 #include "common/VersionInfo.h"
+#include "gui/Alert.h"
 #include "gui/Diagnostic.h"
-#include "gui/mainwindow/MainWindow.h"
 #include "gui/Messages.h"
-#include "gui/StyleUtils.h"
+#include "gui/controller/AppController.h"
 
-#include <QApplication>
 #include <QCommandLineParser>
+#include <QGuiApplication>
 #include <QLocalSocket>
-#include <QMessageBox>
 #include <QSharedMemory>
 
 #include <Carbon/Carbon.h>
@@ -38,9 +37,8 @@ int main(int argc, char *argv[])
   QCoreApplication::setOrganizationName(kAppName);
   QCoreApplication::setApplicationVersion(kVersion);
   QCoreApplication::setOrganizationDomain(kOrgDomain); // used in prefix, can't be a url
-  QGuiApplication::setDesktopFileName(kRevFqdnName);
 
-  QApplication app(argc, argv);
+  QGuiApplication app(argc, argv);
 
   // Ensure the I18N object is made before strings
   QTextStream(stdout) << "initial language: " << I18N::currentLanguage() << '\n';
@@ -64,7 +62,7 @@ int main(int argc, char *argv[])
 
   if (parser.isSet(helpOption)) {
     QTextStream(stdout) << kHeader << QStringLiteral("  %1\n\n").arg(kAppDescription)
-                        << parser.helpText().replace(QApplication::applicationFilePath(), kAppId);
+                        << parser.helpText().replace(QCoreApplication::applicationFilePath(), kAppId);
     return s_exitSuccess;
   }
 
@@ -91,24 +89,22 @@ int main(int argc, char *argv[])
     if (!socket.waitForConnected()) {
       // If we can't connect to the other instance tell the user its running.
       // This should never happen but just incase we should show something
-      QMessageBox::information(nullptr, kAppName, QObject::tr("%1 is already running").arg(kAppName));
+      actualcontrol::showAlert({.title = QObject::tr("%1 is already running").arg(kAppName).toStdString()});
     }
     socket.disconnectFromServer();
     return s_exitDuplicate;
   }
 
-  // Sets the fallback icon path and fallback theme
-  updateIconTheme();
-
-  qInstallMessageHandler(deskflow::gui::messages::messageHandler);
+  messages::installHandler();
   qInfo("%s v%s", kAppName, kDisplayVersion);
 
   if (app.applicationDirPath().startsWith("/Volumes/")) {
-    QString msgBody = QStringLiteral(
-        "Please drag %1 to the Applications folder, "
-        "and open it from there."
-    );
-    QMessageBox::information(nullptr, kAppName, msgBody.arg(kAppName));
+    actualcontrol::showAlert({
+        .title = kAppName,
+        .text = QStringLiteral("Please drag %1 to the Applications folder, and open it from there.")
+                    .arg(kAppName)
+                    .toStdString(),
+    });
     return 1;
   }
 
@@ -118,13 +114,11 @@ int main(int argc, char *argv[])
 
   // --no-reset
   if (parser.isSet(resetOption)) {
-    diagnostic::clearSettings(false);
+    diagnostic::clearSettings();
   }
 
-  MainWindow mainWindow;
-  mainWindow.open();
-
-  return QApplication::exec();
+  AppController controller;
+  return QGuiApplication::exec();
 }
 
 bool checkMacAssistiveDevices()

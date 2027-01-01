@@ -55,10 +55,6 @@ build scripts, including inline patches and configuration edits.
 
 ## Images and icons
 
-- Inherited KDE Breeze action/device/place/status icons are LGPL-2.1-only.
-  Their original attribution and license are recorded in `REUSE.toml` and
-  `LICENSES/LGPL-2.1-only.txt`; their editable SVG source is included in Actual Control's
-  source archive. Theme index attribution remains with Chris Rizzitello.
 - Deskflow's mark and wordmark belong to the Deskflow developers and retain
   GPL-2.0-only terms. Displaying them acknowledges the upstream project and
   does not imply endorsement.

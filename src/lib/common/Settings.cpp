@@ -18,7 +18,6 @@
 #include <QFileSystemWatcher>
 #include <QRect>
 #include <QRegularExpression>
-#include <QStandardPaths>
 
 Settings *Settings::instance()
 {
@@ -44,29 +43,8 @@ void Settings::setSettingsFile(const QString &settingsFile)
 
   instance()->upgradeSettings();
   instance()->cleanSettings();
-  instance()->cleanStateSettings();
   instance()->setupComputerName();
   instance()->checkIfSettingsWritableChange();
-}
-
-void Settings::setStateFile(const QString &stateFile)
-{
-  if (instance()->m_stateSettings->fileName() == stateFile) {
-    qDebug("state file already set, skipping");
-    return;
-  }
-
-  if (instance()->m_stateSettings)
-    instance()->m_stateSettings->deleteLater();
-
-  instance()->m_stateSettings = new QSettings(stateFile, QSettings::IniFormat, instance());
-  qInfo().noquote() << "state file changed:" << instance()->m_stateSettings->fileName();
-}
-
-void Settings::clearState()
-{
-  instance()->m_stateSettings->clear();
-  instance()->m_stateSettings->sync();
 }
 
 Settings::Settings(QObject *parent) : QObject(parent), m_settingsWatcher{new QFileSystemWatcher(this)}
@@ -94,17 +72,8 @@ Settings::Settings(QObject *parent) : QObject(parent), m_settingsWatcher{new QFi
   m_settingsProxy->load(fileToLoad);
   qInfo().noquote() << "initial settings file:" << m_settings->fileName();
 
-  const auto xdgStateHome = qEnvironmentVariable("XDG_STATE_HOME");
-  const auto stateBase = !xdgStateHome.isEmpty()
-                             ? xdgStateHome
-                             : QStandardPaths::standardLocations(QStandardPaths::GenericStateLocation).at(0);
-  const auto stateFile = QStringLiteral("%1/%2.state").arg(stateBase, kAppName);
-
-  m_stateSettings = new QSettings(stateFile, QSettings::IniFormat, this);
-
   upgradeSettings();
   cleanSettings();
-  cleanStateSettings();
   setupComputerName();
 }
 
@@ -252,17 +221,6 @@ void Settings::cleanSettings()
   }
 }
 
-void Settings::cleanStateSettings()
-{
-  const QStringList keys = m_stateKeys;
-  for (const QString &key : keys) {
-    if (!m_stateKeys.contains(key))
-      m_stateSettings->remove(key);
-    if (m_stateSettings->value(key).toString().isEmpty() && !m_stateSettings->value(key).toRect().isValid())
-      m_stateSettings->remove(key);
-  }
-}
-
 void Settings::setupComputerName()
 {
   if (m_settings->value(Settings::Core::ComputerName).toString().isEmpty())
@@ -380,7 +338,6 @@ void Settings::save(bool emitSaving)
   if (emitSaving)
     Q_EMIT instance()->serverSettingsChanged();
   instance()->m_settings->sync();
-  instance()->m_stateSettings->sync();
 }
 
 QStringList Settings::validKeys()
@@ -437,9 +394,7 @@ QString Settings::logLevelText()
 
 void Settings::setValue(const QString &key, const QVariant &value)
 {
-  const bool useState = Settings::m_stateKeys.contains(key);
-  auto settings = useState ? instance()->m_stateSettings : instance()->m_settings;
-
+  auto *settings = instance()->m_settings;
   if (settings->value(key) == value)
     return;
 
@@ -458,9 +413,7 @@ void Settings::setValue(const QString &key, const QVariant &value)
 
 QVariant Settings::value(const QString &key)
 {
-  const bool useState = Settings::m_stateKeys.contains(key);
-  auto settings = useState ? instance()->m_stateSettings : instance()->m_settings;
-  return settings->value(key, defaultValue(key));
+  return instance()->m_settings->value(key, defaultValue(key));
 }
 
 void Settings::removeUnknownComputers(const QStringList &knownComputers)

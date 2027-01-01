@@ -34,7 +34,6 @@ public:
     }
     m_folder = pattern;
     setenv("XDG_CONFIG_HOME", m_folder.c_str(), 1);
-    setenv("XDG_STATE_HOME", m_folder.c_str(), 1);
     // macOS finds ~/Library/Caches from this one
     setenv("CFFIXED_USER_HOME", m_folder.c_str(), 1);
   }

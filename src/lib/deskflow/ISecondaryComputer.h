@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2003 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -55,37 +56,26 @@ public:
   */
   virtual void fakeMouseRelativeMove(int32_t dx, int32_t dy) const = 0;
 
-  /**
-   * @brief Synthesize a mouse wheel event of amount
-   * This Implmentation for this method should call `applyScrollModifier` before sending the final delta to the system
-   * @param delta the raw delta to fake
-   */
+  //! Fake mouse wheel
+  /*!
+  Synthesize a mouse wheel event of \c delta, 120 for each notch, at the
+  scroll speed of this computer.
+  */
   virtual void fakeMouseWheel(ScrollDelta delta) const = 0;
 
-  /**
-   * @brief Applies any scroll modfifers to the provided delta, This should only be done inside the subclasses
-   * fakeMouseWheel impl
-   * @param delta a ScrollDelta to be modified
-   * @return the delta with scale applied
-   */
-  ScrollDelta applyScrollModifier(ScrollDelta delta) const
+  //@}
+
+protected:
+  double xScrollScale() const
   {
-    delta.y = static_cast<int32_t>(delta.y * m_yScrollScale);
-    delta.x = static_cast<int32_t>(delta.x * m_xScrollScale);
-    return delta;
+    return m_xScrollScale;
+  }
+  double yScrollScale() const
+  {
+    return m_yScrollScale;
   }
 
 private:
-  /**
-   * @brief this member is used to modify the vertical scroll scale.
-   * It is used in the applyScrollModifier method
-   */
-  double m_yScrollScale = 1.0;
-
-  /**
-   * @brief this member is used to modify the horizontal scroll scale.
-   * It is used in the applyScrollModifier method
-   */
   double m_xScrollScale = 1.0;
-  //@}
+  double m_yScrollScale = 1.0;
 };

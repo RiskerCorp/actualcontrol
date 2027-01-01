@@ -21,18 +21,14 @@ class QTextStream;
 class QSettings;
 class QString;
 class QFile;
-class ServerConfigDialog;
 
 class ServerConfig : public ComputerConfig
 {
-  friend class ServerConfigDialog;
   friend QTextStream &operator<<(QTextStream &outStream, const ServerConfig &config);
 
 public:
   explicit ServerConfig(int columns = kServerGridWidth, int rows = kServerGridHeight);
   ~ServerConfig() = default;
-
-  bool operator==(const ServerConfig &sc) const;
 
   const ComputerList &computers() const
   {
@@ -53,9 +49,6 @@ public:
   bool isFull() const;
   void commit();
   QString getServerName() const;
-  void updateServerName();
-  QString configFile() const;
-  bool useExternalConfig() const;
   void addClient(const QString &clientName);
   //! Places this computer in the grid if it is not there yet, so the
   //! arrangement shows it before any client connects
@@ -66,6 +59,10 @@ public:
   //! computer there. @return false if an index is out of range
   bool moveComputer(int from, int to);
 
+  //! Keep the cursor on @p computer in that corner of its screen, or let it
+  //! cross there again. @return false if there is no such computer
+  bool setDeadCorner(const QString &computer, SwitchCorner corner, bool dead);
+
 private:
   void recall();
   void setupComputers();
@@ -74,16 +71,10 @@ private:
   {
     return m_computers;
   }
-  void setComputers(const ComputerList &computers)
-  {
-    m_computers = computers;
-  }
   void addComputer(const Computer &computer)
   {
     m_computers.append(computer);
   }
-  void setConfigFile(const QString &configFile) const;
-  void setUseExternalConfig(bool useExternalConfig) const;
   HotkeyList &hotkeys()
   {
     return m_Hotkeys;

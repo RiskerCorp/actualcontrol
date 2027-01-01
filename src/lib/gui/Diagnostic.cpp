@@ -9,33 +9,14 @@
 
 #include "common/Settings.h"
 
-#include <QCoreApplication>
 #include <QDir>
-#include <QProcess>
 
 namespace deskflow::gui::diagnostic {
 
-void restart()
-{
-  QString program = QCoreApplication::applicationFilePath();
-  QStringList arguments = QCoreApplication::arguments();
-
-  // look for and remove --reset option if found
-  if (int resetIndex = arguments.indexOf("--reset"); resetIndex != -1)
-    arguments.remove(resetIndex);
-
-  qInfo("launching new process: %s", qPrintable(program));
-  QProcess::startDetached(program, arguments);
-
-  qDebug("exiting current process");
-  QCoreApplication::exit();
-}
-
-void clearSettings(bool enableRestart)
+void clearSettings()
 {
   qDebug("clearing settings");
   Settings::proxy().clear();
-  Settings::clearState();
 
   // save but do not emit saving signal which will prevent the current state of
   // the app config and server configs from being applied.
@@ -46,13 +27,6 @@ void clearSettings(bool enableRestart)
   profileDir.removeRecursively();
   // an empty folder: without one the next start takes over Orbit's settings again
   profileDir.mkpath(".");
-
-  if (enableRestart) {
-    qDebug("restarting");
-    restart();
-  } else {
-    qDebug("skipping restart");
-  }
 }
 
 } // namespace deskflow::gui::diagnostic

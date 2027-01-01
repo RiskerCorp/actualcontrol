@@ -20,7 +20,7 @@ void DiagnosticTests::clearedSettingsStayCleared()
   QCOMPARE(Settings::value(Settings::Client::RemoteHost).toString(), "mini.local");
 
   const auto folder = Settings::settingsPath();
-  deskflow::gui::diagnostic::clearSettings(false);
+  deskflow::gui::diagnostic::clearSettings();
 
   // what the app does when it starts again: Orbit's settings must not return
   QVERIFY(!importOrbitSettings(orbit, folder));

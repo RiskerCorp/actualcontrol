@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -124,7 +125,7 @@ private:
   ConnectionResult handleMessage(const uint8_t *code);
   void handleKeepAliveAlarm();
   void requestDisconnect(const char *message);
-  void requestRefuseConnection(deskflow::core::ConnectionRefusal reason, const char *message);
+  void requestRefuseConnection(const char *message);
 
   // message handlers
   void enter();

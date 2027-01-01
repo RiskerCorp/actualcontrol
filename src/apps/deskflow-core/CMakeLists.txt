@@ -3,6 +3,7 @@
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 set(target ${CMAKE_PROJECT_NAME}-core)
 
@@ -24,7 +25,7 @@ target_link_libraries(
   platform
   server
   app
-  Qt6::Widgets
+  Qt6::Gui
   ${libs})
 
 install(

@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "CoreArgParser.h"
@@ -20,8 +21,8 @@
 
 #include "platform/OSXQuitHandler.h"
 
-#include <QApplication>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QSharedMemory>
 #include <QTextStream>
 #include <QThread>
@@ -68,8 +69,8 @@ App *createApp(const CoreArgParser &parser, EventQueue &events, const QString &p
 
 int main(int argc, char **argv)
 {
-  QApplication::setApplicationName(QStringLiteral("%1 Core").arg(kAppName));
-  QApplication app(argc, argv);
+  QCoreApplication::setApplicationName(QStringLiteral("%1 Core").arg(kAppName));
+  QGuiApplication app(argc, argv);
 
   // These are never destroyed: threads that nobody waits for (a slow file scan,
   // a Touch ID prompt, the drag helper) may still use them while we exit.
@@ -130,10 +131,10 @@ int main(int argc, char **argv)
   ipcServer->listen();
 
   QThread coreThread;
-  QObject::connect(&coreThread, &QThread::finished, &app, &QApplication::quit);
+  QObject::connect(&coreThread, &QThread::finished, &app, &QCoreApplication::quit);
   coreApp->run(coreThread);
 
-  int exitCode = QApplication::exec();
+  int exitCode = QGuiApplication::exec();
   coreThread.wait();
 
   if (exitCode == s_exitSuccess) {

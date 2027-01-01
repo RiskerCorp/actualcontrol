@@ -34,32 +34,8 @@ SPDX-License-Identifier = "GPL-2.0-only"
 
 [[annotations]]
 path = [
-   "src/apps/res/icons/actualcontrol-*/actions/**/*.svg"
- , "src/apps/res/icons/actualcontrol-*/devices/**/*.svg"
- , "src/apps/res/icons/actualcontrol-*/places/**/*.svg"
- , "src/apps/res/icons/actualcontrol-*/status/**/*.svg"
-]
-SPDX-FileCopyrightText = "Kde Breeze Icons"
-SPDX-License-Identifier = "LGPL-2.1-only"
-
-[[annotations]]
-path = "src/apps/res/icons/actualcontrol-*/index.theme"
-SPDX-FileCopyrightText = "Chris Rizzitello <sithlord48@gmail.com>"
-SPDX-License-Identifier = "LGPL-2.1-only"
-
-[[annotations]]
-path = [
-   "src/lib/gui/mainwindow/MainWindow.ui"
- , "src/lib/gui/dialogs/**/*.ui"
-]
-SPDX-FileCopyrightText = "Deskflow Developers"
-SPDX-License-Identifier = "GPL-2.0-only WITH LicenseRef-OpenSSL-Exception"
-
-[[annotations]]
-path = [
    "src/apps/res/ActualControl.icon/**"
  , "src/apps/res/ActualControl.icns"
- , "src/apps/res/icons/actualcontrol-*/apps/**/*.svg"
  , "docs/images/actualcontrol-icon.png"
 ]
 SPDX-FileCopyrightText = "Nucleo"

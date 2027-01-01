@@ -29,8 +29,6 @@
 #include "net/IDataSocket.h"
 #include "net/ISocketFactory.h"
 
-#include <QMetaEnum>
-
 void Client::setServerAddress(const NetworkAddress &address)
 {
   m_serverAddress = address;
@@ -99,11 +97,8 @@ void Client::disconnect(const char *msg)
   }
 }
 
-void Client::refuseConnection(deskflow::core::ConnectionRefusal reason, const char *msg)
+void Client::refuseConnection(const char *msg)
 {
-  const auto metaEnum = QMetaEnum::fromType<deskflow::core::ConnectionRefusal>();
-  ipcSendToClient("connectionRefused", metaEnum.valueToKey(static_cast<int>(reason)));
-
   cleanup();
 
   if (msg) {
@@ -370,7 +365,7 @@ void Client::handleDisconnectRequested(const Event &event)
   }
 
   if (request->kind() == DisconnectRequest::Kind::Refuse) {
-    refuseConnection(request->refusalReason(), request->message());
+    refuseConnection(request->message());
   } else {
     disconnect(request->message());
   }

@@ -15,6 +15,8 @@ enum PanelAction: Sendable {
     case answerConnectClient(code: String?)
     case cancelConnectClient
     case moveComputer(from: GridCell, to: GridCell)
+    case setDeadCorner(computer: String, ScreenCorner, Bool)
+    case setScrollSpeed(Double)
     case setScreenUnlockPassword(String)
     case removeScreenUnlockPassword
     case restart
@@ -29,6 +31,8 @@ enum PanelAction: Sendable {
         case .answerConnectClient: "answerConnectClient"
         case .cancelConnectClient: "cancelConnectClient"
         case .moveComputer: "moveComputer"
+        case .setDeadCorner: "setDeadCorner"
+        case .setScrollSpeed: "setScrollSpeed"
         case .setScreenUnlockPassword: "setScreenUnlockPassword"
         case .removeScreenUnlockPassword: "removeScreenUnlockPassword"
         case .restart: "restart"
@@ -44,6 +48,9 @@ enum PanelAction: Sendable {
         case .answerConnectClient(let code): code.map { ["code": $0] } ?? [:]
         case .moveComputer(let from, let to):
             ["fromColumn": from.column, "fromRow": from.row, "toColumn": to.column, "toRow": to.row]
+        case .setDeadCorner(let computer, let corner, let value):
+            ["computer": computer, "corner": corner.rawValue, "value": value]
+        case .setScrollSpeed(let speed): ["value": speed]
         case .setScreenUnlockPassword(let password): ["password": password]
         case .useThisMac, .cancelConnectClient, .removeScreenUnlockPassword, .restart, .quit: [:]
         }

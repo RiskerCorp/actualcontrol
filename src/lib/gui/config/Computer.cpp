@@ -20,6 +20,16 @@ Computer::Computer(const QString &name)
   setName(name);
 }
 
+void Computer::setDeadCorner(SwitchCorner corner, bool dead)
+{
+  if (dead && m_SwitchCornerSize <= 0) {
+    // corners that were set without a size did nothing: they stay that way
+    m_SwitchCorners.fill(false);
+    m_SwitchCornerSize = kDeadCornerSize;
+  }
+  m_SwitchCorners[static_cast<int>(corner)] = dead;
+}
+
 void Computer::loadSettings(QSettingsProxy &settings)
 {
   const auto name = settings.value("name").toString();
@@ -35,7 +45,7 @@ void Computer::loadSettings(QSettingsProxy &settings)
   setModifier(Shift, modifierValueFromString(Settings::value(Settings::Computer::ModifierShift.arg(name)).toString()));
   setModifier(Super, modifierValueFromString(Settings::value(Settings::Computer::ModifierSuper.arg(name)).toString()));
 
-  setSwitchCornerSize(Settings::value(Settings::Computer::SwitchCornerSize.arg(name)).toInt());
+  m_SwitchCornerSize = Settings::value(Settings::Computer::SwitchCornerSize.arg(name)).toInt();
 
   m_SwitchCorners[static_cast<int>(TopLeft)] =
       Settings::value(Settings::Computer::SwitchCornerTopLeft.arg(name)).toBool();
@@ -66,7 +76,7 @@ void Computer::saveSettings(QSettingsProxy &settings) const
   Settings::setValue(Settings::Computer::HalfDuplexCapsLock.arg(computerName), m_Fixes[static_cast<int>(CapsLock)]);
   Settings::setValue(Settings::Computer::HalfDuplexNumLock.arg(computerName), m_Fixes[static_cast<int>(NumLock)]);
   Settings::setValue(Settings::Computer::HalfDuplexScrollLock.arg(computerName), m_Fixes[static_cast<int>(ScrollLock)]);
-  Settings::setValue(Settings::Computer::SwitchCornerSize.arg(computerName), switchCornerSize());
+  Settings::setValue(Settings::Computer::SwitchCornerSize.arg(computerName), m_SwitchCornerSize);
   Settings::setValue(
       Settings::Computer::SwitchCornerTopLeft.arg(computerName), m_SwitchCorners[static_cast<int>(TopLeft)]
   );
@@ -110,5 +120,5 @@ bool Computer::operator==(const Computer &computer) const
 {
   return m_Name == computer.m_Name && m_Aliases == computer.m_Aliases && m_Modifiers == computer.m_Modifiers &&
          m_SwitchCorners == computer.m_SwitchCorners && m_SwitchCornerSize == computer.m_SwitchCornerSize &&
-         m_Fixes == computer.m_Fixes && m_Swapped == computer.m_Swapped && m_isServer == computer.m_isServer;
+         m_Fixes == computer.m_Fixes && m_isServer == computer.m_isServer;
 }

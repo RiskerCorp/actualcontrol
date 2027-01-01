@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 import SwiftUI
 
@@ -9,9 +10,12 @@ import SwiftUI
 struct ScreenTile: View {
     let computer: ArrangedComputer
     let isLifted: Bool
+    let onCorner: (ScreenCorner) -> Void
+
+    static let cornerRadius: CGFloat = 6
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 6)
+        RoundedRectangle(cornerRadius: Self.cornerRadius)
             .fill(wallpaper)
             .overlay(alignment: .top) {
                 if computer.isServer {
@@ -20,7 +24,8 @@ struct ScreenTile: View {
                         .frame(height: 7)
                 }
             }
-            .clipShape(.rect(cornerRadius: 6))
+            .overlay { corners }
+            .clipShape(.rect(cornerRadius: Self.cornerRadius))
             .overlay {
                 VStack(spacing: 1) {
                     Text(computer.name)
@@ -34,13 +39,23 @@ struct ScreenTile: View {
                 }
                 .foregroundStyle(.white)
                 .padding(.horizontal, 6)
+                .allowsHitTesting(false)
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: Self.cornerRadius)
                     .strokeBorder(.black.opacity(0.35), lineWidth: 1)
             }
             .padding(1)
             .shadow(color: .black.opacity(isLifted ? 0.35 : 0), radius: 6, y: 3)
+    }
+
+    private var corners: some View {
+        ZStack {
+            ForEach(ScreenCorner.allCases, id: \.self) { corner in
+                ScreenCornerMark(corner: corner, isDead: computer.deadCorners.contains(corner)) { onCorner(corner) }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: corner.alignment)
+            }
+        }
     }
 
     private var wallpaper: LinearGradient {

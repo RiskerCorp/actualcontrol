@@ -59,10 +59,6 @@ public:
   {
     return m_mode;
   }
-  QString secureSocketVersion() const
-  {
-    return m_secureSocketVersion;
-  }
   bool isStarted() const
   {
     return m_processState == ProcessState::Started;
@@ -88,16 +84,12 @@ public:
 
 Q_SIGNALS:
   void error(deskflow::gui::CoreProcess::Error error);
-  void logLine(const QString &line);
   void connectionStateChanged(deskflow::core::ConnectionState state);
   void processStateChanged(deskflow::core::ProcessState state);
-  void secureSocket(bool enabled);
   void connectedClientsChanged(const QStringList &clients);
-  void securityLevelChanged(QString securityLevel);
   void unrecognisedClient(const QString &clientName);
   //! Server: a computer opened a connection, it isn't connected yet
   void clientConnecting();
-  void connectionRefused(deskflow::core::ConnectionRefusal reason);
   void retryIn(int seconds);
   void peerFingerprint(const QString &fingerprint);
   void missingKeyboardLayouts(const QString &layouts);
@@ -130,7 +122,6 @@ private:
   ConnectionState m_connectionState = ConnectionState::Disconnected;
   Settings::CoreMode m_mode = Settings::CoreMode::None;
   QMutex m_processMutex;
-  QString m_secureSocketVersion;
   QTimer m_retryTimer;
   deskflow::gui::ipc::CoreIpcClient *m_coreIpcClient = nullptr;
   QProcess *m_process = nullptr;

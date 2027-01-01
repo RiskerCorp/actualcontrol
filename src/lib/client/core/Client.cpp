@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
  */
 
 #include "client/core/Client.h"
@@ -22,13 +23,6 @@
 
 Client::DisconnectRequest::DisconnectRequest(Kind kind, const char *message)
     : m_kind(kind),
-      m_message(message != nullptr ? message : "")
-{
-}
-
-Client::DisconnectRequest::DisconnectRequest(deskflow::core::ConnectionRefusal reason, const char *message)
-    : m_kind(Kind::Refuse),
-      m_refusalReason(reason),
       m_message(message != nullptr ? message : "")
 {
 }

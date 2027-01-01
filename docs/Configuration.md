@@ -63,17 +63,10 @@ This section contains general options it will begin with `[core]`
 
 This section contains options used by the GUI it will begin with `[gui]`
 
-|Option                          | Valid Values      |Description|
-|:-------------------------------|:-----------------:|:-----------|
-| autoHide                       | `true` or `false` | When true the app will hide itself on start up [default: false] |
-| closeReminder                  | `true` or `false` | Used to track if we have shown the reminder that when you close the app it remain running in the background  [default: true]|
-| closeToTray                    | `true` or `false` | When `true` the gui will run in the systemTray when its closed [default: true] |
-| logExpanded                    | `true` or `false` | Should the log section of the GUI be opened [default: false] |
-| symbolicTrayIcon               | `true` or `false` | When true use the monocolor (symbolic) icon false uses a colorful icon for the tray [default: true] |
-| showGenericClientFailureDialog | `true` or `false` | When `true` client connection errors will not show popup error messages [default: true] |
-| shownFirstConnectedMessage     | `true` or `false` | When `true` GUI has shown the user the message for connecting the first time [default: false] |
-| shownVerionInTitle             | `true` or `false` | When `true` GUI will include the version in the window title [default: false] |
-| startCoreWithGui               | `true` or `false` | When true the Core will be started with the GUI. It is set to the Core's state on exit. |
+|Option                       | Valid Values      |Description|
+|:----------------------------|:-----------------:|:-----------|
+| animatedMenuBarIcon         | `true` or `false` | When `true` the menu bar icon shows the connection state with color and movement [default: false] |
+| ignoreMissingKeyboardLayouts | `true` or `false` | When `true` there is no message about keyboard layouts of the other computer that are missing on this one [default: false] |
 
 ### Log
 
@@ -249,7 +242,6 @@ end
 
 | Options | Value Values| Description|
 |:--------|:-----------:|:-----------|
-|screenSaverSync| `true` or `false`| ''Note: Removed in v1.14.1'' If set to ''false'' then Deskflow won't synchronize screen savers. Client screen savers will start according to their individual configurations. The server screen saver won't start if there is input, even if that input is directed toward a client computer.|
 |keystroke(key) | actions | Binds the ''key'' combination key to the given ''actions''. ''key'' is an optional list of modifiers (''shift'', ''control'', ''alt'', ''meta'' or ''super'') optionally followed by a character or a key name, all separated by + (plus signs). You must have either modifiers or a character/key name or both. See below for `valid key names` and `actions`. Keyboard hot keys are handled while the cursor any computer. Separate actions can be assigned to press and release.|
 |mousebutton(button) | actions| Binds the modifier and mouse button combination ''button'' to the given ''actions''. ''button'' is an optional list of modifiers (''shift'', ''control'', ''alt'', ''meta'' or ''super'') followed by a button number. The primary button (the left button for right handed users) is button 1, the middle button is 2, etc. Actions can be found below. Mouse button actions are not handled while the cursor is on the server. You cannot use these to perform an action while on the server. Separate actions can be assigned to press and release.|
 

@@ -260,21 +260,21 @@ void OSXComputer::fakeMouseRelativeMove(int32_t dx, int32_t dy) const
 
 void OSXComputer::fakeMouseWheel(ScrollDelta delta) const
 {
-  if (delta.x != 0 || delta.y != 0) {
-    delta = applyScrollModifier(
-        {static_cast<int32_t>(delta.x / s_scrollDelta), static_cast<int32_t>(delta.y / s_scrollDelta)}
-    );
-    // create a scroll event, post it and release it.  not sure if kCGScrollEventUnitLine
-    // is the right choice here over kCGScrollEventUnitPixel
-    CGEventRef scrollEvent = CGEventCreateScrollWheelEvent(nullptr, kCGScrollEventUnitLine, 2, delta.y, delta.x);
+  const auto x = m_wheelX.turn(delta.x, xScrollScale());
+  const auto y = m_wheelY.turn(delta.y, yScrollScale());
+  if (x == 0 && y == 0)
+    return;
 
-    // Fix for sticky keys
-    CGEventFlags modifiers = m_keyState->getModifierStateAsOSXFlags();
-    CGEventSetFlags(scrollEvent, modifiers);
+  // create a scroll event, post it and release it.  not sure if kCGScrollEventUnitLine
+  // is the right choice here over kCGScrollEventUnitPixel
+  CGEventRef scrollEvent = CGEventCreateScrollWheelEvent(nullptr, kCGScrollEventUnitLine, 2, y, x);
 
-    CGEventPost(kCGHIDEventTap, scrollEvent);
-    CFRelease(scrollEvent);
-  }
+  // Fix for sticky keys
+  CGEventFlags modifiers = m_keyState->getModifierStateAsOSXFlags();
+  CGEventSetFlags(scrollEvent, modifiers);
+
+  CGEventPost(kCGHIDEventTap, scrollEvent);
+  CFRelease(scrollEvent);
 }
 
 void OSXComputer::fakeTrackpadEvent(const std::string &bytes)
@@ -285,11 +285,9 @@ void OSXComputer::fakeTrackpadEvent(const std::string &bytes)
   }
   // trackpad scrolls get this client's scroll settings and modifier keys,
   // as fakeMouseWheel() gives the others
-  constexpr int32_t kUnit = 1 << 16;
-  const auto scale = applyScrollModifier({kUnit, kUnit});
   deskflow::osx::gesture::PostOptions options;
-  options.scrollScaleX = static_cast<double>(scale.x) / kUnit;
-  options.scrollScaleY = static_cast<double>(scale.y) / kUnit;
+  options.scrollScaleX = xScrollScale();
+  options.scrollScaleY = yScrollScale();
   options.flags = m_keyState->getModifierStateAsOSXFlags();
   if (!deskflow::osx::gesture::post(bytes, options)) {
     LOG_DEBUG("ignoring trackpad event this macOS cannot read (%zu bytes)", bytes.size());

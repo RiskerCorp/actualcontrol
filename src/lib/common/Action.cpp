@@ -65,7 +65,7 @@ const KeySequence &Action::keySequence() const
 void Action::loadSettings(QSettings &settings)
 {
   m_keySequence.loadSettings(settings);
-  setType(settings.value(SettingsKeys::ActionType, static_cast<int>(Type::keyDown)).toInt());
+  m_type = settings.value(SettingsKeys::ActionType, static_cast<int>(Type::keyDown)).toInt();
 
   m_typeComputerNames.clear();
   int numTypeComputers = settings.beginReadArray(SettingsKeys::ComputerNames);
@@ -75,12 +75,12 @@ void Action::loadSettings(QSettings &settings)
   }
   settings.endArray();
 
-  setSwitchComputerName(settings.value(SettingsKeys::SwitchToComputer).toString());
-  setSwitchDirection(settings.value(SettingsKeys::SwitchDirection, static_cast<int>(SwitchDirection::left)).toInt());
-  setLockCursorMode(settings.value(SettingsKeys::LockToComputer, static_cast<int>(LockCursorMode::toggle)).toInt());
-  setActiveOnRelease(settings.value(SettingsKeys::ActiveOnRelease, false).toBool());
-  setHaveComputers(settings.value(SettingsKeys::HasComputers, false).toBool());
-  setRestartServer(settings.value(SettingsKeys::RestartServer, false).toBool());
+  m_switchComputerName = settings.value(SettingsKeys::SwitchToComputer).toString();
+  m_switchDirection = settings.value(SettingsKeys::SwitchDirection, static_cast<int>(SwitchDirection::left)).toInt();
+  m_lockCursorMode = settings.value(SettingsKeys::LockToComputer, static_cast<int>(LockCursorMode::toggle)).toInt();
+  m_activeOnRelease = settings.value(SettingsKeys::ActiveOnRelease, false).toBool();
+  m_hasComputers = settings.value(SettingsKeys::HasComputers, false).toBool();
+  m_restartServer = settings.value(SettingsKeys::RestartServer, false).toBool();
 }
 
 void Action::saveSettings(QSettings &settings) const
@@ -113,25 +113,6 @@ QStringList Action::typeComputerNames() const
   return m_typeComputerNames;
 }
 
-void Action::clearComputers()
-{
-  m_typeComputerNames.clear();
-}
-
-void Action::addComputer(const QString &computer)
-{
-  if (m_typeComputerNames.contains(computer))
-    return;
-  m_typeComputerNames.append(computer);
-}
-
-void Action::removeComputer(const QString &computer)
-{
-  if (!m_typeComputerNames.contains(computer))
-    return;
-  m_typeComputerNames.removeAll(computer);
-}
-
 const QString &Action::switchComputerName() const
 {
   return m_switchComputerName;
@@ -155,44 +136,4 @@ bool Action::activeOnRelease() const
 bool Action::haveComputers() const
 {
   return m_hasComputers;
-}
-
-void Action::setKeySequence(const KeySequence &seq)
-{
-  m_keySequence = seq;
-}
-
-void Action::setType(int t)
-{
-  m_type = t;
-}
-
-void Action::setSwitchComputerName(const QString &n)
-{
-  m_switchComputerName = n;
-}
-
-void Action::setSwitchDirection(int d)
-{
-  m_switchDirection = d;
-}
-
-void Action::setLockCursorMode(int m)
-{
-  m_lockCursorMode = m;
-}
-
-void Action::setActiveOnRelease(bool b)
-{
-  m_activeOnRelease = b;
-}
-
-void Action::setHaveComputers(bool b)
-{
-  m_hasComputers = b;
-}
-
-void Action::setRestartServer(bool b)
-{
-  m_restartServer = b;
 }

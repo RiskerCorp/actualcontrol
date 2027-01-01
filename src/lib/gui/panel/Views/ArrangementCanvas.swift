@@ -1,14 +1,17 @@
 // SPDX-FileCopyrightText: (C) 2026 Lucas Magotteaux
 // SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
 // Orbit file added: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+// Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
 
 import SwiftUI
 
 /// The computers arranged like displays in macOS: drag a screen to move it.
 /// It snaps to a grid position, swapping with the computer already there.
+/// A click on a corner of a screen keeps the cursor from crossing there.
 struct ArrangementCanvas: View {
     let arrangement: Arrangement
     let onMove: (GridCell, GridCell) -> Void
+    let onCorner: (ScreenCorner, ArrangedComputer.ID) -> Void
 
     @State private var size = CGSize.zero
     @State private var drag: ArrangementDrag?
@@ -31,18 +34,26 @@ struct ArrangementCanvas: View {
                 let frame = layout.frame(for: computer.cell)
                 let isDragged = drag?.computer == computer.id
                 let offset = isDragged ? drag?.translation ?? .zero : .zero
-                ScreenTile(computer: computer, isLifted: isDragged)
+                ScreenTile(computer: computer, isLifted: isDragged) { onCorner($0, computer.id) }
                     .frame(width: frame.width, height: frame.height)
                     .position(x: frame.midX + offset.width, y: frame.midY + offset.height)
                     .zIndex(isDragged ? 1 : 0)
                     .gesture(dragGesture(for: computer, layout: layout))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(computer.name)
-                    .accessibilityValue(computer.isServer ? Text("Server") : Text("Client"))
+                    .accessibilityValue(value(of: computer))
                     .accessibilityAction(named: "Move left") { move(computer, columns: -1, rows: 0) }
                     .accessibilityAction(named: "Move right") { move(computer, columns: 1, rows: 0) }
                     .accessibilityAction(named: "Move up") { move(computer, columns: 0, rows: -1) }
                     .accessibilityAction(named: "Move down") { move(computer, columns: 0, rows: 1) }
+                    .accessibilityActions {
+                        ForEach(ScreenCorner.allCases, id: \.self) { corner in
+                            let isDead = computer.deadCorners.contains(corner)
+                            Button("\(isDead ? "Let the cursor cross" : "Keep the cursor from crossing") at the \(corner.title)") {
+                                onCorner(corner, computer.id)
+                            }
+                        }
+                    }
             }
         }
         .frame(maxWidth: .infinity)
@@ -73,6 +84,12 @@ struct ArrangementCanvas: View {
                 }
                 drag = nil
             }
+    }
+
+    private func value(of computer: ArrangedComputer) -> Text {
+        let role = computer.isServer ? "Server" : "Client"
+        let corners = ScreenCorner.allCases.filter(computer.deadCorners.contains).map(\.title)
+        return Text(corners.isEmpty ? role : "\(role), the cursor stays at the \(corners.formatted())")
     }
 
     private func move(_ computer: ArrangedComputer, columns: Int, rows: Int) {

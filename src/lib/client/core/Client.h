@@ -56,16 +56,10 @@ public:
     };
 
     DisconnectRequest(Kind kind, const char *message);
-    DisconnectRequest(deskflow::core::ConnectionRefusal reason, const char *message);
 
     Kind kind() const
     {
       return m_kind;
-    }
-
-    deskflow::core::ConnectionRefusal refusalReason() const
-    {
-      return m_refusalReason;
     }
 
     const char *message() const
@@ -75,7 +69,6 @@ public:
 
   private:
     Kind m_kind = Kind::Disconnect;
-    deskflow::core::ConnectionRefusal m_refusalReason = deskflow::core::ConnectionRefusal::ProtocolError;
     std::string m_message;
   };
 
@@ -129,7 +122,7 @@ public:
   Disconnects from the server with an optional error message.
   Unlike disconnect this function doesn't try to use other ip addresses
   */
-  void refuseConnection(deskflow::core::ConnectionRefusal reason, const char *msg);
+  void refuseConnection(const char *msg);
 
   //! Notify of handshake complete
   /*!

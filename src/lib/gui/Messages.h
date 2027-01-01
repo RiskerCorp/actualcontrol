@@ -8,21 +8,9 @@
 
 #pragma once
 
-#include <QMessageLogContext>
-#include <QString>
-
-#include <common/Enums.h>
-
-class QWidget;
-
 namespace deskflow::gui::messages {
 
-void messageHandler(QtMsgType type, const QMessageLogContext &context, const QString &msg);
-
-void raiseCriticalDialog();
-
-void showFirstConnectedMessage(QWidget *parent);
-
-void showCloseReminder(QWidget *parent);
+//! From now on, log messages go to the terminal and errors also to the screen
+void installHandler();
 
 } // namespace deskflow::gui::messages
