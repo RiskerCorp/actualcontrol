@@ -58,6 +58,19 @@ func coreTests() async {
         expect(core.process.state, .stopped)
     }
 
+    await Test("nothing starts it again once the app quits") {
+        let core = try FakeCore("quits", "trap 'exit 0' TERM; while :; do sleep 0.05; done")
+        core.process.start()
+        try await until("it started") { core.starts == 1 }
+        // as when the user just chose another mode
+        core.process.onStateChange = { if $0 == .stopped { core.process.start() } }
+        core.process.stop()
+        await core.process.end()
+        try await Task.sleep(for: .seconds(0.3))
+        expect(core.process.state, .stopped)
+        expect(core.starts, 1)
+    }
+
     await Test("a core that is not there") {
         let core = CoreProcess()
         core.executable = testFolder.appendingPathComponent("nothing")

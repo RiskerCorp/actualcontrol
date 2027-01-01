@@ -19,6 +19,14 @@ enum Bonjour {
     static let roleKey = "role"
     static let clientRole = "client"
 
+    /// What is under `key` in the TXT record of another computer, which may hold
+    /// anything: NetService.dictionary(fromTXTRecord:) crashes on a key without "="
+    static func value(_ key: String, in record: UnsafeRawBufferPointer) -> String? {
+        var length: UInt8 = 0
+        guard let value = TXTRecordGetValuePtr(UInt16(record.count), record.baseAddress, key, &length) else { return nil }
+        return String(decoding: UnsafeRawBufferPointer(start: value, count: Int(length)), as: UTF8.self)
+    }
+
     /// One operation of macOS, which answers on the main thread until this goes
     @MainActor
     final class Operation {

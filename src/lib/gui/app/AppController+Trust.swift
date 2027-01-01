@@ -14,12 +14,13 @@ extension AppController {
     /// A computer connects with a certificate this one doesn't know: asks the user
     /// about it, once. `name` is empty when the certificate has none.
     func checkCertificate(_ hex: String, of name: String) async {
-        guard let certificate = Data(hex: hex), !checkedCertificates.contains(hex) else { return }
-        let isClient = core.mode == .client
+        let mode = core.mode
+        guard let certificate = Data(hex: hex), !checkedCertificates[mode, default: []].contains(hex) else { return }
+        let isClient = mode == .client
         let trusted = isClient ? SettingsFile.trustedServersFile : SettingsFile.trustedClientsFile
         guard !TrustedComputers.file(trusted, contains: certificate) else { return }
 
-        checkedCertificates.insert(hex)
+        checkedCertificates[mode, default: []].insert(hex)
         // no more tries meanwhile
         if isClient { core.stop() }
         guard await askToTrust(name, isServer: isClient) else {
@@ -29,7 +30,7 @@ extension AppController {
             Log.error("could not write \(trusted)")
             return core.stop()
         }
-        checkedCertificates.remove(hex)
+        checkedCertificates[mode]?.remove(hex)
         // the user may have chosen something else meanwhile
         if isClient, core.mode == .client { startCore() }
     }

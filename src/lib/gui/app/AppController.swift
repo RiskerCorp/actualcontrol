@@ -56,8 +56,9 @@ final class AppController {
     }
 
     // trust
-    /// Certificates the user was asked about already
-    var checkedCertificates: Set<String> = []
+    /// Certificates the user was asked about already, by the mode this Mac was in:
+    /// one refused as a client may still be the server to use
+    var checkedCertificates: [CoreMode: Set<String>] = [:]
 
     static let clientConnectTime: TimeInterval = 30
 
@@ -94,6 +95,7 @@ final class AppController {
 
     /// Before the app quits
     func end() async {
+        startsWhenStopped = false
         panel.hide()
         panel.hideCode()
         advertiser.stop()

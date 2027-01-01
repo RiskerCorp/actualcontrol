@@ -8,6 +8,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -26,8 +27,8 @@ constexpr std::string_view kNothing = "@Invalid()";
 //! By key, such as "core/port", the value as it is written in the file
 using Entries = std::map<std::string, std::string>;
 
-//! No entries if there is no file at @p path
-Entries read(const std::string &path);
+//! No entries if there is no file at @p path, nothing if it can't be read
+std::optional<Entries> read(const std::string &path);
 
 //! Replaces the file at once, so no one ever reads half of it
 bool write(const std::string &path, const Entries &entries);

@@ -42,6 +42,8 @@ final class CoreProcess {
     /// Ends it when it doesn't stop by itself
     private let stopTimeout = Delay()
     private var startsWhenEnded = false
+    /// The app quits: nothing starts it again
+    private(set) var isEnding = false
     /// Told once it runs no more
     private var whenStopped: [() -> Void] = []
 
@@ -51,7 +53,7 @@ final class CoreProcess {
     var executable = Bundle.main.executableURL!.deletingLastPathComponent().appendingPathComponent(AppInfo.coreName)
 
     func start() {
-        guard mode != .none, state == .stopped || state == .retryPending else {
+        guard !isEnding, mode != .none, state == .stopped || state == .retryPending else {
             return Log.warning("not starting the core: it is \(state), as a \(mode)")
         }
         Log.info("starting the core as a \(mode)")
@@ -118,6 +120,7 @@ final class CoreProcess {
 
     /// For when the app quits: returns once the core has stopped
     func end() async {
+        isEnding = true
         stop()
         guard process != nil else { return }
         await withCheckedContinuation { continuation in

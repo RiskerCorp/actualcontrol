@@ -43,7 +43,8 @@ bool importOrbitSettings(const std::string &orbitDir, const std::string &newDir)
     // settings that point to a file in the old folder
     const auto file = (work / settingsName).string();
     const auto oldPrefix = orbitDir + "/";
-    auto entries = IniFile::read(file);
+    const auto before = IniFile::read(file);
+    auto entries = before.value_or(IniFile::Entries());
     for (auto &[key, value] : entries) {
       const auto texts = IniFile::decode(value);
       if (texts.size() != 1 || !texts.front().starts_with(oldPrefix))
@@ -52,7 +53,7 @@ bool importOrbitSettings(const std::string &orbitDir, const std::string &newDir)
       const auto newName = newNames.find(oldName);
       value = IniFile::encode(newDir + "/" + (newName == newNames.end() ? oldName : newName->second));
     }
-    if (!IniFile::write(file, entries))
+    if (!before || !IniFile::write(file, entries))
       error = std::make_error_code(std::errc::io_error);
   }
 

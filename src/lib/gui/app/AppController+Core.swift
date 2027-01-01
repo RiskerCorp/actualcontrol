@@ -61,6 +61,8 @@ extension AppController {
     }
 
     func coreStateChanged(to state: ProcessState) {
+        // the app quits: don't advertise or start again
+        guard !core.isEnding else { return }
         updateStatus()
         updateAdvertising()
         // a server that stops doesn't say that its clients are gone

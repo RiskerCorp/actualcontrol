@@ -110,10 +110,15 @@ private final class Entry {
                 { _, _, interface, error, _, host, port, textLength, text, context in
                     guard let context, error == kDNSServiceErr_NoError, let host else { return }
                     let entry = Unmanaged<Entry>.fromOpaque(context).takeUnretainedValue()
-                    let record = text.map { NetService.dictionary(fromTXTRecord: Data(bytes: $0, count: Int(textLength))) } ?? [:]
+                    let record = UnsafeRawBufferPointer(start: text, count: text == nil ? 0 : Int(textLength))
+                    let controlPort = Bonjour.value(Bonjour.controlPortKey, in: record).flatMap(UInt16.init) ?? 0
+                    let isClient = Bonjour.value(Bonjour.roleKey, in: record) == Bonjour.clientRole
                     let name = String(cString: host)
                     MainActor.assumeIsolated {
-                        entry.resolved(host: name, port: UInt16(bigEndian: port), record: record, interface: interface)
+                        entry.resolved(
+                            host: name, port: UInt16(bigEndian: port), controlPort: controlPort, isClient: isClient,
+                            interface: interface
+                        )
                     }
                 },
                 Unmanaged.passUnretained(self).toOpaque()
@@ -121,14 +126,12 @@ private final class Entry {
         }
     }
 
-    private func resolved(host: String, port: UInt16, record: [String: Data], interface: UInt32) {
-        func value(_ key: String) -> String? { record[key].map { String(decoding: $0, as: UTF8.self) } }
-
+    private func resolved(host: String, port: UInt16, controlPort: UInt16, isClient: Bool, interface: UInt32) {
         var computer = computer
         computer.host = host.hasSuffix(".") ? String(host.dropLast()) : host
         computer.port = port
-        computer.controlPort = value(Bonjour.controlPortKey).flatMap(UInt16.init) ?? 0
-        computer.isClient = value(Bonjour.roleKey) == Bonjour.clientRole
+        computer.controlPort = controlPort
+        computer.isClient = isClient
         guard !isResolved || computer != self.computer else { return }
 
         let isOtherHost = computer.host != self.computer.host

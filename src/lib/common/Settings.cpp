@@ -8,6 +8,7 @@
 
 #include "Settings.h"
 
+#include "base/FinalAction.h"
 #include "base/Log.h"
 #include "base/LogLevel.h"
 #include "common/Constants.h"
@@ -23,7 +24,10 @@
 #include <ranges>
 #include <set>
 
+#include <fcntl.h>
+#include <sys/file.h>
 #include <sys/utsname.h>
+#include <unistd.h>
 
 namespace fs = std::filesystem;
 using IniFile::Entries;
@@ -398,6 +402,7 @@ public:
   void open(const std::string &file)
   {
     m_file = fs::absolute(file).lexically_normal();
+    m_entries.clear();
     change([](Entries &entries) {
       upgrade(entries);
       clean(entries);
@@ -413,10 +418,18 @@ public:
   //! Has @p edit change what is in the file now
   template <typename Edit> void change(const Edit &edit)
   {
+    // the app and the core take turns, or one undoes what the other just set.
+    // The lock is on the folder: the file itself is replaced.
+    const int folder = ::open(fs::path(m_file).parent_path().c_str(), O_RDONLY | O_CLOEXEC);
+    const auto unlock = deskflow::finally([folder] { ::close(folder); });
+    flock(folder, LOCK_EX);
+
     const auto before = IniFile::read(m_file);
-    m_entries = before;
+    if (before)
+      m_entries = *before;
     edit(m_entries);
-    if (m_entries != before && !IniFile::write(m_file, m_entries))
+    // a file that can't be read now keeps what is in it
+    if (m_entries != before && (!before || !IniFile::write(m_file, m_entries)))
       LOG_WARN("settings not saved: %s", m_file.c_str());
   }
 
@@ -450,7 +463,10 @@ void Settings::setSettingsFile(const std::string &settingsFile)
 void Settings::reload()
 {
   std::scoped_lock lock{store().m_mutex};
-  store().m_entries = IniFile::read(store().m_file);
+  if (auto entries = IniFile::read(store().m_file))
+    store().m_entries = std::move(*entries);
+  else
+    LOG_WARN("settings not read: %s", store().m_file.c_str());
 }
 
 Settings::Value Settings::value(std::string_view key)

@@ -7,11 +7,10 @@
 
 #include "IniFile.h"
 
+#include <array>
+#include <cerrno>
 #include <cstdio>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
-#include <optional>
 
 #include <strings.h>
 #include <unistd.h>
@@ -321,12 +320,18 @@ std::string format(const Entries &entries)
   return text;
 }
 
-Entries read(const std::string &path)
+std::optional<Entries> read(const std::string &path)
 {
-  std::ifstream file(path, std::ios::binary);
-  if (!file)
-    return {};
-  return parse(std::string(std::istreambuf_iterator<char>(file), {}));
+  auto *file = std::fopen(path.c_str(), "r");
+  if (file == nullptr)
+    return errno == ENOENT ? std::optional(Entries()) : std::nullopt;
+  std::string text;
+  std::array<char, 4096> part;
+  while (const auto size = std::fread(part.data(), 1, part.size(), file))
+    text.append(part.data(), size);
+  const bool isGood = std::ferror(file) == 0;
+  std::fclose(file);
+  return isGood ? std::optional(parse(text)) : std::nullopt;
 }
 
 bool write(const std::string &path, const Entries &entries)

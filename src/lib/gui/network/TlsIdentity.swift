@@ -34,10 +34,16 @@ struct TlsIdentity {
         self.identity = identity
     }
 
-    /// The one in the settings; made first when there is none or it is not as it should be
+    /// The one in the settings; made first when there is none
     static func current() -> TlsIdentity? {
         let path = SettingsFile.string(.certificate)
-        return TlsIdentity(path: path) ?? (create() ? TlsIdentity(path: path) : nil)
+        if let identity = TlsIdentity(path: path) { return identity }
+        // other computers trust the one that is there, also when it can't be used here
+        guard !FileManager.default.fileExists(atPath: path) else {
+            Log.warning("could not use the certificate in \(path)")
+            return nil
+        }
+        return create() ? TlsIdentity(path: path) : nil
     }
 
     static let smallestKey = 2048

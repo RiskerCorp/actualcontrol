@@ -41,7 +41,7 @@ TEST(takesOverEverything)
   CHECK_EQUAL(test::readFile(renamed + "/tls/trusted-clients"), "client");
   CHECK_EQUAL(test::readFile(renamed + "/tls/trusted-servers"), "server");
 
-  auto entries = IniFile::read(renamed + "/Actual Control.conf");
+  auto entries = IniFile::read(renamed + "/Actual Control.conf").value();
   const auto value = [&entries](std::string_view key) { return IniFile::decode(entries[std::string(key)]).front(); };
   CHECK_EQUAL(value(Settings::Client::RemoteHost), "mini.local");
   // a path into the old folder follows, any other path stays

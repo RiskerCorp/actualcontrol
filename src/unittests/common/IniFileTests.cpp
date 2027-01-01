@@ -66,6 +66,14 @@ TEST(everyText_comesBackTheSame)
   CHECK_EQUAL(IniFile::parse(IniFile::format(entries)), entries);
 }
 
+TEST(read_tellsNoFileFromOneItCantRead)
+{
+  const test::TempFolder folder;
+  CHECK_EQUAL(IniFile::read(folder / "none.conf").value(), IniFile::Entries());
+  // opens, and then gives an error, like a file on a broken disk
+  CHECK(!IniFile::read(folder.path()));
+}
+
 TEST(write_replacesFileBehindLink)
 {
   const test::TempFolder folder;
