@@ -14,7 +14,6 @@
 #include "common/Settings.h"
 #include "common/UrlConstants.h"
 #include "common/VersionInfo.h"
-#include "deskflow/ScreenUnlock.h"
 #include "net/CodeProof.h"
 #include "net/FingerprintDatabase.h"
 #include "net/SecureUtils.h"
@@ -138,11 +137,6 @@ private:
 + (NSString *)coreSocketName
 {
   return @(kCoreIpcName);
-}
-
-+ (NSString *)keychainService
-{
-  return @(deskflow::screenunlock::kKeychainService);
 }
 
 + (NSInteger)exitArguments

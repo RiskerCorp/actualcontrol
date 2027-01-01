@@ -10,7 +10,6 @@
 
 #include <cstdint>
 #include <string>
-#include <vector>
 
 //! Unicode utility functions
 /*!
@@ -37,9 +36,6 @@ public:
   Decoding errors do not set *errors.
   */
   static std::string UTF8ToUTF16(const std::string &, bool *errors = nullptr);
-
-  //! Convert from UTF-8 to a number for each character
-  static std::vector<uint32_t> UTF8ToUTF32(const std::string &);
 
   //! Convert from UTF-16 to UTF-8
   /*!

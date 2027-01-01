@@ -30,8 +30,6 @@
 #include <string>
 #include <utility>
 
-const std::string kPassword = "secret";
-
 class TestAppUtil : public AppUtil
 {
 public:
@@ -326,47 +324,3 @@ private:
 public:
   Client m_client;
 };
-
-//! A client on a locked Mac, connected to a server that can unlock it
-class LockedClient : public TestClient
-{
-public:
-  LockedClient()
-  {
-    platform().m_locked = true;
-    platform().m_unlockPassword = kPassword;
-    connectFully();
-    // the state, then the token as a string
-    const auto states = takeSent(kMsgDScreenLockState);
-    if (!states.empty() && states.back().size() == 37) {
-      m_token = states.back().substr(5);
-    }
-  }
-
-  //! The server confirms Touch ID.
-  void unlock(const std::string &token)
-  {
-    receive(kMsgCScreenUnlock, text(token));
-  }
-
-  //! Let the client type until \p keys were typed or it had time for them all.
-  void type(size_t keys)
-  {
-    // typing starts a second after the unlock request
-    const double end = Arch::time() + 1.2;
-    while (Arch::time() < end && platform().m_typedKeys.size() < keys) {
-      m_events.fireTimers();
-      test::wait(std::chrono::milliseconds(5));
-    }
-  }
-
-  //! The token the client offered
-  std::string m_token;
-};
-
-inline std::vector<KeyID> passwordKeys()
-{
-  std::vector<KeyID> keys(kPassword.begin(), kPassword.end());
-  keys.push_back(kKeyReturn);
-  return keys;
-}

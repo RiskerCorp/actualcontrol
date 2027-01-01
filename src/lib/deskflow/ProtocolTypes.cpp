@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "deskflow/ProtocolTypes.h"
@@ -59,7 +60,6 @@ const char *const kMsgDFileDragState = "DGST%1i";
 const char *const kMsgCFileDragHandOver = "DGHO";
 const char *const kMsgCFileDragReturn = "DGRT";
 const char *const kMsgDScreenLockState = "LKST%1i%s";
-const char *const kMsgCScreenUnlock = "ULCK%s";
 const char *const kMsgDTrackpadEvent = "DTPE%s";
 const char *const kMsgDSecureInputNotification = "SECN%s";
 const char *const kMsgDLanguageSynchronisation = "LSYN%s";

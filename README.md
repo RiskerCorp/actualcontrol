@@ -45,7 +45,6 @@ cable or Wi-Fi, and nothing else. The one thing you lose is the iPad.
 - **Trackpad gestures**: swipe between Spaces, open Mission Control, pinch,
   rotate and scroll smoothly on the other Mac.
 - **Clipboard**: copy text or images on one Mac, paste them on the other.
-- **Touch ID**: unlock the other Mac with the Touch ID of the one you sit at.
 - **Always back**: after sleep, or days apart, your Macs connect again by
   themselves.
 - **Private**: everything between your Macs is encrypted and stays on your own
@@ -70,8 +69,7 @@ panel, under **?**.
 
 Actual Control is a fork of Orbit. The first time you open it, it takes over
 Orbit's settings and trusted computers. Switch all your Macs at the same time, as
-the two do not find each other. macOS asks for the permissions again, and Touch
-ID unlock has to be turned on again.
+the two do not find each other. macOS asks for the permissions again.
 
 ## Build it yourself
 

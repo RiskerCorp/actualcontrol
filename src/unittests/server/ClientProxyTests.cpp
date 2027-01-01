@@ -167,6 +167,13 @@ public:
   using ClientProxy1_9::pump;
 };
 
+class TestProxy1_10 : public ClientProxy1_10
+{
+public:
+  using ClientProxy1_10::ClientProxy1_10;
+  using ClientProxy1_10::parseMessage;
+};
+
 // files are read on a worker thread; pump until \p code was sent \p count
 // times or nothing more arrives (the mock event queue drops wake-ups)
 std::vector<std::string> pumpUntil(TestProxy1_9 &proxy, CapturingStream *stream, const char *code, long count)
@@ -680,6 +687,23 @@ TEST(fileDragParallelTransfersTakeTurns)
   CHECK_EQUAL(sentA, chunksEach);
   CHECK_EQUAL(sentB, chunksEach);
   CHECK_EQUAL(fileEnds, 2L);
+}
+
+TEST(screenLockState_fromOlderClient_isReadAndIgnored)
+{
+  MockEventQueue events;
+  auto *stream = new CapturingStream;
+  TestProxy1_10 proxy("client", stream, reinterpret_cast<Server *>(0x1), &events);
+
+  // version 1.5.1, locked, with a token to unlock it
+  const std::string token(32, 'a');
+  stream->feed('\2' + be32(static_cast<uint32_t>(token.size())) + token + "next");
+  CHECK(proxy.parseMessage(reinterpret_cast<const uint8_t *>("LKST")));
+
+  // what the client sent after it is still there
+  std::string next(4, ' ');
+  stream->read(next.data(), 4);
+  CHECK_EQUAL(next, std::string("next"));
 }
 
 TEST(trackpadEventMessage)

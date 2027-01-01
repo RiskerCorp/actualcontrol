@@ -103,9 +103,7 @@ struct PanelView: View {
             switch model.state.mode {
             case .server:
                 ServerSettingsView(model: model)
-            case .client:
-                ClientSettingsView(model: model)
-            case .none:
+            case .client, .none:
                 EmptyView()
             }
         }

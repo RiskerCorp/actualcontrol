@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
-# Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 add_library(server STATIC
   BaseClientProxy.cpp
@@ -50,7 +50,6 @@ add_library(server STATIC
   core/ServerKeyboard.cpp
   core/ServerLayout.cpp
   core/ServerMouse.cpp
-  core/ServerScreenUnlock.cpp
   core/ServerSwitchRules.cpp
   core/ServerSwitching.cpp
   hotkeys/InputFilter.cpp

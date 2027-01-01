@@ -12,7 +12,6 @@
 
 #include "server/core/Server.h"
 
-#include "deskflow/ScreenUnlock.h"
 #include "deskflow/TrackpadEvent.h"
 
 #include "arch/Arch.h"
@@ -97,12 +96,6 @@ void Server::onMouseDown(ButtonID id)
 
   // relay
   m_active->mouseDown(id);
-
-  // a click on a locked client asks for Touch ID again, in case the prompt
-  // from entering it was dismissed or missed (no-op while one is up)
-  if (m_active != m_primaryClient) {
-    requestScreenUnlock(m_active);
-  }
 }
 
 void Server::onMouseUp(ButtonID id)
@@ -244,12 +237,6 @@ void Server::onMouseMoveSecondary(int32_t dx, int32_t dy)
   if (m_active == m_primaryClient) {
     // stale event -- we're actually on the primary computer
     return;
-  }
-
-  // moving on a client that locked while the cursor was on it asks for
-  // Touch ID, as entering it does (no-op while a prompt is up for it)
-  if (m_screenUnlockFor != m_active && Arch::time() >= m_screenUnlockMoveRetryAt) {
-    requestScreenUnlock(m_active);
   }
 
   // if doing relative motion on secondary computers and we're locked

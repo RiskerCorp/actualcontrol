@@ -32,8 +32,6 @@ final class AppController {
 
     // the panel
     var isPanelUpdatePending = false
-    /// Why the screen unlock password was not stored
-    var screenUnlockError: String?
 
     // the other Macs
     let advertiser = BonjourAdvertiser()
@@ -100,6 +98,7 @@ final class AppController {
 
     func start() {
         panel.installStatusItem()
+        StoredPassword.remove()
         checkCertificate()
         setMode(CoreMode(stored: SettingsFile.integer(.coreMode)))
         updates?.start()

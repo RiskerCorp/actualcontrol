@@ -113,7 +113,6 @@ void Client::handshakeComplete()
 {
   m_ready = true;
   m_computer->enable();
-  setupScreenLock();
   if (m_relativeMouseMoves && !m_hasRelativeRestorePosition) {
     saveRelativeRestorePosition();
   }
@@ -204,8 +203,6 @@ bool Client::setupComputer(int16_t protocolMinor)
     break;
   case 14:
   case 13:
-    m_server = new ServerProxy1_10(this, m_stream, m_events, true, true);
-    break;
   case 12:
   case 11:
     m_server = new ServerProxy1_10(this, m_stream, m_events, true);
@@ -277,7 +274,6 @@ void Client::cleanupComputer()
     }
     m_events->removeHandler(EventTypes::ComputerShapeChanged, getEventTarget());
     m_events->removeHandler(EventTypes::ClipboardGrabbed, getEventTarget());
-    cleanupScreenLock();
     m_fileDragOutPaths.clear();
     m_fileDragReturning = false;
     m_fileDragReceiver.reset();

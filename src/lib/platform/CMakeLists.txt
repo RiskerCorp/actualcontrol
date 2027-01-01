@@ -39,7 +39,6 @@ set(PLATFORM_SOURCES
   computer/OSXComputerKeys.mm
   computer/OSXComputerOutput.mm
   computer/OSXComputerPower.mm
-  computer/OSXComputerUnlock.mm
   keyboard/OSXKeyState.cpp
   keyboard/OSXKeyState.h
   keyboard/OSXKeyStateMap.cpp
@@ -57,8 +56,6 @@ set(PLATFORM_SOURCES
   OSXMissionControl.mm
   OSXFileDrag.h
   OSXFileDrag.mm
-  OSXScreenUnlock.h
-  OSXScreenUnlock.mm
   OSXTrackpadGesture.h
   OSXTrackpadGesture.mm
   OSXTrackpadZoom.h
@@ -82,11 +79,5 @@ target_link_libraries(platform PRIVATE net app)
 
 find_library(COCOA_LIBRARY Cocoa)
 find_library(UTI_LIBRARY UniformTypeIdentifiers)
-find_library(LOCAL_AUTHENTICATION_LIBRARY LocalAuthentication)
-find_library(LOCAL_AUTHENTICATION_UI_LIBRARY LocalAuthenticationEmbeddedUI)
-find_library(SECURITY_LIBRARY Security)
-target_link_libraries(
-  platform PUBLIC ${COCOA_LIBRARY} ${UTI_LIBRARY} ${LOCAL_AUTHENTICATION_LIBRARY}
-  ${LOCAL_AUTHENTICATION_UI_LIBRARY} ${SECURITY_LIBRARY}
-)
-set_source_files_properties(OSXFileDrag.mm OSXScreenUnlock.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+target_link_libraries(platform PUBLIC ${COCOA_LIBRARY} ${UTI_LIBRARY})
+set_source_files_properties(OSXFileDrag.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")

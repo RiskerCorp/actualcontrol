@@ -81,10 +81,6 @@ Server::Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Com
       [this](const auto &e) { handleTrackpadEvent(e); }
   );
   m_events->addHandler(
-      EventTypes::PrimaryComputerUserAuthenticated, m_primaryClient->getEventTarget(),
-      [this](const auto &e) { handleUserAuthenticated(e); }
-  );
-  m_events->addHandler(
       EventTypes::PrimaryScreenSaverActivated, m_primaryClient->getEventTarget(),
       [this](const auto &) { onScreensaver(true); }
   );
@@ -133,11 +129,6 @@ Server::Server(ServerConfig &config, PrimaryClient *primaryClient, deskflow::Com
     LOG_INFO("default computer lock is on, locking cursor to computer");
     m_lockedToComputer = true;
   }
-
-  // unlocking this computer also unlocks the client under the cursor
-  m_serverLocked = m_primaryClient->getComputer()->isScreenLocked();
-  m_serverLockTimer = m_events->newTimer(kServerLockCheckInterval, nullptr);
-  m_events->addHandler(EventTypes::Timer, m_serverLockTimer, [this](const auto &) { checkServerLock(); });
 }
 
 Server::~Server()
@@ -153,15 +144,11 @@ Server::~Server()
   m_events->removeHandler(PrimaryComputerMotionOnSecondary, m_primaryClient->getEventTarget());
   m_events->removeHandler(PrimaryComputerWheel, m_primaryClient->getEventTarget());
   m_events->removeHandler(PrimaryComputerTrackpadEvent, m_primaryClient->getEventTarget());
-  m_events->removeHandler(PrimaryComputerUserAuthenticated, m_primaryClient->getEventTarget());
   m_events->removeHandler(PrimaryScreenSaverActivated, m_primaryClient->getEventTarget());
   m_events->removeHandler(PrimaryScreenSaverDeactivated, m_primaryClient->getEventTarget());
   m_events->removeHandler(PrimaryComputerFakeInputBegin, m_inputFilter);
   m_events->removeHandler(PrimaryComputerFakeInputEnd, m_inputFilter);
   m_events->removeHandler(Timer, this);
-  m_events->removeHandler(Timer, m_serverLockTimer);
-  m_events->deleteTimer(m_serverLockTimer);
-  m_serverLockTimer = nullptr;
   stopSwitch();
 
   try {

@@ -55,7 +55,7 @@ int main(int argc, char **argv)
   const auto arguments = CoreArguments::parse(argc, argv);
 
   // These are never destroyed: threads that nobody waits for (a slow file scan,
-  // a Touch ID prompt, the drag helper) may still use them while we exit.
+  // the drag helper) may still use them while we exit.
   auto *arch = new Arch; // NOSONAR
   arch->init();
   new Log; // NOSONAR

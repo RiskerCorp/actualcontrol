@@ -33,11 +33,7 @@ extension AppController {
             fileDragDrop: SettingsFile.bool(.fileDragDrop),
             clipboard: SettingsFile.bool(.clipboard)
         )
-        state.client = ClientOptions(
-            host: serverAddress,
-            screenUnlock: ScreenUnlockPassword.isStored,
-            screenUnlockError: screenUnlockError
-        )
+        state.client = ClientOptions(host: serverAddress)
         // servers to use; a server also lists the clients to ask, but not the
         // computers connected to it already
         let isServer = core.mode == .server
@@ -96,19 +92,6 @@ extension AppController {
         case .setDeadCorner(let computer, let corner, let isDead):
             guard arrangement.setDeadCorner(corner, of: computer, isDead) else { return }
             arrangementChanged()
-        case .setScreenUnlockPassword(let password):
-            // the client types it into its lock screen after Touch ID on the server
-            screenUnlockError = nil
-            do {
-                try ScreenUnlockPassword.store(password)
-            } catch {
-                screenUnlockError = error.message
-            }
-            updatePanel()
-        case .removeScreenUnlockPassword:
-            ScreenUnlockPassword.remove()
-            screenUnlockError = nil
-            updatePanel()
         case .setAutomaticUpdates(let isOn):
             updates?.isAutomatic = isOn
         case .updateNow:

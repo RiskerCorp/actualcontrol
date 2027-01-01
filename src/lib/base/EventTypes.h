@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2013 - 2016 Synergy App Ltd
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -189,10 +189,6 @@ enum class EventTypes : uint32_t
   /// A trackpad gesture event was made while a secondary is active.
   /// Event data object is a deskflow::TrackpadEventData.
   PrimaryComputerTrackpadEvent,
-
-  /// The user answered the Touch ID prompt asked for by the server.
-  /// Event data object is a deskflow::screenunlock::UserAuthenticationData.
-  PrimaryComputerUserAuthenticated,
 
   /// This event is sent when screensaver is activated.
   PrimaryScreenSaverActivated,

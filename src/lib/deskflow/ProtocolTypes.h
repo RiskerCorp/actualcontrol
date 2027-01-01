@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -20,7 +21,6 @@
 #include "deskflow/protocol/ProtocolConstants.h"
 #include "deskflow/protocol/QueryMessages.h"
 #include "deskflow/protocol/SystemMessages.h"
-#include "deskflow/protocol/UnlockMessages.h"
 
 /**
  * @file ProtocolTypes.h

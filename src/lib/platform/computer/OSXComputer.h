@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2004 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -88,14 +88,6 @@ public:
   void fakeMouseRelativeMove(int32_t dx, int32_t dy) const override;
   void fakeMouseWheel(ScrollDelta delta) const override;
   void fakeTrackpadEvent(const std::string &bytes) override;
-
-  // IPlatformComputer screen unlock overrides
-  uint32_t requestUserAuthentication(const std::string &reason) override;
-  void cancelUserAuthentication() override;
-  bool isScreenLocked() const override;
-  bool hasScreenUnlockPassword() const override;
-  bool loadScreenUnlockPassword(std::string &password) const override;
-  void wakeDisplay() override;
 
   // IPlatformComputer overrides
   void enable() override;

@@ -71,9 +71,8 @@ December 2026, A. Ichou:
   one uses the Mac. The panel has a switch for it, under About.
 - **Notarized dmg**: a GitHub workflow builds, tests, signs and notarizes a disk
   image on request or for a version tag (`docs/dev/dmg.md`).
-- **Core fixes**: the unlock password is no longer typed once the Mac is
-  unlocked, unknown clipboard formats are skipped safely, a delayed switch is
-  dropped when its client disconnects, and the 1 MB limit on protocol strings
+- **Core fixes**: unknown clipboard formats are skipped safely, a delayed switch
+  is dropped when its client disconnects, and the 1 MB limit on protocol strings
   is enforced.
 - **Input and network fixes**: keyboard broadcasting types on the chosen
   computers again, the switch delay ends when the cursor leaves the bottom
@@ -109,8 +108,8 @@ December 2026, A. Ichou:
   "square-pointer". It replaces Orbit's rings in the app icon and the menu bar.
   The panel shows it once, at the top.
 - **Support button removed**: About no longer has Orbit's Buy Me a Coffee button.
-- **No Touch ID in the menu bar**: unlocking the other Mac always asks for Touch
-  ID in a small window. The setting to ask in the menu bar icon is gone.
+- **No Touch ID unlocking**: the server no longer unlocks a locked client with
+  its Touch ID, and the login password a client kept for it is removed.
 - **No animated menu bar icon**: it no longer moves or turns green with the
   connection. The panel tells the state.
 - **Wallpapers in the arrangement**: the panel shows each Mac with its own

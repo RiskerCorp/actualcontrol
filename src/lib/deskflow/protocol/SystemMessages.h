@@ -4,6 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -73,5 +74,19 @@ extern const char *const kMsgDSecureInputNotification;
  * @since Protocol version 1.8
  */
 extern const char *const kMsgDLanguageSynchronisation;
+
+/**
+ * @brief Screen lock state of the secondary (no longer sent)
+ *
+ * **Message Code**: `"LKST"`
+ * **Direction**: Secondary → Primary
+ * **Format**: `"LKST%1i%s"`
+ *
+ * Clients up to Actual Control 1.5.1 send it when their screen is locked or
+ * unlocked. The primary reads it and does nothing with it.
+ *
+ * @since Protocol version 1.13
+ */
+extern const char *const kMsgDScreenLockState;
 
 /** @} */ // end of protocol_system group

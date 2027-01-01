@@ -3,6 +3,7 @@
 # SPDX-FileCopyrightText: (C) 2009 - 2012 Nick Bolton
 # SPDX-License-Identifier: MIT
 # Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+# Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
 
 add_library(client STATIC
   core/Client.cpp
@@ -10,7 +11,6 @@ add_library(client STATIC
   core/ClientClipboard.cpp
   core/ClientConnection.cpp
   core/ClientFileDrag.cpp
-  core/ClientScreenUnlock.cpp
   proxy/ServerProxy.cpp
   proxy/ServerProxy.h
   proxy/ServerProxy1_10.cpp

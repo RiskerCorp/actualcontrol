@@ -5,6 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -200,50 +201,6 @@ public:
   //! Secondary: post a trackpad gesture event serialized by the primary
   //! (see deskflow::TrackpadEventData). Ignore data from another platform.
   virtual void fakeTrackpadEvent(const std::string &bytes)
-  {
-    // not supported
-  }
-
-  //@}
-
-  //! @name screen unlock (optional, macOS only for now)
-  //@{
-
-  //! Primary: ask the user to authenticate (Touch ID) for \p reason. Sends
-  //! EventTypes::PrimaryComputerUserAuthenticated to getEventTarget() with the
-  //! answer and the request's number, which this returns (0 if Touch ID
-  //! can't be asked here). A new request cancels the previous one.
-  virtual uint32_t requestUserAuthentication(const std::string &reason)
-  {
-    return 0;
-  }
-
-  //! Primary: dismiss the pending authentication prompt, if any.
-  virtual void cancelUserAuthentication()
-  {
-    // not supported
-  }
-
-  //! Secondary: true if the user session's screen is locked.
-  virtual bool isScreenLocked() const
-  {
-    return false;
-  }
-
-  //! Secondary: true if a password to unlock the screen is stored here.
-  virtual bool hasScreenUnlockPassword() const
-  {
-    return false;
-  }
-
-  //! Secondary: read the stored unlock password.
-  virtual bool loadScreenUnlockPassword(std::string &password) const
-  {
-    return false;
-  }
-
-  //! Secondary: wake the display, as user activity would.
-  virtual void wakeDisplay()
   {
     // not supported
   }

@@ -5,7 +5,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -233,9 +233,6 @@ public:
       bool preparing = false
   );
 
-  //! A client's screen was locked or unlocked (see screenUnlockToken()).
-  void clientScreenLockChanged(BaseClientProxy *client);
-
 private:
   // returns the jump zone of the client
   int32_t getJumpZoneSize(const BaseClientProxy *) const;
@@ -335,12 +332,6 @@ private:
   void handleMotionSecondaryEvent(const Event &event);
   void handleWheelEvent(const Event &event);
   void handleTrackpadEvent(const Event &event);
-  void handleUserAuthenticated(const Event &event);
-  // ask for Touch ID to unlock \p client if it is locked and unlockable
-  void requestScreenUnlock(BaseClientProxy *client);
-  // this computer's own lock screen: unlocking it unlocks the client under
-  // the cursor too
-  void checkServerLock();
   void handleSwitchWaitTimeout();
   void handleClientDisconnected(BaseClientProxy *client);
   void handleClientCloseTimeout(BaseClientProxy *client);
@@ -504,17 +495,6 @@ private:
   // Source of the client drag currently held on the primary, including
   // the interval before its preview/list arrives. Cleared on release.
   BaseClientProxy *m_fileDragInFrom = nullptr;
-  // the client a Touch ID prompt is up for, its token and the request number
-  BaseClientProxy *m_screenUnlockFor = nullptr;
-  std::string m_screenUnlockToken;
-  uint32_t m_screenUnlockRequest = 0;
-  std::string m_screenUnlockUsedToken; // the last token sent back to a client
-  // no Touch ID from a mouse move before then (after one was not confirmed)
-  static constexpr double kScreenUnlockMoveRetryDelay = 3.0;
-  double m_screenUnlockMoveRetryAt = 0;
-  static constexpr double kServerLockCheckInterval = 0.25;
-  EventQueueTimer *m_serverLockTimer = nullptr;
-  bool m_serverLocked = false; // this computer's screen
   bool m_fileDragReturnExpected = false;
   bool m_fileDragReturnReleased = false;
   // server -> client: the client our drag was handed to, and its files, until

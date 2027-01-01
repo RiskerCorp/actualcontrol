@@ -10,7 +10,6 @@
 #include "common/Constants.h"
 #include "common/VersionInfo.h"
 #include "deskflow/FileDrag.h"
-#include "deskflow/ScreenUnlock.h"
 #include "deskflow/ipc/CoreIpc.h"
 #include "deskflow/ipc/CoreIpcServer.h"
 

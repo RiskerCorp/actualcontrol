@@ -4,7 +4,7 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #pragma once
@@ -236,16 +236,6 @@ public:
 
   //! Replay a trackpad gesture event (see IPlatformComputer::fakeTrackpadEvent)
   void trackpadEvent(const std::string &bytes);
-
-  //! @name screen unlock (see IPlatformComputer)
-  //@{
-  uint32_t requestUserAuthentication(const std::string &reason);
-  void cancelUserAuthentication();
-  bool isScreenLocked() const;
-  bool hasScreenUnlockPassword() const;
-  bool loadScreenUnlockPassword(std::string &password) const;
-  void wakeDisplay();
-  //@}
 
   //@}
   //! @name accessors

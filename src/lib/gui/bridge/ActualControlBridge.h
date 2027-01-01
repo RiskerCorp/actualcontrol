@@ -29,8 +29,6 @@ NS_SWIFT_NAME(AppInfo)
 @property(class, readonly) NSString *coreName;
 //! The socket the core listens on
 @property(class, readonly) NSString *coreSocketName;
-//! Under this name the password of this Mac is in the Keychain
-@property(class, readonly) NSString *keychainService;
 @property(class, readonly) NSInteger exitArguments;
 @property(class, readonly) NSInteger exitDuplicate;
 @end

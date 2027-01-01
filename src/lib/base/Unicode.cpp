@@ -100,17 +100,6 @@ std::string Unicode::UTF8ToUTF16(const std::string &src, bool *errors)
   return dst;
 }
 
-std::vector<uint32_t> Unicode::UTF8ToUTF32(const std::string &src)
-{
-  std::vector<uint32_t> characters;
-  const auto *data = reinterpret_cast<const uint8_t *>(src.c_str());
-  for (auto n = static_cast<uint32_t>(src.size()); n > 0;) {
-    const auto c = fromUTF8(data, n);
-    characters.push_back(c == s_invalid ? s_replacement : c);
-  }
-  return characters;
-}
-
 std::string Unicode::UTF16ToUTF8(const std::string_view &src, bool *errors)
 {
   // default to success

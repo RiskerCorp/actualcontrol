@@ -32,12 +32,8 @@ public:
   }
 
   std::vector<Display> m_displays = {{0, 0, 1000, 800}};
-  bool m_locked = false;
-  std::string m_unlockPassword;
   std::vector<KeyID> m_typedKeys;
-  int m_clicks = 0;
   int m_timesKeysReleased = 0;
-  int m_timesWoken = 0;
   bool m_buttonDown = false;
   uint32_t m_activeSides = 0;
   std::pair<int32_t, int32_t> m_cursor = {500, 400};
@@ -45,10 +41,6 @@ public:
   //! what is on the clipboard here, and when it was put there
   std::string m_clipboardText;
   IClipboard::Time m_clipboardTime = 1;
-
-  //! the number of Touch ID prompts so far, and if the last one still shows
-  uint32_t m_touchIdPrompts = 0;
-  bool m_touchIdShows = false;
 
   // IComputer overrides
   void *getEventTarget() const override
@@ -126,11 +118,8 @@ public:
   }
 
   // ISecondaryComputer overrides
-  void fakeMouseButton(ButtonID, bool press) override
+  void fakeMouseButton(ButtonID, bool) override
   {
-    if (press) {
-      ++m_clicks;
-    }
   }
   void fakeMouseMove(int32_t x, int32_t y) override
   {
@@ -257,32 +246,6 @@ public:
   bool isPrimary() const override
   {
     return m_isPrimary;
-  }
-  uint32_t requestUserAuthentication(const std::string &) override
-  {
-    m_touchIdShows = true;
-    return ++m_touchIdPrompts;
-  }
-  void cancelUserAuthentication() override
-  {
-    m_touchIdShows = false;
-  }
-  void wakeDisplay() override
-  {
-    ++m_timesWoken;
-  }
-  bool isScreenLocked() const override
-  {
-    return m_locked;
-  }
-  bool hasScreenUnlockPassword() const override
-  {
-    return !m_unlockPassword.empty();
-  }
-  bool loadScreenUnlockPassword(std::string &password) const override
-  {
-    password = m_unlockPassword;
-    return !m_unlockPassword.empty();
   }
 
 private:

@@ -5,14 +5,12 @@
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
  * Orbit modifications: 2026-11-01 by Lucas Magotteaux; see NOTICE.md.
- * Actual Control modifications: 2026-12-31 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 // Server: moving the cursor to another computer
 
 #include "server/core/Server.h"
-
-#include "deskflow/ScreenUnlock.h"
 
 #include "base/Log.h"
 #include "deskflow/Computer.h"
@@ -164,19 +162,6 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
 
     if (!fileDragBackPaths.empty() && !m_primaryClient->beginLocalFileDrag(fileDragBackPaths)) {
       LOG_WARN("file drag: could not drag the files again here");
-    }
-
-    // leaving the locked client: the prompt is for it only (and keeps the
-    // key focus here otherwise)
-    if (m_screenUnlockFor != nullptr && m_screenUnlockFor != m_active) {
-      m_screenUnlockFor = nullptr;
-      m_screenUnlockToken.clear();
-      m_primaryClient->getComputer()->cancelUserAuthentication();
-    }
-
-    // entering a locked client: offer to unlock it with Touch ID here
-    if (m_active != m_primaryClient) {
-      requestScreenUnlock(m_active);
     }
 
     if (m_enableClipboard) {

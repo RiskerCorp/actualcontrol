@@ -28,7 +28,6 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   Clipboard.h
   ClipboardChunk.cpp
   FileDrag.cpp
-  ScreenUnlock.h
   FileDrag.h
   FileDragReceiver.cpp
   FileDragReceiver.h
@@ -74,7 +73,6 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   protocol/ProtocolConstants.h
   protocol/QueryMessages.h
   protocol/SystemMessages.h
-  protocol/UnlockMessages.h
   MouseTypes.h
   OptionTypes.h
   PacketStreamFilter.cpp

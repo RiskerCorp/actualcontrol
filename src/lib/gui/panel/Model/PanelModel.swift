@@ -122,16 +122,6 @@ final class PanelModel {
         send(.setDeadCorner(computer: computer, corner, isDead))
     }
 
-    /// Stores this Mac's password, checked first, for the server's Touch ID
-    func setScreenUnlockPassword(_ password: String) {
-        send(.setScreenUnlockPassword(password))
-    }
-
-    func removeScreenUnlockPassword() {
-        state.client.screenUnlock = false
-        send(.removeScreenUnlockPassword)
-    }
-
     func setAutomaticUpdates(_ isOn: Bool) {
         state.updates?.isAutomatic = isOn
         send(.setAutomaticUpdates(isOn))

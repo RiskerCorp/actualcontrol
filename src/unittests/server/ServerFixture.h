@@ -16,7 +16,6 @@
 #include "deskflow/OptionTypes.h"
 #include "deskflow/ProtocolTypes.h"
 #include "deskflow/ProtocolUtil.h"
-#include "deskflow/ScreenUnlock.h"
 #include "deskflow/TrackpadEvent.h"
 #include "deskflow/ipc/CoreIpcServer.h"
 #include "io/IStream.h"
@@ -63,9 +62,8 @@ struct FakeClient
   int32_t m_width = 0;
   int32_t m_height = 0;
 
-  //! what is on its clipboard, and the token to unlock it while it is locked
+  //! what is on its clipboard
   std::string m_clipboardText;
-  std::string m_unlockToken;
 
   //! the messages the server sent to it directly, and those it sends
   std::string m_sent;
@@ -255,14 +253,6 @@ public:
   void secureInputNotification(const std::string &) const override
   {
   }
-  std::string screenUnlockToken() const override
-  {
-    return m_client.m_unlockToken;
-  }
-  void unlockScreen(const std::string &token) override
-  {
-    log(std::format("unlock {}", token));
-  }
 
 private:
   void log(const std::string &message)
@@ -431,16 +421,6 @@ public:
     m_events.dispatchEvent(Event(type, m_primaryClient.getEventTarget()));
   }
 
-  void answerTouchId(uint32_t prompt, bool confirmed)
-  {
-    using Answer = deskflow::screenunlock::UserAuthenticationData;
-    const Event event(
-        EventTypes::PrimaryComputerUserAuthenticated, m_primaryClient.getEventTarget(), new Answer(prompt, confirmed)
-    );
-    m_events.dispatchEvent(event);
-    Event::deleteData(event);
-  }
-
   //! Text is copied on the server while the cursor is there.
   void copyOnServer(const std::string &text)
   {
@@ -490,12 +470,6 @@ public:
     serverOnly.addComputer("server");
     m_config = serverOnly;
     m_server.setConfig(m_config);
-  }
-
-  void unlockTokenChanged(FakeClient &client, const std::string &token)
-  {
-    client.m_unlockToken = token;
-    m_server.clientScreenLockChanged(client.m_proxy);
   }
 
   FakePlatformComputer &platform()

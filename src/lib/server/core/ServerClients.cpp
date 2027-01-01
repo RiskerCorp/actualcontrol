@@ -95,11 +95,6 @@ void Server::handleClientDisconnected(BaseClientProxy *client)
   if (m_fileDragInFrom == client) {
     m_fileDragInFrom = nullptr;
   }
-  if (m_screenUnlockFor == client) {
-    m_screenUnlockFor = nullptr;
-    m_screenUnlockToken.clear();
-    m_primaryClient->getComputer()->cancelUserAuthentication();
-  }
   if (m_fileDragOutTo == client) {
     m_fileDragOutTo = nullptr;
     m_fileDragOutPaths.clear();
