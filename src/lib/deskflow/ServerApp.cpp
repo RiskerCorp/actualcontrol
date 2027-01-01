@@ -325,20 +325,48 @@ PrimaryClient *ServerApp::openPrimaryClient(const std::string &name, deskflow::C
 
 void ServerApp::handleSuspend()
 {
-  if (!m_suspended) {
-    LOG_INFO("suspend");
-    stopServer();
-    m_suspended = true;
-  }
+  LOG_INFO("suspend");
+  m_suspended = true;
+  followSuspend();
 }
 
 void ServerApp::handleResume()
 {
-  if (m_suspended) {
-    LOG_INFO("resume");
-    startServer();
-    m_suspended = false;
+  LOG_INFO("resume");
+  m_suspended = false;
+  followSuspend();
+}
+
+void ServerApp::followSuspend()
+{
+  // stopping waits for the clients to leave, and handles events meanwhile: the
+  // computer may resume before it is done
+  if (m_isFollowingSuspend) {
+    return;
   }
+  m_isFollowingSuspend = true;
+  if (m_suspended) {
+    stopServer();
+  }
+  if (!m_suspended) {
+    startServerOrRetry();
+  }
+  m_isFollowingSuspend = false;
+}
+
+void ServerApp::startServerOrRetry()
+{
+  if (startServer()) {
+    return;
+  }
+  // without end: after waking up the network may not be there yet
+  m_serverState = ServerState::Starting;
+  m_timer = getEvents()->newOneShotTimer(1.0, nullptr);
+  getEvents()->addHandler(EventTypes::Timer, m_timer, [this](const auto &) {
+    stopRetryTimer();
+    m_serverState = ServerState::Initialized;
+    startServerOrRetry();
+  });
 }
 
 ClientListener *ServerApp::openClientListener(const NetworkAddress &address)

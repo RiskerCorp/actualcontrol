@@ -18,7 +18,6 @@
 #include "common/ExitCodes.h"
 #include "common/Settings.h"
 #include "deskflow/ClientApp.h"
-#include "deskflow/DisplayInvalidException.h"
 #include "deskflow/OptionTypes.h"
 #include "mt/CondVar.h"
 #include "mt/Lock.h"
@@ -88,7 +87,8 @@ OSXComputer::OSXComputer(IEventQueue *events, bool isPrimary, bool enableLangSyn
 {
   m_displayID = CGMainDisplayID();
   if (!updateComputerShape(m_displayID, 0)) {
-    throw DisplayInvalidException("failed to initialize computer shape");
+    // as while the Mac goes to sleep: the app starts us again
+    throw std::runtime_error("there is no display");
   }
 
   try {

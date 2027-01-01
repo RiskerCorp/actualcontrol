@@ -9,9 +9,12 @@
 
 #import <Cocoa/Cocoa.h>
 
-void runMainLoop()
+void runMainLoop(std::function<void()> onReady)
 {
   @autoreleasepool {
+    dispatch_async(dispatch_get_main_queue(), ^{
+      onReady();
+    });
     [NSApplication.sharedApplication run];
   }
 }

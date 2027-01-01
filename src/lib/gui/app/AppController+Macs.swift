@@ -15,7 +15,7 @@ import SystemConfiguration
 extension AppController {
     func setMode(_ mode: CoreMode) {
         Log.debug("this Mac is now: \(mode)")
-        if core.state == .started, core.mode != mode { core.stop() }
+        if core.mode != mode { core.stop() }
         core.mode = mode
 
         SettingsFile.set(.coreMode, mode.stored)
@@ -97,7 +97,7 @@ extension AppController {
         if core.mode != .client {
             // starts once the server has stopped
             setMode(.client)
-        } else if core.state == .stopped {
+        } else if core.state == .stopped || core.state == .retryPending {
             core.start()
         } else if isOther {
             core.restart()

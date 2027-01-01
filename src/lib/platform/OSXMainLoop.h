@@ -7,7 +7,11 @@
 
 #pragma once
 
+#include <functional>
+
 //! Handles what macOS sends to the main thread, until stopMainLoop()
-void runMainLoop();
+//! @param onReady what to do once AppKit has started. It asks for the keyboard
+//! layouts then, and macOS ends a program that does so on two threads at once.
+void runMainLoop(std::function<void()> onReady);
 //! Any thread; what was sent to the main thread before it is still done
 void stopMainLoop();

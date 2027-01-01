@@ -342,17 +342,7 @@ ISocketFactory *ClientApp::getSocketFactory() const
 
 double ClientApp::retryTime() const
 {
-  if (!Settings::value(Settings::Client::DynamicConnectionRetry).toBool() || m_retryCount < 300) // 5 minutes
-    return 1;
-  if (m_retryCount < 360) // 5 minutes
-    return 5;
-  if (m_retryCount < 390) // 5 minutes
-    return 10;
-  if (m_retryCount < 410) // 10 minutes
-    return 30;
-  if (m_retryCount < 420) // 10 minutes
-    return 60;
-  if (m_retryCount < 430) // 20 minutes
-    return 120;
-  return 300;
+  // after five minutes less often, but the server is used soon after it is back
+  const bool isSlower = m_retryCount >= 300 && Settings::value(Settings::Client::DynamicConnectionRetry).toBool();
+  return isSlower ? 10 : 1;
 }

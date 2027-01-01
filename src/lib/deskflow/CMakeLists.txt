@@ -40,7 +40,6 @@ add_library(${lib_name} STATIC ${PLATFORM_CODE}
   Computer.h
   DeskflowException.cpp
   DeskflowException.h
-  DisplayInvalidException.h
   IApp.h
   IClient.h
   IClipboard.cpp

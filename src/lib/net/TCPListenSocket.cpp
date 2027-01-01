@@ -3,7 +3,7 @@
  * SPDX-FileCopyrightText: (C) 2012 - 2016 Synergy App Ltd
  * SPDX-FileCopyrightText: (C) 2002 Chris Schoeneman
  * SPDX-License-Identifier: GPL-2.0-only WITH LicenseRef-OpenSSL-Exception
- * Actual Control modifications: 2026-12-30 by A. Ichou; see NOTICE.md.
+ * Actual Control modifications: 2027-01-01 by A. Ichou; see NOTICE.md.
  */
 
 #include "net/TCPListenSocket.h"
@@ -12,6 +12,7 @@
 #include "arch/ArchException.h"
 #include "base/IEventQueue.h"
 #include "base/Log.h"
+#include "common/ExitCodes.h"
 #include "io/IOException.h"
 #include "net/NetworkAddress.h"
 #include "net/SocketException.h"
@@ -129,6 +130,8 @@ ISocketMultiplexerJob *TCPListenSocket::serviceListening(ISocketMultiplexerJob *
     // not close(): that waits for the service thread, which is this one.
     // the owner closes the socket.
     LOG_ERR("the socket that listens for clients failed");
+    // no client could connect any more: the app starts us again
+    m_events->addEvent(Event(EventTypes::Quit, nullptr, new ExitEventData(s_exitFailed)));
     return nullptr;
   }
   if (read) {

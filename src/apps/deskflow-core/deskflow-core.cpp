@@ -77,11 +77,13 @@ int main(int argc, char **argv)
   server.onReload = [&events] { events.addEvent(Event(EventTypes::ServerAppReloadConfig, events.getSystemTarget())); };
   server.listen();
 
-  std::thread thread([app] {
-    app->run();
-    stopMainLoop();
+  std::thread thread;
+  runMainLoop([&thread, app] {
+    thread = std::thread([app] {
+      app->run();
+      stopMainLoop();
+    });
   });
-  runMainLoop();
   thread.join();
   server.close();
 

@@ -100,6 +100,14 @@ create_test(
 )
 
 create_test(
+  NAME ServerAppTests
+  DEPENDS app
+  LIBS server client arch base io mt net platform
+  SOURCE ServerAppTests.cpp
+  WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/deskflow"
+)
+
+create_test(
   NAME CoreIpcServerTests
   DEPENDS app
   LIBS server client arch base io mt net platform

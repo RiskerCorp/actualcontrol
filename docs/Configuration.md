@@ -35,7 +35,7 @@ It will begin with `[client]`
 
 | Option                    |    Valid Values    | Description |
 |:--------------------------|:------------------:|:-----------|
-| dynamicConnectionInterval | `true` or `false`  | Use dynamic connection retry times based on number of previously failed attempts [default: false] |
+| dynamicConnectionInterval | `true` or `false`  | After five minutes without the server, try every 10 seconds instead of every second [default: false] |
 | languageSync              | `true` or `false`  | Sync to server language [default: true] |
 | remoteHost                | `IP` or `hostname` | The remote host(s) to connect to. Use a comma separated list when you want to try several hosts |
 | yScrollScale              | Double 0.1 - 10.0  | Vertical mouse scrolling will be scaled by this amount on the client [default: 1.0] |

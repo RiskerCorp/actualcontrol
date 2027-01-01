@@ -38,12 +38,19 @@ func coreTests() async {
         expect(core.process.state, .stopped)
     }
 
-    await Test("a core that fails stays away") {
-        let core = try FakeCore("fails", "exit 4")
-        core.process.start()
-        try await until("it has stopped") { core.process.state == .stopped }
-        try await Task.sleep(for: .seconds(1.2))
-        expect(core.starts, 1)
+    // as while the Mac sleeps and has no display: the connection comes back by itself
+    for (name, script) in [("fails", "exit 1"), ("crashes", "kill -KILL $$")] {
+        await Test("a core that \(name) starts again, until it is stopped") {
+            let core = try FakeCore(name, script)
+            core.process.delayAfterFailure = 0.2
+            core.process.start()
+            try await until("it started again and again") { core.starts == 4 }
+            try await until("it waits to start again") { core.process.state == .retryPending }
+            core.process.stop()
+            expect(core.process.state, .stopped)
+            try await Task.sleep(for: .seconds(0.5))
+            expect(core.starts, 4)
+        }
     }
 
     await Test("restarting waits for the end of the last one") {

@@ -48,6 +48,9 @@ final class CoreProcess {
     private var whenStopped: [() -> Void] = []
 
     private static let delay: TimeInterval = 1
+    /// Before it starts again after it failed, which it may do for as long as
+    /// this Mac has no display, or no network
+    var delayAfterFailure: TimeInterval = 5
 
     /// Next to the one of the app
     var executable = Bundle.main.executableURL!.deletingLastPathComponent().appendingPathComponent(AppInfo.coreName)
@@ -186,26 +189,26 @@ final class CoreProcess {
             whenStopped = []
         }
 
-        let isNormal = process.terminationReason == .exit && process.terminationStatus == 0
+        let exitCode = process.terminationReason == .exit ? Int(process.terminationStatus) : nil
         if startsWhenEnded {
             startsWhenEnded = false
             state = .stopped
             start()
-        } else if isNormal, state == .started {
-            startLater()
+        } else if exitCode == AppInfo.exitDuplicate {
+            state = .stopped
+            replaceOther()
+        } else if state == .started {
+            // without end: only the user stops it
+            if exitCode != 0 { Log.warning("the core ended with \(process.terminationStatus)") }
+            startLater(exitCode == 0 ? Self.delay : delayAfterFailure)
         } else {
             state = .stopped
-            if process.terminationStatus == AppInfo.exitDuplicate, process.terminationReason == .exit {
-                replaceOther()
-            } else if !isNormal {
-                Log.warning("the core ended with \(process.terminationStatus)")
-            }
         }
     }
 
-    private func startLater() {
+    private func startLater(_ seconds: TimeInterval) {
         state = .retryPending
-        restartDelay.start(Self.delay) { [weak self] in self?.start() }
+        restartDelay.start(seconds) { [weak self] in self?.start() }
     }
 
     private func connect() {
@@ -236,10 +239,9 @@ final class CoreProcess {
                 Log.info("it is of another version: stopping it")
                 other.send(.stop)
                 return
-            case .stopping:
-                self?.startLater()
-            case .failed:
-                Log.error("could not reach the core that runs already")
+            case .stopping, .failed:
+                // it makes way, or is ending already
+                if let self, state == .stopped { startLater(Self.delay) }
             case .message:
                 return
             }

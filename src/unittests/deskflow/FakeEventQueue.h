@@ -13,6 +13,7 @@
 #include "base/IEventQueue.h"
 
 #include <deque>
+#include <functional>
 #include <iterator>
 #include <map>
 #include <utility>
@@ -81,9 +82,15 @@ public:
     }
   }
 
+  //! what happens while the code under test handles events itself
+  std::function<void()> m_onLoop;
+
   // IEventQueue overrides
   int loop() override
   {
+    if (const auto onLoop = m_onLoop; onLoop) {
+      onLoop();
+    }
     return 0;
   }
 

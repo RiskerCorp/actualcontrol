@@ -8,7 +8,6 @@
 
 #include "deskflow/App.h"
 
-#include "DisplayInvalidException.h"
 #include "arch/Arch.h"
 #include "base/Log.h"
 #include "base/LogOutputters.h"
@@ -70,12 +69,6 @@ void App::run()
     // not sure if i like this behaviour, but it's probably better than
     // using the exit(int) function!
     result = e.getCode();
-  } catch (DisplayInvalidException &die) {
-    LOG_CRIT("a display invalid exception error occurred: %s\n", die.what());
-    // display invalid exceptions can occur when going to sleep. When this
-    // process exits, the UI will restart us instantly. We don't really want
-    // that behevior, so we quies for a bit
-    Arch::sleep(10);
   } catch (std::runtime_error &re) {
     LOG_CRIT("a runtime error occurred: %s\n", re.what());
   } catch (std::exception &e) {

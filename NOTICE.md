@@ -95,6 +95,9 @@ December 2026, A. Ichou:
   and mouse, sleep and dragged files no longer use each other's data unguarded
   or after it is gone. One failed connection no longer stops the server, and a
   computer that does not answer holds up the mouse for two seconds at most.
+- **Connections always come back**: after sleep, or days offline, a client and
+  its server find each other again by themselves. A server that can't listen
+  yet keeps trying, and the app starts an engine that failed or crashed again.
 - **Inverted scrolling removed**: scrolling follows the direction of the Mac
   with the mouse. The scroll scale settings stay.
 - **Without Qt**: the app is in Swift and its engine in C++, with only macOS and

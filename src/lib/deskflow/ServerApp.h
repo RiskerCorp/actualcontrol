@@ -82,6 +82,9 @@ public:
   PrimaryClient *openPrimaryClient(const std::string &name, deskflow::Computer *computer);
   void handleSuspend();
   void handleResume();
+  //! Stops or starts the server, as the computer suspended or resumed last
+  void followSuspend();
+  void startServerOrRetry();
   ClientListener *openClientListener(const NetworkAddress &address);
   Server *openServer(ServerConfig &config, PrimaryClient *primaryClient);
   bool startServer();
@@ -106,6 +109,7 @@ private:
   NetworkAddress getAddress(const NetworkAddress &address) const;
 
   bool m_suspended = false;
+  bool m_isFollowingSuspend = false;
   Server *m_server = nullptr;
   ServerState m_serverState = ServerState::Uninitialized;
   deskflow::Computer *m_serverComputer = nullptr;
